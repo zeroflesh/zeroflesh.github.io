@@ -63,7 +63,7 @@ export function restP(k: number) { return REST_PS[Math.max(1, Math.min(7, Math.r
 export const SETTLE = {
   wheelQuietMs: 90,     // 滚轮多久没有新输入算停手（v3.4 是 200；滚轮一格以后 90 毫秒就接管）
   momRun: 3,            // 触控板：连着这么多下越来越小的滚轮 = 手指离开了、惯性来了，马上接管（剩下的惯性拦下来）
-  momGapMs: 400,        // 两下滚轮隔这么久以上就不算一串惯性；落定以后惯性的尾巴还在来，这么久没再来才不拦
+  momGapMs: 400,        // 两下滚轮隔这么久以上就不算一串惯性；落定以后惯性的尾巴还在来，这么久没再来才不拦（帧慢的机器放宽到两帧半）
   wheelTailMs: 350,     // 滚过滚轮以后这么久里的滚动，是滚轮自己那段平滑滚动的尾巴，不当「拖滚动条」打断
   scrollQuietMs: 140,   // 别的滚动（拖滚动条、页内搜索）：多久没再滚算停了
   endQuietMs: 70,       // 浏览器报了 scrollend：再等这么久没有新的滚动就算停了

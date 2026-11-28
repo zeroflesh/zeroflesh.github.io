@@ -123,6 +123,8 @@ export function createGlide(o: GlideOpts) {
   let raf = 0;
   let holdNext: number | null = null;
   let tickT = -1, frameMs = 16.7;         // 一帧多长（平滑过）：帧慢的机器上滚轮停手的判断跟着放宽
+  // 两下滚轮隔多久以上就不算一串惯性：0.4 秒；帧慢的机器上（一帧几百毫秒，滚轮一帧才轮到一回）放宽到两帧半
+  const momGap = () => Math.max(SETTLE.momGapMs, 2.5 * frameMs);
 
   let guardUntil = -1e9, guardEnd = -1e9; // 手指离手那一段落定以后：惯性的尾巴还在推页面，推回展示位置（尾巴还在就一直守着，最长 guardMaxMs）
   let lastSettle: Record<string, unknown> | null = null;   // 验收看：上一回停手接管时在哪、手速、往哪走
@@ -356,7 +358,7 @@ export function createGlide(o: GlideOpts) {
   function tick(now: number) {
     if (tickT > 0) frameMs += (Math.min(500, now - tickT) - frameMs) * 0.2;
     tickT = now;
-    if (momSwallow && now - lastWheelAnyT > SETTLE.momGapMs) endSwallow();   // 惯性的尾巴来完了
+    if (momSwallow && now - lastWheelAnyT > momGap()) endSwallow();   // 惯性的尾巴来完了
     if (glide) { step(now); return; }
     if (!gesture || o.blocked?.()) return;
     if (touches > 0) return;
@@ -391,7 +393,7 @@ export function createGlide(o: GlideOpts) {
   function isMomentum(e: WheelEvent, now: number) {
     const d = e.deltaY;
     const p = wheelPrev;
-    if (!p.d || Math.sign(d) !== Math.sign(p.d) || now - p.t > SETTLE.momGapMs) return false;
+    if (!p.d || Math.sign(d) !== Math.sign(p.d) || now - p.t > momGap()) return false;
     const a = Math.abs(d), b = Math.abs(p.d);
     return a < b - 0.01 || (a <= 2.5 && b <= 3);
   }
@@ -463,7 +465,7 @@ export function createGlide(o: GlideOpts) {
     }
     // 电脑：落定以后触控板惯性的尾巴没拦住（有的浏览器这时候的滚轮拦不了）、把页面推出去了——推回展示位置，不当新的一推。
     // 「开天」往下那段页尾本来就算到位，推进页尾不拽回来
-    if (!glide && momSwallow && now - lastWheelAnyT < SETTLE.momGapMs && rested != null) {
+    if (!glide && momSwallow && now - lastWheelAnyT < momGap() && rested != null) {
       const at = restAt(curU());
       if (at < 0 || Math.abs(REST_PS[at] - rested) > 1e-3) setScroll(yFor(uOf(rested), rested));
       return;

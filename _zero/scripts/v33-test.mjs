@@ -368,8 +368,8 @@ if (ONLY.some((n) => n >= 7)) {
         await page.waitForTimeout(300);
         await idle(page, 20000);
         const s = await st(page);
-        // 惯性来完了（0.4 秒没再来）就不再拦：等它放开，最多 2.5 秒（帧慢的机器上要等到下一帧才放开）
-        const freed = await page.waitForFunction(() => !window.__zero.glide().swallow, null, { timeout: 2500, polling: 40 }).then(() => true, () => false);
+        // 惯性来完了（0.4 秒没再来；帧慢的机器两帧半）就不再拦：等它放开，最多 4 秒
+        const freed = await page.waitForFunction(() => !window.__zero.glide().swallow, null, { timeout: 4000, polling: 40 }).then(() => true, () => false);
         const fin = await page.evaluate(() => { const g = window.__zero.glide(); return { stops: g.stops, t0: g.last ? g.last.t0 : -1, last: g.last, settle: g.settle }; });
         const segs = new Set(res.starts);
         if (fin.t0 > t0) segs.add(fin.t0);
@@ -379,7 +379,7 @@ if (ONLY.some((n) => n >= 7)) {
         r.each.push({ gap, tail, n: 27 + tail, ok, P: s.P, firstAt: res.firstAt, took: res.took, stops, segments: segs.size, landedAt: res.landedAt, prevented: res.prevented, maxGap: res.maxGap, freed, starts: res.starts.map((x) => Math.round(x - t0)), last: fin.last ? { kind: fin.last.kind, from: fin.last.from, to: fin.last.to, t0: Math.round(fin.last.t0 - t0), ms: Math.round(fin.last.ms) } : null, settle: fin.settle });
       }
       r.ok = r.each.length === 2 && r.each.every((x) => x.ok);
-      r.note = r.each.map((x) => `${x.tail ? `拖尾巴（共 ${x.n} 下）` : `轻甩（共 ${x.n} 下）`}：第 ${x.firstAt + 1} 下起接管，走了 ${x.segments} 段、被打断 ${x.stops} 次${x.landedAt >= 0 ? `，第 ${x.landedAt + 1} 下时已落定、后面的惯性照样拦` : x.tail ? '，惯性来完了还没落定（没测到落定以后那一段）' : ''}，拦下 ${x.prevented} 下（最长隔 ${x.maxGap} 毫秒）；落在 ${x.P}${x.freed ? '' : '；惯性来完 2.5 秒还在拦'}`).join('；');
+      r.note = r.each.map((x) => `${x.tail ? `拖尾巴（共 ${x.n} 下）` : `轻甩（共 ${x.n} 下）`}：第 ${x.firstAt + 1} 下起接管，走了 ${x.segments} 段、被打断 ${x.stops} 次${x.landedAt >= 0 ? `，第 ${x.landedAt + 1} 下时已落定、后面的惯性照样拦` : x.tail ? '，惯性来完了还没落定（没测到落定以后那一段）' : ''}，拦下 ${x.prevented} 下（最长隔 ${x.maxGap} 毫秒）；落在 ${x.P}${x.freed ? '' : '；惯性来完 4 秒还在拦'}`).join('；');
     } catch (e) { r.note = String(e).split('\n')[0].slice(0, 160); }
     log(r);
   }
