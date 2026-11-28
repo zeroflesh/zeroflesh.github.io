@@ -5,6 +5,8 @@
 //          「放完」= 这一幕落在展示位置、造物成形，名字聚成清楚的字（星尘字聚到 ≥ 0.86：碎块全并进字、每个字都亮了）；
 //          第七幕「开天」：落在 7，那句话、天上五个名字（挂在天上的版面；矮屏退路 B 没有）都聚清楚。
 //          另加两下：首屏点「目录」一路快进到「开天」；第二幕点刻度跳到第六幕。一格超过 3 秒就算不过（STRICT=0 只量不判，量改前用）。
+//          再加最坏的情况（390×844 第三幕、开天）：iOS 不认程序滚动、松手以后惯性照蹭 1.5 秒——照样 3 秒内落定、自己走中途不被打断、
+//          惯性蹭完以后页面还停在展示位置（画面不动）。
 //  frames  Chromium、CPU 4 倍减速、手机 390×844 三倍屏、档位自己猜（跟真机一样不定死）：新开页面头一回从第二幕一幕一幕自己走到「开天」，
 //          帧间隔的中位数、95 分位、超过 50 毫秒的长帧几个；主线程每帧花多少（rAF 回调）、主线程长帧出在哪一幕。
 //          BASELINE 给了 v3.2 的网址（老家分支 zero-v3-2 构建出来的）：同样的手机、同样减速，v3.2 用真触摸手滑过同样几幕，同样量一遍比。
@@ -121,7 +123,7 @@ const WATCH = ({ k, rest, clear, limit }) => new Promise((resolve) => {
 });
 
 /** iPhone 式的一划：手指跟着帧推 dy 像素（ms 毫秒），松手；松手以后照 iOS 的惯性接着滚，页面自己滚一下（程序滚动）惯性就停 */
-const SWIPE = async ({ dy, ms }) => {
+const SWIPE = async ({ dy, ms, keep = 0 }) => {
   const ev = (type) => {
     const e = new Event(type, { bubbles: true, cancelable: true });
     const t = [{ clientX: 195, clientY: 400, identifier: 1 }];
@@ -152,8 +154,10 @@ const SWIPE = async ({ dy, ms }) => {
   last = performance.now();
   while (Math.abs(v) > 0.02) {
     await raf();
-    // >=：WebKit 的 performance.now() 精度粗（同一毫秒里），松手那一下页面马上程序滚动，两个时刻可能一样
-    if ((window.__prog || 0) >= tRel) { stop = 'prog'; break; }
+    // >=：WebKit 的 performance.now() 精度粗（同一毫秒里），松手那一下页面马上程序滚动，两个时刻可能一样。
+    // keep：学 iOS 不认程序滚动、惯性照蹭（最坏的情况）——蹭满 keep 毫秒或者快停为止
+    if (!keep && (window.__prog || 0) >= tRel) { stop = 'prog'; break; }
+    if (keep && performance.now() - tRel > keep) { stop = 'keep'; break; }
     const now = performance.now();
     step(now - last);
     last = now;
@@ -229,6 +233,33 @@ if (ONLY.includes('speed')) {
           if (STRICT && !cell.ok) fail(`${cell.size} ${name} ${cell.ms == null ? '没放完' : `${fmt(cell.ms)} 秒`}`);
           console.log(`${cell.ok ? '✓' : '✗'} ${cell.size} ${name}：${fmt(cell.ms)} 秒（看到的那一帧 ${fmt(cell.seenMs)}，走 ${cell.glideMs} 毫秒）`);
         } catch (e) { cell.note = String(e).split('\n')[0].slice(0, 200); cell.ok = false; if (STRICT) fail(`${cell.size} ${name}：${cell.note}`); }
+        res.extra.push(cell);
+        save();
+      }
+    }
+    // 最坏的情况：iOS 不认程序滚动、惯性照蹭 1.5 秒（只在 390×844）
+    if (phone && w === 390 && h === 844) {
+      for (const k of [3, 7]) {
+        if (!ACTS.includes(k)) continue;
+        const cell = { size: `${w}x${h}`, what: `惯性不停（蹭 1.5 秒）第${k}幕` };
+        try {
+          await restAt(page, k - 1);
+          const s0 = await page.evaluate(() => window.__zero.glide().stops ?? null);
+          const watch = page.evaluate(WATCH, { k, rest: REST[k - 1], clear: CLEAR, limit: 20000 });
+          const g = await page.evaluate(SWIPE, { dy: Math.round(0.35 * h), ms: 200, keep: 1500 });
+          const r = await watch;
+          await page.waitForTimeout(Math.max(0, 1700 - (r.done > 0 ? r.done - g.tRel : 0)));   // 等惯性蹭完
+          await page.waitForTimeout(300);
+          const after = await page.evaluate(() => ({ P: window.__zero.P(), y: scrollY, want: Math.round(window.__zero.glide().restU[window.__zero.glide().at] * document.querySelector('[data-stage]').clientHeight), at: window.__zero.glide().at, stops: window.__zero.glide().stops ?? null, gliding: window.__zero.gliding().on }));
+          cell.seenMs = r.done > 0 ? Math.round(r.done - g.tRel) : null;
+          cell.ms = r.done > 0 ? Math.round(Math.max(r.last && r.last.kind ? r.last.end : r.landT, r.clearT) - g.tRel) : null;
+          cell.momMs = g.momMs; cell.momPx = g.momPx;
+          cell.stops = s0 != null && after.stops != null ? after.stops - s0 : null;
+          cell.after = { P: +after.P.toFixed(4), at: after.at, dy: after.y - after.want, gliding: after.gliding };
+          cell.ok = cell.ms != null && cell.ms <= LIMIT && cell.stops === 0 && Math.abs(after.P - REST[k - 1]) < 0.003 && after.at >= 0 && !after.gliding;
+          if (STRICT && !cell.ok) fail(`${cell.size} ${cell.what}：${cell.ms == null ? '没放完' : `${fmt(cell.ms)} 秒`}，打断 ${cell.stops} 回，蹭完以后 P ${cell.after.P}`);
+          console.log(`${cell.ok ? '✓' : '✗'} ${cell.size} ${cell.what}：${fmt(cell.ms)} 秒（惯性蹭了 ${fmt(cell.momMs)} 秒、${cell.momPx} 像素），自己走被打断 ${cell.stops} 回，蹭完以后 P ${cell.after.P}、页面在第 ${cell.after.at + 1} 个展示位置`);
+        } catch (e) { cell.note = String(e).split('\n')[0].slice(0, 200); cell.ok = false; if (STRICT) fail(`${cell.size} ${cell.what}：${cell.note}`); }
         res.extra.push(cell);
         save();
       }
@@ -408,7 +439,10 @@ if (res.speed.length) {
   const worst = res.speed.filter((c) => c.act && c.ms != null).sort((a, b) => b.ms - a.ms)[0];
   if (worst) md.push('', `最慢：${worst.size} 第${worst.act}幕 ${fmt(worst.ms)} 秒`);
 }
-if (res.extra.length) { md.push('', '| 另加 | 尺寸 | 秒（按时间该到） | 看到的那一帧 |', '|---|---|---|---|'); for (const c of res.extra) md.push(`| ${c.what} | ${c.size} | ${c.note ?? fmt(c.ms)} | ${fmt(c.seenMs)} |`); }
+if (res.extra.length) {
+  md.push('', '| 另加 | 尺寸 | 秒（按时间该到） | 看到的那一帧 | 备注 |', '|---|---|---|---|---|');
+  for (const c of res.extra) md.push(`| ${c.what} | ${c.size} | ${c.note ?? fmt(c.ms)}${c.ok === false ? ' ✗' : ''} | ${fmt(c.seenMs)} | ${c.stops != null ? `惯性蹭了 ${fmt(c.momMs)} 秒，自己走被打断 ${c.stops} 回，蹭完以后 P ${c.after?.P}` : ''} |`);
+}
 if (res.frames.length) {
   md.push('', '帧（Chromium、CPU 4 倍减速、390×844 三倍屏；没显卡，软件渲染）', '', '| | 帧数 | 帧间隔中位 | 95% | >50 毫秒 | 主线程中位 | 95% | 最长 | 主线程 >50 毫秒 | 档位 / 画面倍数 |', '|---|---|---|---|---|---|---|---|---|---|');
   for (const f of res.frames) md.push(`| ${f.name} | ${f.frames} | ${f.p50} | ${f.p95} | ${f.long50} | ${f.cbP50} | ${f.cbP95} | ${f.cbMax} | ${f.cbLong50} ${JSON.stringify(f.cbLongAt)} | ${f.info.tier} / ${f.info.dpr} |`);

@@ -123,6 +123,7 @@ export function createGlide(o: GlideOpts) {
 
   let guardUntil = -1e9, guardEnd = -1e9; // 手指离手那一段落定以后：惯性的尾巴还在推页面，推回展示位置（尾巴还在就一直守着，最长 guardMaxMs）
   let lastSettle: Record<string, unknown> | null = null;   // 验收看：上一回停手接管时在哪、手速、往哪走
+  let stopsN = 0;                                           // 验收看：自己走被打断过几回（手指按下、滚轮、被别的滚动顶掉）
   // 离手那一刻的速度：最近这一小段的滚动（时间、位置）
   const samples: { t: number; y: number }[] = [];
   function sample(t: number, y: number) {
@@ -283,6 +284,7 @@ export function createGlide(o: GlideOpts) {
     if (!glide) return;
     const g = glide;
     glide = null;
+    stopsN++;
     removeGuard();
     if (g.sync === 'end') setScroll(yFor(uOf(Math.max(1, g.p)), g.p));
     o.driver()?.drive(null);
@@ -520,7 +522,7 @@ export function createGlide(o: GlideOpts) {
       u: curU(), at: restAt(curU()), rested, gesture: gesture ? { ...gesture } : null,
       glide: glide ? { kind: glide.kind, from: glide.from, to: glide.to, ms: glide.ms, sync: glide.sync, v0: glide.v0, s0: glide.s0, p: glide.p } : null,
       touches, lastDir, last: lastGlide ? { ...lastGlide } : null, restU: REST_PS.map((_, i) => restU(i)),
-      v: velocityPx(performance.now()), coarse, guard: Math.max(0, guardUntil - performance.now()), keyT: lastKeyT, settle: lastSettle,
+      v: velocityPx(performance.now()), coarse, guard: Math.max(0, guardUntil - performance.now()), keyT: lastKeyT, settle: lastSettle, stops: stopsN,
     }),
     pOf, uOf, restAt,
   };
