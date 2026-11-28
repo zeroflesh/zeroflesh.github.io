@@ -2,7 +2,7 @@
  "base": "http://127.0.0.1:4321",
  "engine": "webkit",
  "device": "iPhone 13",
- "at": "2026-11-28T17:03:46.034Z",
+ "at": "2026-11-28T17:23:30.080Z",
  "total": 20,
  "failed": [],
  "consoleErrors": [],
@@ -14,8 +14,8 @@
   {
    "name": "「目录」快进",
    "ok": true,
-   "ms": 9,
-   "took": 8602,
+   "ms": 10,
+   "took": 8746,
    "end": {
     "P": 7,
     "y": 8567,
@@ -28,7 +28,7 @@
   {
    "name": "天上「千手院」",
    "ok": true,
-   "ms": 7,
+   "ms": 6,
    "url": "https://qianshoulab.github.io/qianshou/",
    "errors": []
   },
@@ -49,7 +49,7 @@
   {
    "name": "天上「文物」",
    "ok": true,
-   "ms": 5,
+   "ms": 4,
    "url": "/artifacts/",
    "errors": []
   },
@@ -77,14 +77,14 @@
   {
    "name": "第2幕「进去」",
    "ok": true,
-   "ms": 3,
+   "ms": 4,
    "url": "https://qianshoulab.github.io/qianshou/",
    "errors": []
   },
   {
    "name": "第3幕「进去」",
    "ok": true,
-   "ms": 4,
+   "ms": 3,
    "url": "/zahuopu/",
    "errors": []
   },
@@ -127,14 +127,14 @@
   {
    "name": "退路 B（390×664）：「目录」列表里点「千手院」",
    "ok": true,
-   "ms": 3,
+   "ms": 2,
    "url": "https://qianshoulab.github.io/qianshou/",
    "errors": []
   },
   {
    "name": "退路 B（390×664）：「目录」列表里点「赛博杂货铺」",
    "ok": true,
-   "ms": 3,
+   "ms": 4,
    "url": "/zahuopu/",
    "errors": []
   },

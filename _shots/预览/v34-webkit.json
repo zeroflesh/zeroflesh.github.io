@@ -2,7 +2,7 @@
  "engine": "webkit",
  "base": "http://127.0.0.1:4321",
  "before": "https://zeroflesh.github.io",
- "at": "2026-11-28T16:55:56.931Z",
+ "at": "2026-11-28T17:15:35.750Z",
  "scan": [
   {
    "size": "390x844",
@@ -25,7 +25,7 @@
    "worstAt": "P 6.5、时钟 72：ring–whale",
    "fails": 0,
    "failList": [],
-   "ms": 7593,
+   "ms": 7906,
    "errors": [],
    "spots": 0,
    "extra": false
@@ -51,7 +51,7 @@
    "worstAt": "P 6.5、时钟 72：ring–whale",
    "fails": 0,
    "failList": [],
-   "ms": 3922,
+   "ms": 3929,
    "errors": [],
    "spots": 0,
    "extra": false
@@ -77,7 +77,7 @@
    "worstAt": "P 6.5、时钟 72：ring–whale",
    "fails": 0,
    "failList": [],
-   "ms": 2039,
+   "ms": 2046,
    "errors": [],
    "spots": 0,
    "extra": false
@@ -103,7 +103,7 @@
    "worstAt": "P 4.85、时钟 0：ring–arm",
    "fails": 0,
    "failList": [],
-   "ms": 2100,
+   "ms": 2178,
    "errors": [],
    "spots": 0,
    "extra": false
@@ -550,7 +550,7 @@
      "gap": -59.5
     }
    ],
-   "ms": 2018,
+   "ms": 2131,
    "errors": [],
    "spots": 14,
    "extra": false
@@ -997,7 +997,7 @@
      "gap": -137.2
     }
    ],
-   "ms": 2298,
+   "ms": 2327,
    "errors": [],
    "spots": 14,
    "extra": false
@@ -2321,7 +2321,7 @@
   {
    "kind": "desk",
    "step": "画布拉窄",
-   "mean": 83.3,
+   "mean": 83.2,
    "bright": 0.482,
    "dpr": 1,
    "tier": "high",
@@ -2399,7 +2399,7 @@
   {
    "kind": "desk",
    "step": "窗口改回",
-   "mean": 82.5,
+   "mean": 82.6,
    "bright": 0.48,
    "dpr": 1,
    "tier": "high",
@@ -2450,7 +2450,7 @@
   {
    "kind": "desk",
    "step": "降档（1、mid 降一步）",
-   "mean": 83.1,
+   "mean": 83.2,
    "bright": 0.481,
    "dpr": 1,
    "tier": "low",
