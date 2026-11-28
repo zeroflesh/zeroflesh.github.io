@@ -1042,15 +1042,17 @@ export function createGenesis(opts: GenesisOpts) {
     warmPrev = warmMs;
     warmMs = 0;
     if (!warmQ.length) return;
+    // 开头定档那一阵隔一帧热一回：不热的那一帧量出来的才是干净的一帧（定档不用等热完，一秒上下就定）
+    if (!Q.decided && frames & 1) return;
     const t0 = performance.now();
-    do warmOne(warmQ.shift()!); while (warmQ.length && performance.now() - t0 < 6);
+    do warmOne(warmQ.shift()!); while (warmQ.length && performance.now() - t0 < 8);
     warmMs = performance.now() - t0;
   }
   queueWarm(scene, ['refl', 'main']);
   queueWarm(textScene, ['canvas']);
   if (sceneRT) queueWarm(blitScene, ['canvas']);
 
-  // —— v3.5 开头定档（tune.ts 的 QUALITY）：头 250 毫秒不算，之后收 24 帧（热身那几帧不算），按中位数，慢就降一步再量一回；最多两步，量完就定、记住 ——
+  // —— v3.5 开头定档（tune.ts 的 QUALITY）：头 250 毫秒不算，之后收 24 帧（热身那一帧之后的那一帧不算），按中位数，慢就降一步再量一回；最多两步，量完就定、记住 ——
   // 以前（v3.3、v3.4）1.8 秒以后每 90 帧看一回、一路往下降（最多四回），手机上边走边降，画面一会清一会糊；手机降到 1.02 倍再放大三倍铺满，糊
   const adaptive = opts.tier == null && dprQ == null && !navigator.webdriver && !/[?&]hq\b/.test(location.search);
   const Q = { t0: -1, dts: [] as number[], round: 0, decided: !adaptive || saved != null, steps: 0, idle: [] as number[], idleDrops: 0, log: [] as { at: number; median: number; dpr: number; tier: Tier; drop: boolean }[] };
@@ -1075,8 +1077,10 @@ export function createGenesis(opts: GenesisOpts) {
   function quality(now: number, dtMs: number) {
     if (!Q.decided) {
       if (Q.t0 < 0) Q.t0 = now;
-      if (now - Q.t0 > QUALITY.skipMs && warmPrev < 2 && warmMs < 2) Q.dts.push(dtMs);
-      if (Q.dts.length < QUALITY.n) return;
+      // 这一帧的间隔量的是上一帧：上一帧没热东西才算
+      if (now - Q.t0 > QUALITY.skipMs && warmMs < 1) Q.dts.push(dtMs);
+      // 收够 24 帧；帧慢的机器（一秒收不够）收够 8 帧、量满 0.8 秒也定
+      if (Q.dts.length < QUALITY.n && !(Q.dts.length >= QUALITY.nMin && now - Q.t0 - QUALITY.skipMs >= QUALITY.winMs)) return;
       const m = median(Q.dts);
       const slow = m > (Q.round === 0 ? QUALITY.slowMs : QUALITY.slow2Ms);
       Q.log.push({ at: Math.round(now - openT0), median: +m.toFixed(1), dpr, tier, drop: slow });
