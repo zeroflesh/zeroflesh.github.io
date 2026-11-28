@@ -5,9 +5,9 @@
 //  names  第二到第六幕的展示位置上：那一幕的名字、「进去」不被造好的东西压着；造好的东西不出屏；量名字离它那样东西多远。
 //  same   手机横着、电脑、横着的平板（宽高比 ≥ 0.8）：跟改前（BEFORE，默认线上）在 14 个进度上比整个画面状态（每样造物的位置、大小、
 //         转角、镜头），再比第二到第六幕名字摆在哪，一个数都不许差——宽高比 ≥ 0.8 一个像素不动。只在 Chromium 跑（只是算数，跟内核无关）。
-//  black  黑屏回归（v3.3.1 修的那个：核显上自动降分辨率、拉窗口以后整张画面变黑只剩字）：手机竖屏、两倍屏，画面画出来以后
-//         把画布拉窄再拉回、手机横过来再竖回去、等它自己降一次档（navigator.webdriver 改成 false，降档那段才跑；没显卡的机器本来就慢，会降），
-//         每一步之后截门那一块量亮度，不许变黑。
+//  black  黑屏回归（v3.3.1 修的那个：核显上自动降分辨率、拉窗口以后整张画面变黑只剩字）：画面画出来以后
+//         把画布拉窄再拉回、横过来再竖回去、再一步步降档，每一步之后截门那一块量亮度，不许变黑。v3.5 起手机（两倍屏、开触摸）直接画在画布上、
+//         电脑（1440×900）画进画面那张图，两边各跑一遍；电脑那张图尺寸一变得是新建的。v3.5 自动定档只在开头量一回，之后用 __zero.drop() 照那一步降。
 // 跑法：node scripts/v34-check.mjs <输出目录>
 //   BASE    网站根（默认线上 https://zeroflesh.github.io）；ENGINE chromium | webkit | firefox（默认 chromium）
 //   BEFORE  改前的网站根，same 跟它比（默认线上；设成 none 不比——并进 main 以后线上就是这一版，没得比）
@@ -194,11 +194,20 @@ if (ONLY.includes('same') && ENGINE === 'chromium' && BEFORE !== 'none') {
 }
 
 // ———— 4. 黑屏回归 ————
-if (ONLY.includes('black')) {
+// v3.5 起分两遍：手机（390×844 两倍屏、开触摸）直接画在画布上，没有画面那张图，只量亮度；电脑（1440×900）照旧画进画面那张图，
+// 尺寸一变那张图得是新建的（v3.3.1 的修法，改回 setSize 核显上就黑）。降档：v3.5 只在开头约 1 秒里量一回、定了就不再变，
+// 所以等它定完以后，再照自动降档那一步手动降（window.__zero.drop()），每降一步量一回。
+async function blackRun(kind) {
   const P = 1.88;   // 第二幕展示位置：门、门缝的光、日都在
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, ...(mobileOk ? { isMobile: true, hasTouch: true } : {}) });
-  // 自动降档只在 navigator.webdriver 不是 true 的时候跑（genesis.ts 的 adaptive）
-  await ctx.addInitScript(() => { try { Object.defineProperty(navigator, 'webdriver', { get: () => false, configurable: true }); } catch { /* 改不了就算了 */ } });
+  const phone = kind === 'phone';
+  const W0 = phone ? 390 : 1440, H0 = phone ? 844 : 900;
+  const ctx = await browser.newContext({ viewport: { width: W0, height: H0 }, deviceScaleFactor: phone ? 2 : 1, ...(phone && mobileOk ? { isMobile: true, hasTouch: true } : {}) });
+  // 自动定档只在 navigator.webdriver 不是 true 的时候跑（genesis.ts 的 adaptive）。v3.5 开头量一回就定、记在 zero.q 里：
+  // 这里先记成最高那一档（手机中档 1.6 倍、电脑高档），一开始就是「定好了」，降档那一步留给后面一步步手动降、每步量亮度（不然没显卡的机器开头一秒就降到底了）
+  await ctx.addInitScript((ph) => {
+    try { Object.defineProperty(navigator, 'webdriver', { get: () => false, configurable: true }); } catch { /* 改不了就算了 */ }
+    try { sessionStorage.setItem('zero.q', JSON.stringify(ph ? { tier: 'mid', dpr: 1.6 } : { tier: 'high', dpr: 2 })); } catch { /* 存不了就算了 */ }
+  }, phone);
   const page = await ctx.newPage();
   const errs = [];
   page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text().slice(0, 240)); });
@@ -206,84 +215,82 @@ if (ONLY.includes('black')) {
   await page.goto(`${BASE}/?act=${P}&t=5`, { waitUntil: 'load', timeout: 120000 });
   await page.waitForFunction(() => document.documentElement.dataset.gl, null, { timeout: 120000 });
   const gl = await page.evaluate(() => document.documentElement.dataset.gl);
-  if (gl !== 'yes') { res.black.push({ note: '没有 WebGL（走静态图），不用量' }); console.log('black：没有 WebGL，跳过'); }
-  else {
-    await page.waitForFunction(() => window.__zero.frames() >= 5, null, { timeout: 300000 });
-    const webdriver = await page.evaluate(() => navigator.webdriver);
-    const lum = async (label) => {
-      // 等这一步以后再画 3 帧，再截门那一块（按这一刻的画布大小量门在哪）
-      const f0 = await page.evaluate(() => window.__zero.frames());
-      await page.waitForFunction((f) => window.__zero.frames() >= f + 3, f0, { timeout: 300000 });
-      const st = await page.evaluate((p) => { const m = window.__zero.marksAt(p, 5); return { door: m.door, dpr: window.__zero.dpr(), tier: window.__zero.tier(), w: innerWidth, h: innerHeight, rt: window.__zero.rt() }; }, P);
-      const d = st.door;
-      const clip = { x: Math.max(0, d.x), y: Math.max(0, d.y), width: Math.max(4, Math.min(st.w, d.x + d.w) - Math.max(0, d.x)), height: Math.max(4, Math.min(st.h, d.y + d.h) - Math.max(0, d.y)) };
-      const buf = await page.screenshot({ clip });
-      const v = await page.evaluate(async (b64) => {
-        const img = new Image();
-        img.src = 'data:image/png;base64,' + b64;
-        await img.decode();
-        const c = document.createElement('canvas');
-        c.width = img.width; c.height = img.height;
-        const x = c.getContext('2d');
-        x.drawImage(img, 0, 0);
-        const px = x.getImageData(0, 0, c.width, c.height).data;
-        let s = 0, hi = 0;
-        for (let i = 0; i < px.length; i += 4) { const l = 0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2]; s += l; if (l > 60) hi++; }
-        return { mean: s / (px.length / 4), bright: hi / (px.length / 4) };
-      }, buf.toString('base64'));
-      writeFileSync(`${out}/黑屏回归-${res.black.length + 1}-${label.replace(/[\/\\:*?"<>| ]+/g, '_')}.png`, buf);
-      const row = { step: label, mean: +v.mean.toFixed(1), bright: +v.bright.toFixed(3), dpr: st.dpr, tier: st.tier, size: `${st.w}x${st.h}`, door: clip, rt: st.rt };
-      // 画面那张图：尺寸一变就得是新建的一张（v3.3.1 的修法；改回 setSize 在核显上就黑），大小跟画布 × 画面分辨率对得上
-      const prev = res.black.filter((x) => x.rt).at(-1);
-      if (st.rt) {
-        const want = [Math.round(st.rt.cw * st.rt.dpr), Math.round(st.rt.ch * st.rt.dpr)];
-        row.rtOk = st.rt.w === want[0] && st.rt.h === want[1];
-        if (!row.rtOk) fail('黑屏回归', `${label}以后画面那张图 ${st.rt.w}×${st.rt.h}，跟画布 × 分辨率 ${want[0]}×${want[1]} 对不上`);
-        if (prev && (prev.rt.w !== st.rt.w || prev.rt.h !== st.rt.h)) {
-          row.rtNew = prev.rt.id !== st.rt.id;
-          if (!row.rtNew) fail('黑屏回归', `${label}：画面那张图尺寸变了（${prev.rt.w}×${prev.rt.h} → ${st.rt.w}×${st.rt.h}）却还是原来那张——改回 setSize 了？核显上会黑`);
-        }
+  if (gl !== 'yes') { res.black.push({ kind, note: '没有 WebGL（走静态图），不用量' }); console.log(`black ${kind}：没有 WebGL，跳过`); await ctx.close(); return; }
+  await page.waitForFunction(() => window.__zero.frames() >= 5, null, { timeout: 300000 });
+  const webdriver = await page.evaluate(() => navigator.webdriver);
+  // 开头定档（v3.5）：等它量完、定下来（老版本没有 q()，直接往下走）
+  const q0 = await page.waitForFunction(() => { const q = window.__zero.q?.(); return !q || q.decided ? (q ?? { old: true }) : null; }, null, { timeout: 240000, polling: 200 }).then((h) => h.jsonValue()).catch(() => null);
+  const tag = (x) => `${kind === 'phone' ? '手机' : '电脑'}·${x}`;
+  const lum = async (label) => {
+    // 等这一步以后再画 3 帧，再截门那一块（按这一刻的画布大小量门在哪）
+    const f0 = await page.evaluate(() => window.__zero.frames());
+    await page.waitForFunction((f) => window.__zero.frames() >= f + 3, f0, { timeout: 300000 });
+    const st = await page.evaluate((p) => { const m = window.__zero.marksAt(p, 5); return { door: m.door, dpr: window.__zero.dpr(), tier: window.__zero.tier(), w: innerWidth, h: innerHeight, rt: window.__zero.rt(), direct: window.__zero.q?.()?.direct ?? null }; }, P);
+    const d = st.door;
+    const clip = { x: Math.max(0, d.x), y: Math.max(0, d.y), width: Math.max(4, Math.min(st.w, d.x + d.w) - Math.max(0, d.x)), height: Math.max(4, Math.min(st.h, d.y + d.h) - Math.max(0, d.y)) };
+    const buf = await page.screenshot({ clip });
+    const v = await page.evaluate(async (b64) => {
+      const img = new Image();
+      img.src = 'data:image/png;base64,' + b64;
+      await img.decode();
+      const c = document.createElement('canvas');
+      c.width = img.width; c.height = img.height;
+      const x = c.getContext('2d');
+      x.drawImage(img, 0, 0);
+      const px = x.getImageData(0, 0, c.width, c.height).data;
+      let s = 0, hi = 0;
+      for (let i = 0; i < px.length; i += 4) { const l = 0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2]; s += l; if (l > 60) hi++; }
+      return { mean: s / (px.length / 4), bright: hi / (px.length / 4) };
+    }, buf.toString('base64'));
+    writeFileSync(`${out}/黑屏回归-${res.black.length + 1}-${tag(label).replace(/[\/\\:*?"<>| ·]+/g, '_')}.png`, buf);
+    const row = { kind, step: label, mean: +v.mean.toFixed(1), bright: +v.bright.toFixed(3), dpr: st.dpr, tier: st.tier, size: `${st.w}x${st.h}`, door: clip, rt: st.rt, direct: st.direct };
+    // 画面那张图（电脑）：尺寸一变就得是新建的一张（v3.3.1 的修法；改回 setSize 在核显上就黑），大小跟画布 × 画面分辨率对得上
+    const prev = res.black.filter((x) => x.kind === kind && x.rt).at(-1);
+    if (st.rt) {
+      const want = [Math.round(st.rt.cw * st.rt.dpr), Math.round(st.rt.ch * st.rt.dpr)];
+      row.rtOk = st.rt.w === want[0] && st.rt.h === want[1];
+      if (!row.rtOk) fail('黑屏回归', `${tag(label)}以后画面那张图 ${st.rt.w}×${st.rt.h}，跟画布 × 分辨率 ${want[0]}×${want[1]} 对不上`);
+      if (prev && (prev.rt.w !== st.rt.w || prev.rt.h !== st.rt.h)) {
+        row.rtNew = prev.rt.id !== st.rt.id;
+        if (!row.rtNew) fail('黑屏回归', `${tag(label)}：画面那张图尺寸变了（${prev.rt.w}×${prev.rt.h} → ${st.rt.w}×${st.rt.h}）却还是原来那张——改回 setSize 了？核显上会黑`);
       }
-      res.black.push(row);
-      console.log(`black ${label}：门那一块平均亮度 ${row.mean}（满 255），亮点占 ${(row.bright * 100).toFixed(1)}%，画面分辨率 ${st.dpr}、档位 ${st.tier}、${row.size}，画面那张图 ${st.rt ? `${st.rt.w}×${st.rt.h} 第 ${st.rt.id} 张${row.rtNew === true ? '（新建的）' : ''}` : '没有（直接画在画布上）'}`);
-      return row;
-    };
-    const first = await lum('刚画出来');
-    const floor = Math.max(10, first.mean * 0.4);
-    const check = (r) => { if (r.mean < floor) fail('黑屏回归', `${r.step}以后门那一块平均亮度 ${r.mean}，低于 ${floor.toFixed(1)}（刚画出来是 ${first.mean}）`); };
-    // 把画布（宿主元素）拉窄、拉回
-    await page.evaluate(() => { document.querySelector('[data-gl-host]').style.width = '58%'; });
-    check(await lum('画布拉窄'));
-    await page.evaluate(() => { document.querySelector('[data-gl-host]').style.width = ''; });
-    check(await lum('画布拉回'));
-    // 手机横过来、再竖回去
-    await page.setViewportSize({ width: 844, height: 390 });
-    const land = await lum('横过来');
-    if (land.mean < 10) fail('黑屏回归', `横过来以后门那一块平均亮度 ${land.mean}`);
-    await page.setViewportSize({ width: 390, height: 844 });
-    check(await lum('竖回去'));
-    // 等它自己降档（没显卡的机器一帧几百毫秒，90 帧平均一帧超过 20 毫秒就降：先降画面分辨率，再降档）
-    const before = await page.evaluate(() => ({ dpr: window.__zero.dpr(), tier: window.__zero.tier() }));
-    const dropped = await page.waitForFunction((b) => window.__zero.dpr() !== b.dpr || window.__zero.tier() !== b.tier, before, { timeout: 240000 }).then(() => true).catch(() => false);
-    if (!dropped) {
-      res.black.push({ step: '自动降档', note: `等了 240 秒没降（画面分辨率 ${before.dpr}、档位 ${before.tier}；webdriver=${webdriver}）` });
-      if (first.dpr > 1.05 || first.tier !== 'low') fail('黑屏回归', `等了 240 秒没自动降档（webdriver=${webdriver}），降档以后那一步没量到`);
-      else console.log('black：已经是最低档、分辨率 1，没得降');
-    } else {
-      const r = await lum(`自动降档（${before.dpr}、${before.tier} 降了一步）`);
-      check(r);
-      // 再等一次（降到底为止），每降一次量一次，最多再等两次
-      for (let i = 0; i < 2; i++) {
-        const b2 = await page.evaluate(() => ({ dpr: window.__zero.dpr(), tier: window.__zero.tier() }));
-        const again = await page.waitForFunction((b) => window.__zero.dpr() !== b.dpr || window.__zero.tier() !== b.tier, b2, { timeout: 90000 }).then(() => true).catch(() => false);
-        if (!again) break;
-        check(await lum(`又降一次（${b2.dpr}、${b2.tier} 再降一步）`));
-      }
-    }
-    if (errs.length) fail('黑屏回归', `控制台报错：${errs[0]}`);
-    res.blackWebdriver = webdriver;
+    } else if (kind === 'desk') fail('黑屏回归', `${tag(label)}：电脑上没有画面那张图（v3.5 只有手机直接画在画布上）`);
+    res.black.push(row);
+    console.log(`black ${tag(label)}：门那一块平均亮度 ${row.mean}（满 255），亮点占 ${(row.bright * 100).toFixed(1)}%，画面分辨率 ${st.dpr}、档位 ${st.tier}、${row.size}，画面那张图 ${st.rt ? `${st.rt.w}×${st.rt.h} 第 ${st.rt.id} 张${row.rtNew === true ? '（新建的）' : ''}` : '没有（直接画在画布上）'}`);
+    return row;
+  };
+  const first = await lum(q0 && !q0.old ? `刚画出来（开头定档：降了 ${q0.steps} 步）` : '刚画出来');
+  const floor = Math.max(10, first.mean * 0.4);
+  const check = (r) => { if (r.mean < floor) fail('黑屏回归', `${tag(r.step)}以后门那一块平均亮度 ${r.mean}，低于 ${floor.toFixed(1)}（刚画出来是 ${first.mean}）`); };
+  // 把画布（宿主元素）拉窄、拉回
+  await page.evaluate(() => { document.querySelector('[data-gl-host]').style.width = '58%'; });
+  check(await lum('画布拉窄'));
+  await page.evaluate(() => { document.querySelector('[data-gl-host]').style.width = ''; });
+  check(await lum('画布拉回'));
+  // 转过来、再转回去（手机横竖；电脑窗口改成竖的再改回来）
+  await page.setViewportSize({ width: H0, height: W0 });
+  const land = await lum(phone ? '横过来' : '窗口改竖');
+  if (land.mean < 10) fail('黑屏回归', `${tag(land.step)}以后门那一块平均亮度 ${land.mean}`);
+  await page.setViewportSize({ width: W0, height: H0 });
+  check(await lum(phone ? '竖回去' : '窗口改回'));
+  // 降档：照自动降档那一步降（先降画面分辨率，再降档），每降一步量一回，降到底为止（最多三步）
+  for (let i = 0; i < 3; i++) {
+    const b = await page.evaluate(() => ({ dpr: window.__zero.dpr(), tier: window.__zero.tier() }));
+    const did = await page.evaluate(() => (window.__zero.drop ? window.__zero.drop() : null));
+    if (did === null) {
+      // 老版本没有 drop()：等它自己降
+      const dropped = await page.waitForFunction((x) => window.__zero.dpr() !== x.dpr || window.__zero.tier() !== x.tier, b, { timeout: 240000 }).then(() => true).catch(() => false);
+      if (!dropped) { res.black.push({ kind, step: '自动降档', note: `等了 240 秒没降（webdriver=${webdriver}）` }); break; }
+    } else if (!did) { if (i === 0) console.log(`black ${tag('降档')}：已经是最低档，没得降`); break; }
+    check(await lum(`降档（${b.dpr}、${b.tier} 降一步）`));
   }
+  if (errs.length) fail('黑屏回归', `${tag('控制台')}报错：${errs[0]}`);
+  res.blackWebdriver = webdriver;
   await ctx.close();
+}
+if (ONLY.includes('black')) {
+  await blackRun('phone');
+  await blackRun('desk');
   save();
 }
 

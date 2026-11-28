@@ -65,6 +65,7 @@ export function createStardust(o: {
   U: Record<string, { value: any }>;   // genesis 的共用 uniform（时钟、灯、倒影开关……）
   depth: () => Texture | null;   // 画面的深度
   mirrorOnly: Object3D[];        // genesis 在画倒影那遍时打开这些
+  hwDepth?: boolean;             // v3.5 手机：画面直接画在画布上（没有画面那张深度图），清楚的字在同一个深度缓冲上按深度测试被造物挡住
 }) {
   const atlas = new Atlas(200);
   const tex = new DataTexture(atlas.data, atlas.W, atlas.H, RedFormat, UnsignedByteType);
@@ -211,8 +212,10 @@ export function createStardust(o: {
       },
       vertexShader: G.COMMON + G.TEXT_VERT,
       fragmentShader: G.COMMON + G.FRAG + G.TEXT_FRAG,
-      transparent: true, depthWrite: false, depthTest: mirror, side: DoubleSide,
+      transparent: true, depthWrite: false, depthTest: mirror || !!o.hwDepth, side: DoubleSide,
     });
+    // v3.5：平的一块字，正反面一遍画完跟分两遍一样（three 对「透明 + 双面」默认分两遍、每遍重新挑着色器）
+    mat.forceSinglePass = true;
     mat.blending = CustomBlending;
     if (mirror) { mat.blendSrc = OneFactor; mat.blendDst = OneFactor; mat.blendSrcAlpha = ZeroFactor; mat.blendDstAlpha = OneFactor; }
     else { mat.blendSrc = OneFactor; mat.blendDst = OneMinusSrcAlphaFactor; mat.blendSrcAlpha = OneFactor; mat.blendDstAlpha = OneMinusSrcAlphaFactor; }

@@ -12,7 +12,7 @@ import {
 } from 'three';
 import * as G from './glsl';
 import { H, W, T, DIST, Z_FRONT, CELL, clusters, blocks } from './layout';
-import { TIERS, type Tier, EXPOSURE, OPENER_MS, FF_MS, SMOOTH_S, HITSTOP_MS, SECTION_HEX, NEB_I, INK, REST_PS, DUST, hexToLinear, hexToUnit } from './tune';
+import { TIERS, type Tier, EXPOSURE, OPENER_MS, FF_MS, SMOOTH_S, HITSTOP_MS, SECTION_HEX, NEB_I, INK, REST_PS, DUST, PHONE_GL, QUALITY, hexToLinear, hexToUnit } from './tune';
 import { createStardust, type ItemDef, type Lang } from './stardust';
 import { createWords, type Box } from './words';
 import { computeState, type State, type V3, type Q, type Fin, EYE, DC, COL, WHALE_L, WHALE_R, qMat, qRot, cl, ss, mix, RING_R, BUILT } from './timeline';
@@ -68,8 +68,12 @@ export function createGenesis(opts: GenesisOpts) {
   const canvas = document.createElement('canvas');
   canvas.className = 'gl';
   canvas.setAttribute('aria-hidden', 'true');
-  // v3.3：画布按原生分辨率（清楚的字画在这一层上）；画面本身照档位降分辨率画进 sceneRT（四倍多重采样，抗锯齿在那儿做），再放大铺满画布
-  const renderer = new WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance', stencil: false });
+  const phone = Math.min(screen.width, screen.height) < 600 || matchMedia('(pointer: coarse)').matches;
+  // v3.5：手机（粗指针、小屏）直接画在画布上（画布自己四倍多重采样），字在同一遍里画、按画面的深度被挡住；画面和字一个分辨率（tune.ts 的 PHONE_GL）。
+  // 电脑照 v3.3：画布按原生分辨率（清楚的字画在这一层上）；画面本身照档位降分辨率画进 sceneRT（四倍多重采样，抗锯齿在那儿做），再放大铺满画布。
+  // ?rt 手机上也走画面那张图（验收、对比用）；?direct 电脑上也直接画
+  const direct = /[?&]direct\b/.test(location.search) || (phone && !/[?&]rt\b/.test(location.search));
+  const renderer = new WebGLRenderer({ canvas, antialias: direct, alpha: false, powerPreference: 'high-performance', stencil: false });
   renderer.outputColorSpace = LinearSRGBColorSpace;
   // 底色是墨蓝（不是纯黑）：画布还没画第一帧的那一下也是它。输出不做色彩转换，所以直接把 sRGB 的值当「线性」写进去
   const inkSky = hexToUnit(INK.sky);
@@ -77,12 +81,16 @@ export function createGenesis(opts: GenesisOpts) {
   renderer.setClearColor(inkClear, 1);
   host.prepend(canvas);
 
-  const phone = Math.min(screen.width, screen.height) < 600 || matchMedia('(pointer: coarse)').matches;
   const guessed = guessTier(renderer, phone);
-  let tier: Tier = opts.tier ?? guessed;
+  // v3.5：开头定下来的档（同一次访问记住：再打开、从栏目页回来直接用这一档，不再量、不再变）
+  const QKEY = 'zero.q';
+  let saved: { tier: Tier; dpr: number } | null = null;
+  try { const v = JSON.parse(sessionStorage.getItem(QKEY) || 'null'); if (v && TIERS[v.tier as Tier] && v.dpr > 0.3 && v.dpr <= 3) saved = v; } catch { /* 存不了就每回量 */ }
+  let tier: Tier = opts.tier ?? saved?.tier ?? guessed;
   // 验收用：?dpr=0.3 把画面分辨率压得很低（没有显卡的机器上一帧要几百毫秒，量「停手 200 毫秒」这种手感时先让帧快起来）
   const dprQ = (() => { const m = /[?&]dpr=([\d.]+)/.exec(location.search); const v = m ? parseFloat(m[1]) : NaN; return v > 0.05 && v <= 3 ? v : null; })();
-  let dpr = dprQ ?? Math.min(window.devicePixelRatio || 1, TIERS[tier].dprMax);
+  const dprCap = (t: Tier) => (direct ? PHONE_GL.dpr[t] : TIERS[t].dprMax);
+  let dpr = dprQ ?? Math.min(window.devicePixelRatio || 1, dprCap(tier), opts.tier == null && saved ? saved.dpr : 9);
   let textDpr = dprQ ?? Math.max(dpr, Math.min(window.devicePixelRatio || 1, DUST.textDprMax[tier]));
 
   const scene = new Scene();
@@ -99,9 +107,11 @@ export function createGenesis(opts: GenesisOpts) {
     rt.texture.generateMipmaps = false;
     return rt;
   };
-  try {
-    sceneRT = makeSceneRT(2, 2);
-  } catch (e) { console.warn(e); sceneRT = null; }
+  if (!direct) {
+    try {
+      sceneRT = makeSceneRT(2, 2);
+    } catch (e) { console.warn(e); sceneRT = null; }
+  }
   const blitScene = new Scene();
   const blitMat = new ShaderMaterial({ uniforms: { tColor: { value: sceneRT?.texture ?? null } }, vertexShader: G.BLIT_VERT, fragmentShader: G.BLIT_FRAG, depthTest: false, depthWrite: false });
   {
@@ -153,6 +163,8 @@ export function createGenesis(opts: GenesisOpts) {
     m.blendSrc = OneFactor; m.blendDst = OneFactor;
     m.blendSrcAlpha = ZeroFactor; m.blendDstAlpha = OneFactor;
     m.side = DoubleSide;
+    // v3.5：加法混合、不写深度，正反面一遍画完跟分两遍画一模一样。three 对「透明 + 双面」默认分两遍画、每遍还要重新挑一次着色器（每帧几十次），省掉
+    m.forceSinglePass = true;
     return m;
   };
 
@@ -453,7 +465,7 @@ export function createGenesis(opts: GenesisOpts) {
   scene.add(dust);
 
   // —— v3.3 星尘字：清楚的字（原生分辨率那一遍）、水里的倒影（倒影那遍）、从造物身上掉下来聚成字的碎块（主场景）——
-  const sd = createStardust({ scene, textScene, U, depth: () => sceneRT?.depthTexture ?? null, mirrorOnly });
+  const sd = createStardust({ scene, textScene, U, depth: () => sceneRT?.depthTexture ?? null, mirrorOnly, hwDepth: direct });
   const words = createWords({
     dust: sd,
     poseCam: (p, cam, dClock) => poseCam(p, cam, dClock),
@@ -476,7 +488,7 @@ export function createGenesis(opts: GenesisOpts) {
     skyGeo.setDrawRange(0, t.skyStars);
     worldMat.uniforms.uNebQ.value = t.nebula;
     dustGeo.setDrawRange(0, t.dust);
-    dpr = dprQ ?? Math.min(window.devicePixelRatio || 1, t.dprMax);
+    dpr = dprQ ?? Math.min(window.devicePixelRatio || 1, dprCap(tier));
     textDpr = dprQ ?? Math.max(dpr, Math.min(window.devicePixelRatio || 1, DUST.textDprMax[tier]));
     sd.setBudget(DUST.tierK[tier]);
   }
@@ -493,6 +505,7 @@ export function createGenesis(opts: GenesisOpts) {
     const w = Math.max(1, host.clientWidth), h = Math.max(1, host.clientHeight);
     // iPhone 地址栏收放只改几十像素高：不重建画布（只在宽变了、或者高变了 120 像素以上时重排）
     if (!force && w === size.w && Math.abs(h - size.h) < 120) return;
+    const resized = w !== size.w || h !== size.h;
     size = { w, h };
     aspect = w / h;
     narrow = clamp((1 - aspect) / (1 - 0.46));
@@ -511,7 +524,8 @@ export function createGenesis(opts: GenesisOpts) {
       old.depthTexture?.dispose();
       old.dispose();
     }
-    words.markDirty();
+    // 字摆在哪只跟版面（CSS 像素）有关：只换分辨率（降档）不重排（重排一回手机上几十毫秒）
+    if (resized) words.markDirty();
     worldMat.uniforms.uRes.value.set(bw, bh);
     res.set(bw, bh);
     const s = TIERS[tier].refl;
@@ -981,17 +995,139 @@ export function createGenesis(opts: GenesisOpts) {
   let last = -1;
   let frames = 0;
   let onFrame: ((s: State, P: number) => void) | null = null;
-  const perf = { n: 0, sum: 0, drops: 0, t0: 0 };
-  const adaptive = opts.tier == null && !navigator.webdriver && !/[?&]hq\b/.test(location.search);
   const boxMats: ShaderMaterial[] = [doorMat, sunMat, ringMat, whaleMat, armMat, moonMat, coreMat];
   const mainOnly: Object3D[] = [world, flares, dust];
+
+  // —— v3.5 热身：每样东西开场就在要画进去的那张图上先画一遍（剪到 1 个像素，下一遍整张盖掉），着色器、显卡管线都先建好 ——
+  // 以前头一回走到第二到第七幕，每幕头一回画那几样东西时才现编（这台机器 CPU 压慢 4 倍一下 20–55 毫秒，手机上更久），自己走到那儿就顿一下
+  type Warm = { obj: Object3D; to: 'refl' | 'main' | 'canvas' };
+  const warmQ: Warm[] = [];
+  let warmMs = 0, warmPrev = 0, warmN = 0;
+  function queueWarm(root: Object3D, to: Warm['to'][]) {
+    root.traverse((o) => {
+      const any = o as Object3D & { isMesh?: boolean; isPoints?: boolean; material?: unknown };
+      if (!(any.isMesh || any.isPoints) || !any.material || o.userData.warm) return;
+      o.userData.warm = true;
+      for (const t of to) warmQ.push({ obj: o, to: t });
+    });
+  }
+  function warmOne(w: Warm) {
+    const o = w.obj;
+    const vis = o.visible;
+    o.visible = true;
+    const rt = w.to === 'refl' ? reflRT : w.to === 'main' ? sceneRT : null;
+    // 画进图的时候 three 用那张图自己的剪裁框；画到画布上用 renderer 的
+    if (rt) { rt.scissor.set(0, 0, 1, 1); rt.scissorTest = true; }
+    renderer.setRenderTarget(rt);
+    if (!rt) { renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); }
+    const ac = renderer.autoClear;
+    renderer.autoClear = false;
+    if (w.to === 'refl') U.uMirror.value = 1;
+    try { renderer.render(o, camera); } catch (e) { console.warn(e); }
+    U.uMirror.value = 0;
+    renderer.autoClear = ac;
+    if (rt) { rt.scissorTest = false; rt.scissor.set(0, 0, rt.width, rt.height); }
+    renderer.setRenderTarget(null);
+    renderer.setScissorTest(false);
+    o.visible = vis;
+    warmN++;
+  }
+  function warmSome() {
+    warmPrev = warmMs;
+    warmMs = 0;
+    if (!warmQ.length) return;
+    const t0 = performance.now();
+    do warmOne(warmQ.shift()!); while (warmQ.length && performance.now() - t0 < 6);
+    warmMs = performance.now() - t0;
+  }
+  queueWarm(scene, ['refl', 'main']);
+  queueWarm(textScene, ['canvas']);
+  if (sceneRT) queueWarm(blitScene, ['canvas']);
+
+  // —— v3.5 开头定档（tune.ts 的 QUALITY）：头 250 毫秒不算，之后收 24 帧（热身那几帧不算），按中位数，慢就降一步再量一回；最多两步，量完就定、记住 ——
+  // 以前（v3.3、v3.4）1.8 秒以后每 90 帧看一回、一路往下降（最多四回），手机上边走边降，画面一会清一会糊；手机降到 1.02 倍再放大三倍铺满，糊
+  const adaptive = opts.tier == null && dprQ == null && !navigator.webdriver && !/[?&]hq\b/.test(location.search);
+  const Q = { t0: -1, dts: [] as number[], round: 0, decided: !adaptive || saved != null, steps: 0, idle: [] as number[], idleDrops: 0, log: [] as { at: number; median: number; dpr: number; tier: Tier; drop: boolean }[] };
+  const median = (a: number[]) => { const s = [...a].sort((x, y) => x - y); return s[s.length >> 1] ?? 0; };
+  /** 降一步：手机降一档（画面连字：中档 1.6 倍 → 低档 1.25 倍，碎块跟着少）；电脑先降画面分辨率（× 0.8，不低于 1），再降档。
+   *  尺寸一变，画面那张图新建（v3.3.1 的修法）；手机直接画在画布上，没有那张图 */
+  function dropStep(): boolean {
+    const keep = dpr;
+    if (direct) {
+      if (tier === 'low') return false;
+      tier = tier === 'high' ? 'mid' : 'low';
+      applyTier();
+      dpr = Math.min(keep, dpr);
+    } else if (dpr > 1.05) dpr = Math.max(1, dpr * 0.8);
+    else if (tier !== 'low') { tier = tier === 'high' ? 'mid' : 'low'; applyTier(); dpr = Math.min(keep, dpr); }
+    else return false;
+    textDpr = Math.max(dpr, Math.min(window.devicePixelRatio || 1, DUST.textDprMax[tier]));
+    layout(true);
+    return true;
+  }
+  function keepQ() { try { sessionStorage.setItem(QKEY, JSON.stringify({ tier, dpr })); } catch { /* 存不了就算了 */ } }
+  function quality(now: number, dtMs: number) {
+    if (!Q.decided) {
+      if (Q.t0 < 0) Q.t0 = now;
+      if (now - Q.t0 > QUALITY.skipMs && warmPrev < 2 && warmMs < 2) Q.dts.push(dtMs);
+      if (Q.dts.length < QUALITY.n) return;
+      const m = median(Q.dts);
+      const slow = m > (Q.round === 0 ? QUALITY.slowMs : QUALITY.slow2Ms);
+      Q.log.push({ at: Math.round(now - openT0), median: +m.toFixed(1), dpr, tier, drop: slow });
+      Q.dts = [];
+      Q.t0 = now;
+      if (slow && Q.round < 2 && dropStep()) { Q.steps++; Q.round++; if (Q.round < 2) return; }
+      Q.decided = true;
+      keepQ();
+      return;
+    }
+    // 电脑：之后停着不动的时候（不在走、手没动、画面没在追滚动）连着 2 秒还慢，再降一步（最多一次）；手机定了就不再变
+    if (!adaptive || direct || Q.idleDrops >= 1) return;
+    const still = driven == null && opener >= 1 && Math.abs(target - ps) < 1e-3 && !dive;
+    if (!still || warmMs >= 2) { Q.idle = []; return; }
+    Q.idle.push(dtMs);
+    if (Q.idle.length * 16.7 < QUALITY.idleWinMs) return;
+    const m = median(Q.idle);
+    Q.idle = [];
+    if (m > QUALITY.idleMs && dropStep()) { Q.idleDrops++; Q.log.push({ at: Math.round(now - openT0), median: +m.toFixed(1), dpr, tier, drop: true }); keepQ(); }
+  }
+
+  // —— v3.5 网址带 ?fps：右下角小字显示帧数、一帧多少毫秒、档位、分辨率（聊天这边请 Song 手机上开一次截图）——
+  const fpsBuf: number[] = [];
+  let fpsT = 0;
+  const fpsEl = /[?&]fps\b/.test(location.search) ? (() => {
+    const el = document.createElement('div');
+    el.setAttribute('aria-hidden', 'true');
+    el.style.cssText = 'position:fixed;right:6px;bottom:6px;z-index:2147483647;pointer-events:none;white-space:pre;font:11px/1.35 ui-monospace,SFMono-Regular,Menlo,monospace;color:#cfe;background:rgba(5,7,14,.72);padding:4px 7px;border-radius:4px;letter-spacing:0';
+    document.body.appendChild(el);
+    return el;
+  })() : null;
+  function fpsStat() {
+    const n = fpsBuf.length;
+    const sum = fpsBuf.reduce((a, b) => a + b, 0);
+    const s = [...fpsBuf].sort((a, b) => a - b);
+    return {
+      fps: n && sum ? +((1000 * n) / sum).toFixed(1) : 0, p50: +(s[n >> 1] ?? 0).toFixed(1), p95: +(s[Math.floor(n * 0.95)] ?? 0).toFixed(1),
+      long: fpsBuf.filter((x) => x > 50).length, n, tier, dpr: +dpr.toFixed(2), textDpr: +(sceneRT ? textDpr : dpr).toFixed(2), direct, decided: Q.decided, steps: Q.steps + Q.idleDrops,
+    };
+  }
+  function fpsTick(now: number, dtMs: number) {
+    fpsBuf.push(dtMs);
+    if (fpsBuf.length > 120) fpsBuf.shift();
+    if (!fpsEl || now - fpsT < 250) return;
+    fpsT = now;
+    const f = fpsStat();
+    fpsEl.textContent = `${f.fps.toFixed(0)} fps · ${f.p50} ms（95% ${f.p95}）· 长帧 ${f.long}/${f.n}\n${tier} · 画面 ${f.dpr}x${direct ? '' : ` · 字 ${f.textDpr}x`} · dpr ${+(window.devicePixelRatio || 1).toFixed(2)} · ${direct ? '直画' : '画面图'}${Q.decided ? '' : ' · 定档中'}`;
+  }
 
   function frame(now: number) {
     if (!running) return;
     requestAnimationFrame(frame);
-    if (openT0 < 0) { openT0 = now; if (opts.seen && opener < 1) ff = { from: 0, t0: now }; perf.t0 = now; }
-    const dt = last < 0 ? 1 / 60 : clamp((now - last) / 1000, 0, 0.5);
+    if (openT0 < 0) { openT0 = now; if (opts.seen && opener < 1) ff = { from: 0, t0: now }; }
+    const dtMs = last < 0 ? 1000 / 60 : now - last;
+    const dt = clamp(dtMs / 1000, 0, 0.5);
     last = now;
+    if (frames > 0) { quality(now, dtMs); fpsTick(now, dtMs); }
 
     onPreFrame?.(now);
     // 开场（自己放）
@@ -1073,6 +1209,8 @@ export function createGenesis(opts: GenesisOpts) {
     // v3.3 星尘字：home.ts 先在屏幕上挑好天上名字的位置，这里按 3D 的远近放进去、定好每份字聚到哪了
     const w0 = performance.now();
     onPlace?.(st, P);
+    // v3.5：自己走的时候名字几乎不追（DUST.smoothGlide），跟造物一起在落定前聚清楚
+    words.setFast(driven != null);
     if (textOn) words.frame(st, P, camera, now, dt);
     const mt = sd.items.get('motto');
     if (mt && textOn) {
@@ -1081,6 +1219,8 @@ export function createGenesis(opts: GenesisOpts) {
     } else motU.uMotF.value = 0;
     wordsMs += (performance.now() - w0 - wordsMs) * 0.05;
 
+    // 热身：在这一帧正式画之前（下面整张盖掉那 1 个像素）
+    warmSome();
     // 倒影：门和造物沿水面翻过来再画一遍（低档只画门）
     const tierCfg = TIERS[tier];
     const saved = mainOnly.map((o) => o.visible);
@@ -1130,22 +1270,6 @@ export function createGenesis(opts: GenesisOpts) {
     frames++;
     onFrame?.(st, P);
 
-    // 卡了就降：先降画面分辨率，再降一档（碎块跟着少，字照样按原生分辨率画、照样清楚）。
-    // v3.3 起手机、核显电脑都按 60 帧要：90 帧平均一帧超过 20 毫秒（不到 50 帧）就降
-    if (adaptive && now - perf.t0 > 1800) {
-      perf.n++; perf.sum += dt;
-      if (perf.n >= 90) {
-        const avg = perf.sum / perf.n;
-        perf.n = 0; perf.sum = 0;
-        const budget = 1 / 50;
-        if (avg > budget && perf.drops < 4) {
-          perf.drops++;
-          if (dpr > 1.05) dpr = Math.max(1, dpr * 0.8);
-          else if (tier !== 'low') { tier = tier === 'high' ? 'mid' : 'low'; applyTier(); dpr = Math.min(dpr, TIERS[tier].dprMax); }
-          layout(true);
-        }
-      }
-    }
   }
   let onHitstop: (() => void) | null = null;
   let onPreFrame: ((now: number) => void) | null = null;
@@ -1173,6 +1297,9 @@ export function createGenesis(opts: GenesisOpts) {
     for (const d of defs) sd.define(d);
     await sd.build(['wmA', 'wmB', 'a2', 'a3', 'a4', 'a5', 'a6', 's0', 's1', 's2', 's3', 's4', 'motto']);
     sd.setBudget(DUST.tierK[tier]);
+    // 星尘字的碎块、字也先热一遍（v3.5）
+    queueWarm(scene, ['refl', 'main']);
+    queueWarm(textScene, ['canvas']);
     const mt = sd.items.get('motto');
     if (mt && mt.lay.en && mt.lay.zh) {
       const N = NMAX.skyStars, en = mt.lay.en.pts, zh = mt.lay.zh.pts;
@@ -1231,6 +1358,11 @@ export function createGenesis(opts: GenesisOpts) {
     /** v3.4 验收（黑屏回归）：画面那张图现在多大、是第几张（尺寸一变就该是新建的一张，不是 setSize 改的那张） */
     get rtInfo() { return sceneRT ? { w: sceneRT.width, h: sceneRT.height, id: sceneRT.texture.id, dpr, cw: size.w, ch: size.h } : null; },
     setTextOn(on: boolean) { textOn = on; },
+    /** v3.5：开头定档定到哪了（验收、?fps 看）；drop()：照自动降档那一步降一步（黑屏回归用：开头那一回量完以后不会再自己降） */
+    q: () => ({ decided: Q.decided, steps: Q.steps + Q.idleDrops, log: [...Q.log], adaptive, saved: !!saved, direct, warmLeft: warmQ.length, warmed: warmN }),
+    drop: () => dropStep(),
+    fps: () => fpsStat(),
+    direct,
     get frames() { return frames; },
     get dpr() { return dpr; },
     get tier() { return tier; },

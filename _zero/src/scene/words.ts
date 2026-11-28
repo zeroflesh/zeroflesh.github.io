@@ -52,6 +52,7 @@ export function createWords(o: {
   let listOpen = false, listK = 0;
   let snapNext = false;
   let dirty = true;
+  let fast = false;                      // v3.5：自己走的时候几乎不追（DUST.smoothGlide）
 
   // —— 小工具：投影、按远近放回 3D ——
   function proj(cam: PerspectiveCamera, p: V3 | Vector3) {
@@ -305,7 +306,8 @@ export function createWords(o: {
   }
 
   // —— 每帧 ——
-  const smoothTo = (id: string, goal: number, dt: number, tau = DUST.smooth) => {
+  const smoothTo = (id: string, goal: number, dt: number, tau0 = DUST.smooth) => {
+    const tau = fast ? Math.min(tau0, DUST.smoothGlide) : tau0;
     const cur = f.get(id) ?? 0;
     const nx = o.reduced || snapNext ? goal : cur + (goal - cur) * (1 - Math.exp(-dt / tau));
     const val = Math.abs(nx - goal) < 1e-4 ? goal : nx;
@@ -483,6 +485,7 @@ export function createWords(o: {
       wmRects = x.wm; wmPx = x.wmPx; mottoRect = x.motto; mottoPx = x.mottoPx; skyPx = x.skyPx; listPx = x.listPx; dirty = true;
     },
     setPass(on: boolean, k: number) { pass = on; passK = k; },
+    setFast(on: boolean) { fast = on; },
     setDiving(on: boolean) { divingOn = on; if (!on) diving = 0; },
     setSky(boxes: (Box | null)[], on: boolean) { skyBoxes = boxes; skyOn = on; },
     setList(rows: (Box | null)[] | null, open: boolean) { listRows = rows ?? [null, null, null, null, null]; listOpen = open; },

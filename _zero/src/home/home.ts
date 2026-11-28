@@ -615,12 +615,13 @@ const onUi = (t: EventTarget | null) => !!(t as Element | null)?.closest?.('a, b
 window.addEventListener('pointerdown', (e) => {
   downAt = e.button === 0 && !onUi(e.target) ? { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId, sy: window.scrollY } : null;
 }, { passive: true });
+// v3.5：手机上自己走的时候页面不跟着走，手指按下那一下页面会被摆回画面这一刻（自己滚的）——那不算「滑了一下」，只看用户自己滚没滚
 window.addEventListener('pointercancel', () => { downAt = null; }, { passive: true });
 window.addEventListener('pointerup', (e) => {
   const d = downAt;
   downAt = null;
   if (!d || d.id !== e.pointerId || going) return;
-  if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 12 || performance.now() - d.t > 800 || Math.abs(window.scrollY - d.sy) > 6) return;
+  if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 12 || performance.now() - d.t > 800 || (glide.userScrollT > d.t && Math.abs(window.scrollY - d.sy) > 6)) return;
   const k = hitTest(e.clientX, e.clientY, e.pointerType !== 'mouse');
   if (k >= 0) diveSky(k);
 }, { passive: true });
@@ -902,11 +903,19 @@ async function boot() {
     glide.setScroll(Math.ceil(scrollYFor(backP)));
     if (backP >= 7) root.setAttribute('data-names-now', '');
   }
-  const relayout = () => { markEnd(); measureNames(); decideMode(); relayoutText(); };
-  relayout();
+  // v3.5：版面真变了（宽、大视口高、语言）才重排。iPhone 滑一下地址栏收起来也报 resize（小视口变了），首页按大视口排、什么都没变，
+  // 以前照样重排一回星尘字的位置（这台机器 CPU 压慢 4 倍一回 190 毫秒），手机上头一划就顿一下
+  let laySig = '';
+  const relayout = (force?: unknown) => {
+    const sig = `${uiLayer.clientWidth}x${uiLayer.clientHeight}x${stage.clientHeight}x${lang()}`;
+    if (force !== true && sig === laySig) return;
+    laySig = sig;
+    markEnd(); measureNames(); decideMode(); relayoutText();
+  };
+  relayout(true);
   window.addEventListener('resize', relayout);
-  document.fonts?.ready.then(relayout).catch(() => { /* 字体没载到也照样 */ });
-  document.addEventListener('zero:lang', () => { g?.words.setLang(lang(), true); relayout(); });
+  document.fonts?.ready.then(() => relayout(true)).catch(() => { /* 字体没载到也照样 */ });
+  document.addEventListener('zero:lang', () => { g?.words.setLang(lang(), true); relayout(true); });
   g.onHitstop = () => setTimeout(() => sound.blast(), HITSTOP_MS);
   g.onPlace = (s, p) => {
     st = s;
@@ -965,6 +974,11 @@ async function boot() {
     ffHeld: () => glide.held,
     to: (p: number, kind: GlideKind = 'tick') => goTo(p, kind),
     cost: () => ({ measure: g?.measureMs ?? 0, names: namesMs, words: g?.wordsMs ?? 0 }),
+    // v3.5：一份星尘字聚到哪了（测速每帧看，比 dust() 轻）；开头定档定到哪了；照自动降档降一步（黑屏回归用）；帧数读数（?fps 那一份）
+    f: (id: string) => g?.words.f(id) ?? 0,
+    q: () => g?.q() ?? null,
+    drop: () => g?.drop() ?? false,
+    fps: () => g?.fps() ?? null,
     names: () => ({ mode, on: namesOn, boxes: boxes.map((b) => (b ? { ...b } : null)), dirs: [...picks], lead: leadAt, collide, obst }),
     dust: () => ({
       on: dustOn, rt: g?.rt ?? false, lang: g?.words.lang ?? 0,

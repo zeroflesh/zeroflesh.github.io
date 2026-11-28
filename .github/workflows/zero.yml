@@ -3,7 +3,7 @@ name: 零肉身造物
 # 首页在 /，栏目页 /zahuopu/、/specimens/、/artifacts/、/codex/。源码在 _zero/（Astro + MDX + Tailwind + three.js）。
 # 推 main（改了 _zero/ 或本文件）：构建 → 产物提交到仓库根目录（只动 _zero/scripts/publish.mjs 的 OWNED 那几样）→
 #   等 Pages 发到这一版 → 对着新网址三个内核同时验（新家页面、千手院那一下、老网址怎么跳、v3.4 重叠检查和黑屏回归、
-#   交货截图、七幕截图、WebKit iPhone 真点、v3.3 交互验收）。
+#   交货截图、七幕截图、WebKit iPhone 真点、v3.3 交互验收、v3.5 测速：每一幕「离手 → 放完」不过 3 秒）。
 # 推分支 zero-*：只在工作流机器上本地构建、本地起服务跑同一套验收和截图，结果提交回分支 _shots/预览/；不发版。
 # 手动跑勾 commit_shots：线上那一套截图、结果提交到 _shots/线上/。_shots/ 下划线开头，Pages 不发。
 # 只用 GITHUB_TOKEN 写自己这个仓库，不用别的钥匙。拉最新 main 再放产物，推不上再拉再推，最多 5 次，不许 --force。
@@ -169,6 +169,37 @@ jobs:
           ENGINE: ${{ matrix.engine }}
         run: node scripts/v33-test.mjs "${{ github.workspace }}/preview/${{ matrix.engine }}/v33" || echo "::warning::v3.3 交互验收没全过，见 v33-${{ matrix.engine }}.json"
 
+      # v3.5：拿 v3.2（老家 5ea6aa3，分支 zero-v3-2）当帧数、画质的基准。老家是公开仓库，只读，不用钥匙
+      - name: v3.2 基准（老家 5ea6aa3 构建，本地起在 4322）
+        if: matrix.engine != 'firefox'
+        run: |
+          mkdir -p v32 && cd v32
+          git init -q && git fetch -q --depth 1 https://github.com/QIANSHOULAB/qianshoulab.github.io 5ea6aa3c59e9fc93ed78e68439e50329d0156c75 && git checkout -q FETCH_HEAD
+          cd _zero && npm ci --no-audit --no-fund > /dev/null && npm run build > /dev/null
+          (cd dist && nohup python3 -m http.server 4322 --bind 127.0.0.1 > /dev/null 2>&1 &)
+          sleep 2
+          curl -sf -o /dev/null http://127.0.0.1:4322/ && echo "v3.2 起来了" || echo "::warning::v3.2 基准没起来，测速里不比它"
+
+      - name: v3.5 测速·改前（线上 v3.4，只量不判；${{ matrix.engine }}）
+        if: matrix.engine != 'firefox'
+        working-directory: _zero
+        env:
+          BASE: https://zeroflesh.github.io
+          ENGINE: ${{ matrix.engine }}
+          STRICT: '0'
+          ONLY: speed
+        run: node scripts/v35-speed.mjs "${{ github.workspace }}/preview/${{ matrix.engine }}/v35-改前" || true
+
+      - name: v3.5 测速（每一幕离手到放完不过 3 秒；帧、画质跟 v3.2 和线上比；${{ matrix.engine }}）
+        if: matrix.engine != 'firefox'
+        working-directory: _zero
+        env:
+          BASE: http://127.0.0.1:4321
+          BEFORE: https://zeroflesh.github.io
+          BASELINE: http://127.0.0.1:4322
+          ENGINE: ${{ matrix.engine }}
+        run: node scripts/v35-speed.mjs "${{ github.workspace }}/preview/${{ matrix.engine }}/v35" || echo "::error::v3.5 测速没过，见 v35-${{ matrix.engine }}.md"
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -233,6 +264,12 @@ jobs:
               cp preview/$e/v34/v34-$e.json "$D/" 2>/dev/null || true
               [ -f "preview/$e/v34图/shots.json" ] && cp "preview/$e/v34图/shots.json" "$D/交货-$e.json" || true
               cp preview/$e/v33/v33-$e.json "$D/" 2>/dev/null || true
+              cp preview/$e/v35/v35-$e.json "$D/" 2>/dev/null || true
+              cp preview/$e/v35/v35-$e.md "$D/" 2>/dev/null || true
+              [ -f "preview/$e/v35-改前/v35-$e.md" ] && cp "preview/$e/v35-改前/v35-$e.md" "$D/v35-改前-$e.md" || true
+              [ -f "preview/$e/v35-改前/v35-$e.json" ] && cp "preview/$e/v35-改前/v35-$e.json" "$D/v35-改前-$e.json" || true
+              mkdir -p "$D/画质-$e" && cp preview/$e/v35/画质-*.png "$D/画质-$e/" 2>/dev/null || true
+              rmdir "$D/画质-$e" 2>/dev/null || true
               mkdir -p "$D/黑屏回归-$e" && cp preview/$e/v34/黑屏回归-*.png "$D/黑屏回归-$e/" 2>/dev/null || true
               rmdir "$D/黑屏回归-$e" 2>/dev/null || true
             done
@@ -326,6 +363,13 @@ jobs:
           ENGINE: ${{ matrix.engine }}
         run: node scripts/v33-test.mjs "${{ github.workspace }}/live/${{ matrix.engine }}/v33"
 
+      - name: v3.5 测速（对着新网址：每一幕离手到放完不过 3 秒；帧、画质；${{ matrix.engine }}）
+        if: always() && matrix.engine != 'firefox'
+        working-directory: _zero
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: node scripts/v35-speed.mjs "${{ github.workspace }}/live/${{ matrix.engine }}/v35"
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -388,6 +432,7 @@ jobs:
               cp -f live/$e/v34/v34-$e.json "$D/" 2>/dev/null || true
               [ -f "live/$e/v34图/shots.json" ] && cp -f "live/$e/v34图/shots.json" "$D/交货-$e.json" || true
               cp -f live/$e/v33/v33-$e.json "$D/" 2>/dev/null || true
+              cp -f live/$e/v35/v35-$e.json live/$e/v35/v35-$e.md "$D/" 2>/dev/null || true
             done
             cp -f live/chromium/线上/live-check.md live/chromium/线上/live-check.json "$D/" 2>/dev/null || true
             cp -f live/webkit/真点/* "$D/真点/" 2>/dev/null || true

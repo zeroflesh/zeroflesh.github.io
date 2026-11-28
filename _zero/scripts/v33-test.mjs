@@ -1,6 +1,7 @@
-// v3.3 验收（施工单「测」）：停手以后自己走到展示位置。
+// v3.3 验收（施工单「测」）：停手以后自己走到展示位置。v3.5 起改了两项（施工单 v3.5「跟手」）：第 1 项按「离手就接管、3 秒内落定」量，
+//   第 8 项触控板的惯性一冒头就接管（v3.3 是惯性没完不接管）；第 4 项「滑过几幕、往前最近那一幕」按离手那一刻的滚动位置数。
 //   手机（390×844，开触摸；WebKit 用 Playwright 的 iPhone 13 机型）：
-//     1. 第三幕展示位置往前轻滑不到半屏、停手 → 1.5 秒内落到第四幕展示位置，P 误差 ≤ 0.01
+//     1. 第三幕展示位置往前轻滑不到半屏、离手 → 马上接管（不等惯性），3 秒内落到第四幕展示位置，P 误差 ≤ 0.01
 //     2. 滑到两幕之间（这一段的 60%）停手 → 落到展示位置，不停在 60%
 //     3. 自己走的途中手指按下 → 马上停，接着跟手
 //     4. 一口气猛滑过三幕 → 落在往前最近的那一幕，不来回晃
@@ -8,7 +9,7 @@
 //     6. 点「进去」以后连滑、连点：照样进栏目页；后退回来就在展示位置
 //   电脑（1440×900）：
 //     7. 滚轮一格往下 → 走到下一幕；连着滚三格 → 只走一幕，不连跳
-//     8. 触控板惯性（连续、又小又递减的 wheel 事件）：惯性没完不接管，完了再走
+//     8. 触控板惯性（连续、又小又递减的 wheel 事件）：v3.5 惯性一冒头就接管，剩下的惯性不跟它打架，落在下一幕
 //     9. 键盘：↓、PageUp、End、Home
 //    10. 点「进去」以后连滚滚轮：照样进栏目页；后退回来就在展示位置
 //   另外：录一段「滑一下、停手、自己走完」（Chromium 才录，录像在 <输出目录>/录屏/）；量自己走的那一段每秒多少帧（软件渲染的机器上只说明能跑）。
@@ -150,26 +151,24 @@ if (touchy && ONLY.some((n) => n <= 6)) {
   const page = await newPage('phone');
   gl = await open(page);
   const vh = await page.evaluate(() => document.querySelector('[data-stage]').clientHeight);
-  // 1. 轻滑
+  // 1. 轻滑（v3.5：离手就接管，3 秒内落定）
   if (ONLY.includes(1)) {
-    const r = { name: '手机：第三幕展示位置往前轻滑不到半屏、停手 → 1.5 秒内落到第四幕展示位置', ok: false };
+    const r = { name: '手机：第三幕展示位置往前轻滑不到半屏、离手 → 马上接管（不等惯性），3 秒内落到第四幕展示位置', ok: false };
     try {
       const s0 = await settleAt(page, 2.88);
       const tRel = await swipe(page, vh * 0.32, { ms: 240, v0: 6 });
       const L = await landedAt(page, 3.88);
-      const tEnd = Math.max(tRel, await page.evaluate(() => window.__lastUserScroll || 0));
       const last = await page.evaluate(() => window.__zero.glide().last);
-      // 停手（惯性也停了）以后多久落到位：单子的 1.5 秒按这个算。落到位的那一刻按自己走的那一段「按时间该到」算（起步 + 时长），
-      // 不按测试看到落定的那一帧：没显卡的机器上一帧 150–500 毫秒，看到的那一帧会晚一两帧（真机一帧 16 毫秒）
+      // 落到位的那一刻按自己走的那一段「按时间该到」算（起步 + 时长），不按测试看到落定的那一帧：没显卡的机器上一帧 150–500 毫秒，看到的那一帧会晚一两帧
       const arrive = last && last.kind === 'settle' ? last.end : L.t;
-      r.took = L.t > 0 ? Math.round(arrive - tEnd) : null;
-      r.seen = L.t > 0 ? Math.round(L.t - tEnd) : null;           // 测试看到落定的那一帧
-      r.detect = last ? Math.round(last.t0 - tEnd) : null;         // 惯性停了以后多久起步
+      r.took = L.t > 0 ? Math.round(arrive - tRel) : null;          // 离手到落定
+      r.seen = L.t > 0 ? Math.round(L.t - tRel) : null;             // 测试看到落定的那一帧
+      r.detect = last ? Math.round(last.t0 - tRel) : null;          // 离手以后多久起步（v3.5：手指一离开就起步）
       r.glideMs = last ? Math.round(last.ms) : null;
-      r.fromRelease = L.t > 0 ? Math.round(L.t - tRel) : null;    // 松手以后多久（含惯性那一段）
+      r.touch = last ? !!last.touch : null;
       r.P = L.P; r.from = s0.P;
-      r.ok = near(L.P, 3.88) && L.t > 0 && r.took <= 1500;
-      r.note = `${s0.P} → ${(+L.P).toFixed(4)}，惯性停了以后 ${r.took} 毫秒到位（${r.detect} 毫秒起步 + 走 ${r.glideMs} 毫秒；看到落定那一帧 ${r.seen} 毫秒；松手后 ${r.fromRelease} 毫秒，含惯性 ${Math.round(tEnd - tRel)} 毫秒）`;
+      r.ok = near(L.P, 3.88) && L.t > 0 && r.took <= 3000 && r.detect != null && r.detect <= 400 && r.touch === true;
+      r.note = `${s0.P} → ${(+L.P).toFixed(4)}，离手以后 ${r.detect} 毫秒起步（不等惯性）、走 ${r.glideMs} 毫秒，离手到落定 ${r.took} 毫秒（看到落定那一帧 ${r.seen} 毫秒）`;
     } catch (e) { r.note = String(e).split('\n')[0].slice(0, 160); }
     log(r);
   }
@@ -213,7 +212,7 @@ if (touchy && ONLY.some((n) => n <= 6)) {
   }
   // 4. 一口气猛滑过三幕
   if (ONLY.includes(4)) {
-    const r = { name: '手机：一口气猛滑过三幕 → 落在往前最近的那一幕，不来回晃', ok: false };
+    const r = { name: '手机：一口气猛滑过好几幕 → 落在往前最近的那一幕，不来回晃', ok: false };
     try {
       await settleAt(page, 1.88);
       await page.evaluate(() => { window.__trk = []; const z = window.__zero; const loop = () => { window.__trk.push([performance.now(), z.P(), z.gliding().on ? 1 : 0, scrollY / document.querySelector('[data-stage]').clientHeight]); if (window.__trk.length < 4000) requestAnimationFrame(loop); }; requestAnimationFrame(loop); });
@@ -224,17 +223,21 @@ if (touchy && ONLY.some((n) => n <= 6)) {
       // 松手以后（惯性、自己走）P 只增不减（容 0.004 的抖）；落在「往前最近」那一个：不小于松手以后到过的最远处
       let back = 0, max = -1;
       for (const [t, p] of track) { if (p < 0) continue; if (t < tRel) { max = Math.max(max, p); continue; } if (p < max - 0.004) back++; max = Math.max(max, p); }
-      // 惯性停在哪：按滚动位置（屏）算，不按画面的 P——画面的 P 平滑地追滚动，帧慢的机器上会落后一大截
+      // 离手那一刻在哪：按滚动位置（屏）算，不按画面的 P——画面的 P 平滑地追滚动，帧慢的机器上会落后一大截。
+      // v3.5 手指一离开就接管：按离手前最后那一帧的滚动位置数「滑过几个展示位置」、挑「往前最近」；v3.3 按惯性停了、开始自己走的那一帧
       const restU = await page.evaluate(() => window.__zero.glide().restU);
       const g0 = track.find(([t, , g]) => t > tRel && g);
-      const startU = g0 ? g0[3] : null;
+      const before = track.filter(([t]) => t <= tRel);
+      const relU = before.length ? Math.max(...before.map((x) => x[3])) : null;
+      const startU = relU != null ? relU : g0 ? g0[3] : null;
       const passedActs = startU == null ? 0 : restU.filter((u, i) => i >= 2 && u <= startU + 0.002).length;
       const pOfU = (u) => { let k = 0; while (k < restU.length - 1 && restU[k + 1] <= u + 0.002) k++; return REST[k] + (k < restU.length - 1 ? ((REST[k + 1] - REST[k]) * (u - restU[k])) / (restU[k + 1] - restU[k]) : 0); };
       const startGlide = startU == null ? null : pOfU(startU);
       const ahead = startU == null ? 7 : REST[restU.findIndex((u) => u > startU + 0.002)] ?? 7;
       r.P = L.P; r.max = max; r.back = back; r.glideFromU = startU; r.glideFrom = startGlide; r.glideFromShown = g0 ? g0[1] : null; r.passed = passedActs;
-      r.ok = back === 0 && passedActs >= 3 && near(L.P, ahead);
-      r.note = `松手后惯性停在 ${startGlide?.toFixed(3)}（滚动位置 ${startU?.toFixed(2)} 屏，滑过 ${passedActs} 个展示位置），落在 ${(+L.P).toFixed(4)}，往回走了 ${back} 帧`;
+      // v3.5 离手就接管：一根手指拖 4.3 屏（从第二幕起）离手时滑过 2 个展示位置；v3.3 还有惯性接着滚，滑过 3 个
+      r.ok = back === 0 && passedActs >= 2 && near(L.P, ahead);
+      r.note = `离手时在 ${startGlide?.toFixed(3)}（滚动位置 ${startU?.toFixed(2)} 屏，滑过 ${passedActs} 个展示位置），落在 ${(+L.P).toFixed(4)}，往回走了 ${back} 帧`;
     } catch (e) { r.note = String(e).split('\n')[0].slice(0, 160); }
     log(r);
   }
@@ -328,30 +331,36 @@ if (ONLY.some((n) => n >= 7)) {
     log(r);
   }
   if (ONLY.includes(8)) {
-    const r = { name: '电脑：触控板惯性（连续小 delta 的 wheel）没完不接管，完了再走', ok: false };
+    const r = { name: '电脑：触控板惯性（连续小 delta 的 wheel）一冒头就接管（v3.5），剩下的惯性不跟它打架，落在下一幕', ok: false };
     try {
       await settleAt(page, 3.88);
       // 真的触控板：手指一推，接着一串约 16 毫秒一个、越来越小的 wheel（Playwright 的 mouse.wheel 一下要等一帧来回，排不成 16 毫秒一串）——
-      // 在页面里按真实的节奏发 wheel 事件、按 delta 滚（跟浏览器自己滚是一回事），看自己走有没有在惯性没完的时候接管
+      // 在页面里按真实的节奏发 wheel 事件、按 delta 滚（跟浏览器自己滚是一回事）。v3.5：连着三下越来越小（手指离开了）就接管，
+      // 后面的惯性（页面这里照样 scrollBy，模拟浏览器没拦住）不许把它打断、也不许让它多走一幕
       const res = await page.evaluate(async () => {
         const seq = [24, 36, 34, 31, 28, 25, 22, 19, 17, 15, 13, 11, 9.5, 8, 6.5, 5.5, 4.5, 3.6, 2.8, 2.2, 1.6, 1.2, 1, 1, 1, 0.8, 0.6];
         const z = window.__zero;
-        let took = 0, maxGap = 0, last = performance.now();
-        for (const d of seq) {
-          window.dispatchEvent(new WheelEvent('wheel', { deltaY: d, deltaMode: 0, bubbles: true }));
-          window.scrollBy(0, d);
-          if (z.gliding().on) took++;
+        let took = 0, firstAt = -1, stops = 0, wasOn = false, maxGap = 0, last = performance.now();
+        for (let i = 0; i < seq.length; i++) {
+          const d = seq[i];
+          const ev = new WheelEvent('wheel', { deltaY: d, deltaMode: 0, bubbles: true, cancelable: true });
+          window.dispatchEvent(ev);
+          if (!ev.defaultPrevented) window.scrollBy(0, d);
+          const on = z.gliding().on;
+          if (on) { took++; if (firstAt < 0) firstAt = i; }
+          if (wasOn && !on) stops++;
+          wasOn = on;
           await new Promise((res) => setTimeout(res, 16));
           const t = performance.now(); maxGap = Math.max(maxGap, t - last); last = t;
         }
-        return { took, maxGap: Math.round(maxGap), endGliding: z.gliding().on };
+        return { took, firstAt, stops, maxGap: Math.round(maxGap) };
       });
       await page.waitForTimeout(300);
       await idle(page, 20000);
       const s = await st(page);
-      r.takeoverDuring = res.took; r.maxGap = res.maxGap;
-      r.ok = res.took === 0 && !res.endGliding && near(s.P, 4.88);
-      r.note = `惯性那一串里接管了 ${res.took} 次（两下之间最长隔 ${res.maxGap} 毫秒）；完了以后落在 ${s.P}`;
+      r.takeoverDuring = res.took; r.firstAt = res.firstAt; r.stops = res.stops; r.maxGap = res.maxGap;
+      r.ok = near(s.P, 4.88) && res.stops === 0;
+      r.note = `第 ${res.firstAt + 1} 下（共 27 下）起接管，惯性那一串里自己走被打断 ${res.stops} 次（两下之间最长隔 ${res.maxGap} 毫秒）；落在 ${s.P}`;
     } catch (e) { r.note = String(e).split('\n')[0].slice(0, 160); }
     log(r);
   }
