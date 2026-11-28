@@ -2,7 +2,7 @@
  "engine": "chromium",
  "base": "http://127.0.0.1:4321",
  "before": "https://zeroflesh.github.io",
- "at": "2026-11-28T17:15:26.252Z",
+ "at": "2026-11-28T17:49:42.076Z",
  "scan": [
   {
    "size": "390x844",
@@ -25,7 +25,7 @@
    "worstAt": "P 6.5、时钟 72：ring–whale",
    "fails": 0,
    "failList": [],
-   "ms": 5659,
+   "ms": 5900,
    "errors": [],
    "spots": 0,
    "extra": false
@@ -51,7 +51,7 @@
    "worstAt": "P 6.5、时钟 72：ring–whale",
    "fails": 0,
    "failList": [],
-   "ms": 5593,
+   "ms": 5263,
    "errors": [],
    "spots": 0,
    "extra": false
@@ -77,7 +77,7 @@
    "worstAt": "P 6.5、时钟 72：ring–whale",
    "fails": 0,
    "failList": [],
-   "ms": 6662,
+   "ms": 5202,
    "errors": [],
    "spots": 0,
    "extra": false
@@ -103,7 +103,7 @@
    "worstAt": "P 4.85、时钟 0：ring–arm",
    "fails": 0,
    "failList": [],
-   "ms": 5012,
+   "ms": 4757,
    "errors": [],
    "spots": 0,
    "extra": false
@@ -550,7 +550,7 @@
      "gap": -59.5
     }
    ],
-   "ms": 5049,
+   "ms": 4653,
    "errors": [],
    "spots": 14,
    "extra": false
@@ -997,7 +997,7 @@
      "gap": -137.2
     }
    ],
-   "ms": 9052,
+   "ms": 7816,
    "errors": [],
    "spots": 14,
    "extra": false
@@ -2213,8 +2213,8 @@
   {
    "kind": "phone",
    "step": "刚画出来（开头定档：降了 0 步）",
-   "mean": 73.6,
-   "bright": 0.457,
+   "mean": 72.7,
+   "bright": 0.456,
    "dpr": 1.6,
    "tier": "mid",
    "size": "390x844",
@@ -2230,8 +2230,8 @@
   {
    "kind": "phone",
    "step": "画布拉窄",
-   "mean": 73.1,
-   "bright": 0.462,
+   "mean": 72.2,
+   "bright": 0.46,
    "dpr": 1.6,
    "tier": "mid",
    "size": "390x844",
@@ -2247,8 +2247,8 @@
   {
    "kind": "phone",
    "step": "画布拉回",
-   "mean": 73.3,
-   "bright": 0.457,
+   "mean": 72.8,
+   "bright": 0.456,
    "dpr": 1.6,
    "tier": "mid",
    "size": "390x844",
@@ -2264,8 +2264,8 @@
   {
    "kind": "phone",
    "step": "横过来",
-   "mean": 82.8,
-   "bright": 0.493,
+   "mean": 82.5,
+   "bright": 0.492,
    "dpr": 1.6,
    "tier": "mid",
    "size": "844x390",
@@ -2281,8 +2281,8 @@
   {
    "kind": "phone",
    "step": "竖回去",
-   "mean": 81.7,
-   "bright": 0.484,
+   "mean": 81.5,
+   "bright": 0.483,
    "dpr": 1.6,
    "tier": "mid",
    "size": "390x844",
@@ -2298,7 +2298,7 @@
   {
    "kind": "phone",
    "step": "降档（1.6、mid 降一步）",
-   "mean": 81.7,
+   "mean": 81.8,
    "bright": 0.494,
    "dpr": 1.25,
    "tier": "low",
@@ -2340,7 +2340,7 @@
   {
    "kind": "desk",
    "step": "画布拉窄",
-   "mean": 80,
+   "mean": 80.1,
    "bright": 0.475,
    "dpr": 1,
    "tier": "high",
@@ -2366,7 +2366,7 @@
   {
    "kind": "desk",
    "step": "画布拉回",
-   "mean": 82.7,
+   "mean": 83.3,
    "bright": 0.481,
    "dpr": 1,
    "tier": "high",
@@ -2392,8 +2392,8 @@
   {
    "kind": "desk",
    "step": "窗口改竖",
-   "mean": 81.5,
-   "bright": 0.478,
+   "mean": 82.3,
+   "bright": 0.479,
    "dpr": 1,
    "tier": "high",
    "size": "900x1440",
@@ -2418,7 +2418,7 @@
   {
    "kind": "desk",
    "step": "窗口改回",
-   "mean": 83.1,
+   "mean": 82.7,
    "bright": 0.481,
    "dpr": 1,
    "tier": "high",
@@ -2444,8 +2444,8 @@
   {
    "kind": "desk",
    "step": "降档（1、high 降一步）",
-   "mean": 83.3,
-   "bright": 0.481,
+   "mean": 82.3,
+   "bright": 0.48,
    "dpr": 1,
    "tier": "mid",
    "size": "1440x900",
