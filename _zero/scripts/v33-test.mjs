@@ -338,13 +338,16 @@ if (ONLY.some((n) => n >= 7)) {
       // 后面的惯性（页面这里照样 scrollBy，模拟浏览器没拦住）不许把它打断、也不许让它多走一幕。
       // 「被打断」按自己走真被停下的次数算（glide().stops：滚轮新的一推、手指按下、被别的滚动顶掉）；「走了几段」按新起的段数算
       // （glide().last.t0 换了几回）——惯性那一串里只该走一段。
-      // 两种节奏各来一遍：16 毫秒一下（真的触控板）；110 毫秒一下（一串拖到约 3 秒：帧慢的机器上一段在惯性没来完就走完了，
-      // 落定以后惯性的尾巴接着来也照样拦，不许推出去一点再走回来；工作流机器上出过一回）
-      for (const gap of [16, 110]) {
+      // 两遍，都是 16 毫秒一下：一串 27 下（约半秒，轻甩）；同样 27 下后面再拖 160 下 0.5 像素的尾巴（约 3 秒，猛甩：
+      // 一段走完了惯性还没来完——工作流机器帧慢碰上过一回——落定以后惯性的尾巴接着来也照样拦，不许推出去一点再走回来）。
+      // 不拿拉长间隔来学「拖得久」：手指还在推的那几下隔 90 毫秒以上，本来就算停手（滚轮停手判断 90 毫秒）
+      const TAIL = 160;
+      for (const tail of [0, TAIL]) {
+        const gap = 16;
         await settleAt(page, 3.88);
         const t0 = await page.evaluate(() => performance.now());
-        const res = await page.evaluate(async ({ gap, t0 }) => {
-          const seq = [24, 36, 34, 31, 28, 25, 22, 19, 17, 15, 13, 11, 9.5, 8, 6.5, 5.5, 4.5, 3.6, 2.8, 2.2, 1.6, 1.2, 1, 1, 1, 0.8, 0.6];
+        const res = await page.evaluate(async ({ gap, t0, tail }) => {
+          const seq = [24, 36, 34, 31, 28, 25, 22, 19, 17, 15, 13, 11, 9.5, 8, 6.5, 5.5, 4.5, 3.6, 2.8, 2.2, 1.6, 1.2, 1, 1, 1, 0.8, 0.6].concat(Array(tail).fill(0.5));
           const z = window.__zero;
           const s0 = z.glide().stops, starts = [];
           let took = 0, firstAt = -1, maxGap = 0, landedAt = -1, prevented = 0, last = performance.now();
@@ -361,19 +364,22 @@ if (ONLY.some((n) => n >= 7)) {
             const t = performance.now(); maxGap = Math.max(maxGap, t - last); last = t;
           }
           return { took, firstAt, starts, s0, maxGap: Math.round(maxGap), landedAt, prevented };
-        }, { gap, t0 });
+        }, { gap, t0, tail });
         await page.waitForTimeout(300);
         await idle(page, 20000);
         const s = await st(page);
-        const fin = await page.evaluate(() => { const g = window.__zero.glide(); return { stops: g.stops, t0: g.last ? g.last.t0 : -1, swallow: g.swallow }; });
+        // 惯性来完了（0.4 秒没再来）就不再拦：等它放开，最多 2.5 秒（帧慢的机器上要等到下一帧才放开）
+        const freed = await page.waitForFunction(() => !window.__zero.glide().swallow, null, { timeout: 2500, polling: 40 }).then(() => true, () => false);
+        const fin = await page.evaluate(() => { const g = window.__zero.glide(); return { stops: g.stops, t0: g.last ? g.last.t0 : -1, last: g.last, settle: g.settle }; });
         const segs = new Set(res.starts);
         if (fin.t0 > t0) segs.add(fin.t0);
         const stops = fin.stops - res.s0;
-        const ok = near(s.P, 4.88) && stops === 0 && segs.size === 1 && !fin.swallow;
-        r.each.push({ gap, ok, P: s.P, firstAt: res.firstAt, took: res.took, stops, segments: segs.size, landedAt: res.landedAt, prevented: res.prevented, maxGap: res.maxGap, swallowLeft: fin.swallow });
+        // 拖尾巴那一遍：得真是「落定了惯性还在来」才算测到了
+        const ok = near(s.P, 4.88) && stops === 0 && segs.size === 1 && freed && (tail === 0 || res.landedAt >= 0);
+        r.each.push({ gap, tail, n: 27 + tail, ok, P: s.P, firstAt: res.firstAt, took: res.took, stops, segments: segs.size, landedAt: res.landedAt, prevented: res.prevented, maxGap: res.maxGap, freed, starts: res.starts.map((x) => Math.round(x - t0)), last: fin.last ? { kind: fin.last.kind, from: fin.last.from, to: fin.last.to, t0: Math.round(fin.last.t0 - t0), ms: Math.round(fin.last.ms) } : null, settle: fin.settle });
       }
       r.ok = r.each.length === 2 && r.each.every((x) => x.ok);
-      r.note = r.each.map((x) => `${x.gap} 毫秒一下：第 ${x.firstAt + 1} 下（共 27 下）起接管，走了 ${x.segments} 段、被打断 ${x.stops} 次${x.landedAt >= 0 ? `，第 ${x.landedAt + 1} 下时已落定、后面的惯性照样拦` : ''}，拦下 ${x.prevented} 下（最长隔 ${x.maxGap} 毫秒）；落在 ${x.P}`).join('；');
+      r.note = r.each.map((x) => `${x.tail ? `拖尾巴（共 ${x.n} 下）` : `轻甩（共 ${x.n} 下）`}：第 ${x.firstAt + 1} 下起接管，走了 ${x.segments} 段、被打断 ${x.stops} 次${x.landedAt >= 0 ? `，第 ${x.landedAt + 1} 下时已落定、后面的惯性照样拦` : x.tail ? '，惯性来完了还没落定（没测到落定以后那一段）' : ''}，拦下 ${x.prevented} 下（最长隔 ${x.maxGap} 毫秒）；落在 ${x.P}${x.freed ? '' : '；惯性来完 2.5 秒还在拦'}`).join('；');
     } catch (e) { r.note = String(e).split('\n')[0].slice(0, 160); }
     log(r);
   }
