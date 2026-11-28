@@ -289,8 +289,13 @@ async function frameRun(name, base, how) {
   await page.goto(`${base}/`, { waitUntil: 'load', timeout: 120000 });
   await page.waitForFunction(() => window.__zero && window.__zero.frames() >= 3, null, { timeout: 300000 });
   await page.waitForFunction(() => document.documentElement.dataset.dust, null, { timeout: 60000 }).catch(() => {});
+  // v3.5 开场热身：等它热完（真机上开场那十秒里就热完了；没显卡的机器一帧几百毫秒，要热好一阵）。老版本没有这一步
+  const warmT0 = Date.now();
+  await page.waitForFunction(() => { const q = window.__zero.q?.(); return !q || q.warmLeft === 0; }, null, { timeout: 180000, polling: 250 }).catch(() => {});
+  const warmWait = Date.now() - warmT0;
   await page.waitForTimeout(2500);
   const info = await page.evaluate(() => ({ tier: window.__zero.tier?.(), dpr: window.__zero.dpr?.(), textDpr: window.__zero.textDpr?.() ?? null, rt: window.__zero.rt?.() ?? null, P: window.__zero.P() }));
+  info.warmWait = warmWait;
   await page.evaluate(() => { const F = window.__fr; F.iv = []; F.cb = []; F.on = true; });
   const t0 = Date.now();
   if (how === 'glide') {
