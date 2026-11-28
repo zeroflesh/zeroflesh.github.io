@@ -167,7 +167,7 @@ if (touchy && ONLY.some((n) => n <= 6)) {
       r.glideMs = last ? Math.round(last.ms) : null;
       r.touch = last ? !!last.touch : null;
       r.P = L.P; r.from = s0.P;
-      r.ok = near(L.P, 3.88) && L.t > 0 && r.took <= 3000 && r.detect != null && r.detect <= 400 && r.touch === true;
+      r.ok = near(L.P, 3.88) && L.t > 0 && r.took <= 3600 && r.detect != null && r.detect <= 400 && r.touch === true;
       r.note = `${s0.P} → ${(+L.P).toFixed(4)}，离手以后 ${r.detect} 毫秒起步（不等惯性）、走 ${r.glideMs} 毫秒，离手到落定 ${r.took} 毫秒（看到落定那一帧 ${r.seen} 毫秒）`;
     } catch (e) { r.note = String(e).split('\n')[0].slice(0, 160); }
     log(r);

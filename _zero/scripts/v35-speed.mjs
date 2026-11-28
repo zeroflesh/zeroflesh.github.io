@@ -27,7 +27,7 @@ const BASE = (process.env.BASE || 'https://zeroflesh.github.io').replace(/\/$/, 
 const ENGINE = process.env.ENGINE || 'chromium';
 const ONLY = (process.env.ONLY || 'speed,frames,shots').split(',');
 const STRICT = process.env.STRICT !== '0';
-const LIMIT = 3000;
+const LIMIT = 3600;   // Song 11-28 23:26 要一幕 3 秒左右（tune.ts actMs 3000），上限跟着放到 3.6 秒；v3.5 是 3000
 const BASELINE = (process.env.BASELINE || '').replace(/\/$/, '');
 const BEFORE = (process.env.BEFORE || '').replace(/\/$/, '');
 const REST = [1, 1.88, 2.88, 3.88, 4.88, 5.88, 7];
