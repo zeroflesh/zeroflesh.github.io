@@ -1,0 +1,810 @@
+{
+ "engine": "webkit",
+ "base": "http://127.0.0.1:4321",
+ "at": "2026-11-28T16:16:25.282Z",
+ "limit": 3000,
+ "strict": true,
+ "speed": [
+  {
+   "size": "390x844",
+   "act": 2,
+   "input": "touch",
+   "mode": "sky",
+   "seenMs": 1927,
+   "ms": 1877,
+   "momMs": 93,
+   "momStop": "prog",
+   "momPx": 12,
+   "startMs": 1,
+   "glideMs": 1876,
+   "landMs": 1927,
+   "clearMs": 1177,
+   "from": 1,
+   "to": 1.88,
+   "P": 1.88,
+   "fs": [
+    1
+   ],
+   "ok": true
+  },
+  {
+   "size": "390x844",
+   "act": 3,
+   "input": "touch",
+   "mode": "sky",
+   "seenMs": 1925,
+   "ms": 1894,
+   "momMs": 1926,
+   "momStop": "prog",
+   "momPx": 719,
+   "startMs": 0,
+   "glideMs": 1894,
+   "landMs": 1925,
+   "clearMs": 1222,
+   "from": 1.984,
+   "to": 2.88,
+   "P": 2.88,
+   "fs": [
+    1
+   ],
+   "ok": true
+  },
+  {
+   "size": "390x844",
+   "act": 4,
+   "input": "touch",
+   "mode": "sky",
+   "seenMs": 1929,
+   "ms": 1885,
+   "momMs": 1930,
+   "momStop": "prog",
+   "momPx": 719,
+   "startMs": 0,
+   "glideMs": 1885,
+   "landMs": 1929,
+   "clearMs": 1291,
+   "from": 2.992,
+   "to": 3.88,
+   "P": 3.88,
+   "fs": [
+    1
+   ],
+   "ok": true
+  },
+  {
+   "size": "390x844",
+   "act": 5,
+   "input": "touch",
+   "mode": "sky",
+   "seenMs": 1946,
+   "ms": 1873,
+   "momMs": 1946,
+   "momStop": "prog",
+   "momPx": 719,
+   "startMs": 0,
+   "glideMs": 1633,
+   "landMs": 1946,
+   "clearMs": 1274,
+   "from": 4.003,
+   "to": 4.88,
+   "P": 4.88,
+   "fs": [
+    1
+   ],
+   "ok": true
+  },
+  {
+   "size": "390x844",
+   "act": 6,
+   "input": "touch",
+   "mode": "sky",
+   "seenMs": 1952,
+   "ms": 1918,
+   "momMs": 1953,
+   "momStop": "prog",
+   "momPx": 719,
+   "startMs": 0,
+   "glideMs": 1918,
+   "landMs": 1952,
+   "clearMs": 1323,
+   "from": 4.96,
+   "to": 5.88,
+   "P": 5.88,
+   "fs": [
+    1
+   ],
+   "ok": true
+  },
+  {
+   "size": "390x844",
+   "act": 7,
+   "input": "touch",
+   "mode": "sky",
+   "seenMs": 2692,
+   "ms": 2565,
+   "momMs": 103,
+   "momStop": "prog",
+   "momPx": 12,
+   "startMs": 1,
+   "glideMs": 2564,
+   "landMs": 2692,
+   "clearMs": 2075,
+   "from": 5.957,
+   "to": 7,
+   "P": 7,
+   "fs": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    0.997
+   ],
+   "ok": true
+  },
+  {
+   "size": "390x844",
+   "errors": [
+    "WebGL: INVALID_OPERATION: glDrawArrays: Feedback loop formed between Framebuffer and active Texture."
+   ]
+  },
+  {
+   "size": "360x780",
+   "act": 2,
+   "input": "touch",
+   "mode": "sky",
+   "seenMs": 1937,
+   "ms": 1877,
+   "momMs": 86,
+   "momStop": "prog",
+   "momPx": 11,
+   "startMs": 1,
+   "glideMs": 1876,
+   "landMs": 1937,
+   "clearMs": 1187,
+   "from": 1,
+   "to": 1.88,
+   "P": 1.88,
+   "fs": [
+    1
+   ],
+   "ok": true
+  },
+  {
+   "size": "360x780",
+   "act": 3,
+   "input": "touch",
+   "mode": "sky",
+   "seenMs": 1968,
+   "ms": 1916,
+   "momMs": 72,
+   "momStop": "prog",
+   "momPx": 11,
+   "startMs": 1,
+   "glideMs": 1915,
+   "landMs": 1968,
+   "clearMs": 1287,
+   "from": 1.964,
+   "to": 2.88,
+   "P": 2.88,
+   "fs": [
+    1
+   ],
+   "ok": true
+  },
+  {
+   "size": "360x780",
+   "act": 4,
+   "input": "touch",
+   "mode": "sky",
+   "seenMs": 1969,
+   "ms": 1914,
+   "momMs": 1970,
+   "momStop": "prog",
+   "momPx": 667,
+   "startMs": 0,
+   "glideMs": 1914,
+   "landMs": 1969,
+   "clearMs": 1295,
+   "from": 2.964,
+   "to": 3.88,
+   "P": 3.88,
+   "fs": [
+    1
+   ],
+   "ok": true
+  },
+  {
+   "size": "360x780",
+   "act": 5,
+   "input": "touch",
+   "mode": "sky",
+   "seenMs": 1913,
+   "ms": 1901,
+   "momMs": 84,
+   "momStop": "prog",
+   "momPx": 11,
+   "startMs": 0,
+   "glideMs": 1661,
+   "landMs": 1913,
+   "clearMs": 1356,
+   "from": 3.976,
+   "to": 4.88,
+   "P": 4.88,
+   "fs": [
+    1
+   ],
+   "ok": true
+  },
+  {
+   "size": "360x780",
+   "act": 6,
+   "input": "touch",
+   "mode": "sky",
+   "seenMs": 1947,
+   "ms": 1869,
+   "momMs": 1947,
+   "momStop": "prog",
+   "momPx": 666,
+   "startMs": 0,
+   "glideMs": 1869,
+   "landMs": 1947,
+   "clearMs": 1240,
+   "from": 5.007,
+   "to": 5.88,
+   "P": 5.88,
+   "fs": [
+    1
+   ],
+   "ok": true
+  },
+  {
+   "size": "360x780",
+   "act": 7,
+   "input": "touch",
+   "mode": "sky",
+   "seenMs": 2628,
+   "ms": 2535,
+   "momMs": 2163,
+   "momStop": "decay",
+   "momPx": 673,
+   "startMs": 0,
+   "glideMs": 2535,
+   "landMs": 2628,
+   "clearMs": 2162,
+   "from": 5.993,
+   "to": 7,
+   "P": 7,
+   "fs": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    0.996
+   ],
+   "ok": true
+  },
+  {
+   "size": "360x780",
+   "errors": [
+    "WebGL: INVALID_OPERATION: glDrawArrays: Feedback loop formed between Framebuffer and active Texture."
+   ]
+  },
+  {
+   "size": "430x932",
+   "act": 2,
+   "input": "touch",
+   "mode": "sky",
+   "seenMs": 1966,
+   "ms": 1877,
+   "momMs": 139,
+   "momStop": "prog",
+   "momPx": 13,
+   "startMs": 1,
+   "glideMs": 1876,
+   "landMs": 1966,
+   "clearMs": 1524,
+   "from": 1,
+   "to": 1.88,
+   "P": 1.88,
+   "fs": [
+    1
+   ],
+   "ok": true
+  },
+  {
+   "size": "430x932",
+   "act": 3,
+   "input": "touch",
+   "mode": "sky",
+   "seenMs": 1931,
+   "ms": 1887,
+   "momMs": 1932,
+   "momStop": "prog",
+   "momPx": 794,
+   "startMs": 0,
+   "glideMs": 1887,
+   "landMs": 1931,
+   "clearMs": 1114,
+   "from": 1.99,
+   "to": 2.88,
+   "P": 2.88,
+   "fs": [
+    1
+   ],
+   "ok": true
+  },
+  {
+   "size": "430x932",
+   "act": 4,
+   "input": "touch",
+   "mode": "sky",
+   "seenMs": 1977,
+   "ms": 1913,
+   "momMs": 1978,
+   "momStop": "prog",
+   "momPx": 795,
+   "startMs": 0,
+   "glideMs": 1913,
+   "landMs": 1977,
+   "clearMs": 1258,
+   "from": 2.965,
+   "to": 3.88,
+   "P": 3.88,
+   "fs": [
+    1
+   ],
+   "ok": true
+  },
+  {
+   "size": "430x932",
+   "act": 5,
+   "input": "touch",
+   "mode": "sky",
+   "seenMs": 1947,
+   "ms": 1917,
+   "momMs": 1948,
+   "momStop": "prog",
+   "momPx": 794,
+   "startMs": 0,
+   "glideMs": 1677,
+   "landMs": 1947,
+   "clearMs": 1360,
+   "from": 3.961,
+   "to": 4.88,
+   "P": 4.88,
+   "fs": [
+    1
+   ],
+   "ok": true
+  },
+  {
+   "size": "430x932",
+   "act": 6,
+   "input": "touch",
+   "mode": "sky",
+   "seenMs": 2032,
+   "ms": 1932,
+   "momMs": 2033,
+   "momStop": "prog",
+   "momPx": 797,
+   "startMs": 0,
+   "glideMs": 1932,
+   "landMs": 2032,
+   "clearMs": 1392,
+   "from": 4.947,
+   "to": 5.88,
+   "P": 5.88,
+   "fs": [
+    1
+   ],
+   "ok": true
+  },
+  {
+   "size": "430x932",
+   "act": 7,
+   "input": "touch",
+   "mode": "sky",
+   "seenMs": 2657,
+   "ms": 2553,
+   "momMs": 116,
+   "momStop": "prog",
+   "momPx": 13,
+   "startMs": 1,
+   "glideMs": 2552,
+   "landMs": 2657,
+   "clearMs": 2232,
+   "from": 5.972,
+   "to": 7,
+   "P": 7,
+   "fs": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    0.996
+   ],
+   "ok": true
+  },
+  {
+   "size": "430x932",
+   "errors": [
+    "WebGL: INVALID_OPERATION: glDrawArrays: Feedback loop formed between Framebuffer and active Texture."
+   ]
+  },
+  {
+   "size": "390x664",
+   "act": 2,
+   "input": "touch",
+   "mode": "list",
+   "seenMs": 1920,
+   "ms": 1878,
+   "momMs": 84,
+   "momStop": "prog",
+   "momPx": 9,
+   "startMs": 2,
+   "glideMs": 1876,
+   "landMs": 1920,
+   "clearMs": 1173,
+   "from": 1,
+   "to": 1.88,
+   "P": 1.88,
+   "fs": [
+    1
+   ],
+   "ok": true
+  },
+  {
+   "size": "390x664",
+   "act": 3,
+   "input": "touch",
+   "mode": "list",
+   "seenMs": 1930,
+   "ms": 1865,
+   "momMs": 1931,
+   "momStop": "prog",
+   "momPx": 566,
+   "startMs": 0,
+   "glideMs": 1865,
+   "landMs": 1930,
+   "clearMs": 1099,
+   "from": 2.01,
+   "to": 2.88,
+   "P": 2.88,
+   "fs": [
+    1
+   ],
+   "ok": true
+  },
+  {
+   "size": "390x664",
+   "act": 4,
+   "input": "touch",
+   "mode": "list",
+   "seenMs": 1967,
+   "ms": 1898,
+   "momMs": 1968,
+   "momStop": "prog",
+   "momPx": 566,
+   "startMs": 0,
+   "glideMs": 1898,
+   "landMs": 1967,
+   "clearMs": 1175,
+   "from": 2.98,
+   "to": 3.88,
+   "P": 3.88,
+   "fs": [
+    1
+   ],
+   "ok": true
+  },
+  {
+   "size": "390x664",
+   "act": 5,
+   "input": "touch",
+   "mode": "list",
+   "seenMs": 1911,
+   "ms": 1885,
+   "momMs": 1912,
+   "momStop": "prog",
+   "momPx": 565,
+   "startMs": 0,
+   "glideMs": 1645,
+   "landMs": 1911,
+   "clearMs": 1358,
+   "from": 3.992,
+   "to": 4.88,
+   "P": 4.88,
+   "fs": [
+    1
+   ],
+   "ok": true
+  },
+  {
+   "size": "390x664",
+   "act": 6,
+   "input": "touch",
+   "mode": "list",
+   "seenMs": 1883,
+   "ms": 1864,
+   "momMs": 93,
+   "momStop": "prog",
+   "momPx": 9,
+   "startMs": 1,
+   "glideMs": 1863,
+   "landMs": 1883,
+   "clearMs": 1260,
+   "from": 5.012,
+   "to": 5.88,
+   "P": 5.88,
+   "fs": [
+    1
+   ],
+   "ok": true
+  },
+  {
+   "size": "390x664",
+   "act": 7,
+   "input": "touch",
+   "mode": "list",
+   "seenMs": 2564,
+   "ms": 2541,
+   "momMs": 2079,
+   "momStop": "decay",
+   "momPx": 570,
+   "startMs": 0,
+   "glideMs": 2541,
+   "landMs": 2564,
+   "clearMs": 1510,
+   "from": 5.986,
+   "to": 7,
+   "P": 7,
+   "fs": [
+    1
+   ],
+   "ok": true
+  },
+  {
+   "size": "390x664",
+   "errors": [
+    "WebGL: INVALID_OPERATION: glDrawArrays: Feedback loop formed between Framebuffer and active Texture."
+   ]
+  },
+  {
+   "size": "1440x900",
+   "act": 2,
+   "input": "wheel",
+   "mode": "sky",
+   "seenMs": 2075,
+   "ms": 1996,
+   "momMs": 0,
+   "momStop": "wheel",
+   "startMs": 120,
+   "glideMs": 1876,
+   "landMs": 2075,
+   "clearMs": 1692,
+   "from": 1,
+   "to": 1.88,
+   "P": 1.88,
+   "fs": [
+    1
+   ],
+   "ok": true
+  },
+  {
+   "size": "1440x900",
+   "act": 3,
+   "input": "wheel",
+   "mode": "sky",
+   "seenMs": 2162,
+   "ms": 2094,
+   "momMs": 0,
+   "momStop": "wheel",
+   "startMs": 117,
+   "glideMs": 1977,
+   "landMs": 2162,
+   "clearMs": 1739,
+   "from": 1.903,
+   "to": 2.88,
+   "P": 2.88,
+   "fs": [
+    1
+   ],
+   "ok": true
+  },
+  {
+   "size": "1440x900",
+   "act": 4,
+   "input": "wheel",
+   "mode": "sky",
+   "seenMs": 2196,
+   "ms": 2093,
+   "momMs": 0,
+   "momStop": "wheel",
+   "startMs": 118,
+   "glideMs": 1975,
+   "landMs": 2196,
+   "clearMs": 1795,
+   "from": 2.905,
+   "to": 3.88,
+   "P": 3.88,
+   "fs": [
+    1
+   ],
+   "ok": true
+  },
+  {
+   "size": "1440x900",
+   "act": 5,
+   "input": "wheel",
+   "mode": "sky",
+   "seenMs": 2213,
+   "ms": 2131,
+   "momMs": 0,
+   "momStop": "wheel",
+   "startMs": 160,
+   "glideMs": 1731,
+   "landMs": 2213,
+   "clearMs": 1882,
+   "from": 3.909,
+   "to": 4.88,
+   "P": 4.88,
+   "fs": [
+    0.999
+   ],
+   "ok": true
+  },
+  {
+   "size": "1440x900",
+   "act": 6,
+   "input": "wheel",
+   "mode": "sky",
+   "seenMs": 2217,
+   "ms": 2127,
+   "momMs": 0,
+   "momStop": "wheel",
+   "startMs": 161,
+   "glideMs": 1966,
+   "landMs": 2217,
+   "clearMs": 1850,
+   "from": 4.914,
+   "to": 5.88,
+   "P": 5.88,
+   "fs": [
+    1
+   ],
+   "ok": true
+  },
+  {
+   "size": "1440x900",
+   "act": 7,
+   "input": "wheel",
+   "mode": "sky",
+   "seenMs": 2869,
+   "ms": 2746,
+   "momMs": 0,
+   "momStop": "wheel",
+   "startMs": 143,
+   "glideMs": 2603,
+   "landMs": 2869,
+   "clearMs": 2623,
+   "from": 5.906,
+   "to": 7,
+   "P": 7,
+   "fs": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    0.993
+   ],
+   "ok": true
+  },
+  {
+   "size": "1440x900",
+   "errors": [
+    "WebGL: INVALID_OPERATION: glDrawArrays: Feedback loop formed between Framebuffer and active Texture."
+   ]
+  }
+ ],
+ "extra": [
+  {
+   "size": "390x844",
+   "what": "首屏点「目录」→「开天」",
+   "seenMs": 2657,
+   "ms": 2600,
+   "glideMs": 2600,
+   "landMs": 2657,
+   "clearMs": 2411,
+   "ok": true
+  },
+  {
+   "size": "390x844",
+   "what": "第二幕点刻度 → 第六幕",
+   "seenMs": 2687,
+   "ms": 2650,
+   "glideMs": 2650,
+   "landMs": 2687,
+   "clearMs": 2518,
+   "ok": true
+  },
+  {
+   "size": "1440x900",
+   "what": "首屏点「目录」→「开天」",
+   "seenMs": 2728,
+   "ms": 2600,
+   "glideMs": 2600,
+   "landMs": 2728,
+   "clearMs": 2487,
+   "ok": true
+  },
+  {
+   "size": "1440x900",
+   "what": "第二幕点刻度 → 第六幕",
+   "seenMs": 2741,
+   "ms": 2650,
+   "glideMs": 2650,
+   "landMs": 2741,
+   "clearMs": 2507,
+   "ok": true
+  }
+ ],
+ "frames": [],
+ "shots": [
+  {
+   "name": "这一版 mid",
+   "base": "http://127.0.0.1:4321",
+   "q": "&tier=mid",
+   "tier": "mid",
+   "dpr": 1.6,
+   "textDpr": 1.6,
+   "lapVar": 99.7,
+   "doorLap": 86.2,
+   "file": "画质-webkit-这一版_mid.png"
+  },
+  {
+   "name": "v3.2 mid",
+   "base": "http://127.0.0.1:4322",
+   "q": "&tier=mid",
+   "tier": "mid",
+   "dpr": 1.6,
+   "textDpr": null,
+   "lapVar": 58.7,
+   "doorLap": 215.6,
+   "file": "画质-webkit-v3.2_mid.png"
+  },
+  {
+   "name": "改前 mid",
+   "base": "https://zeroflesh.github.io",
+   "q": "&tier=mid",
+   "tier": "mid",
+   "dpr": 1.6,
+   "textDpr": 3,
+   "lapVar": 143.4,
+   "doorLap": 85.8,
+   "file": "画质-webkit-改前_mid.png"
+  },
+  {
+   "name": "改前 降到底（画面 1.02 倍）",
+   "base": "https://zeroflesh.github.io",
+   "q": "&tier=mid&dpr=1.02",
+   "tier": "mid",
+   "dpr": 1.02,
+   "textDpr": 1.02,
+   "lapVar": 54.5,
+   "doorLap": 13.5,
+   "file": "画质-webkit-改前_降到底（画面_1.02_倍）.png"
+  }
+ ],
+ "fails": [
+  "390x844 控制台报错：WebGL: INVALID_OPERATION: glDrawArrays: Feedback loop formed between Framebuffer and active Texture.",
+  "360x780 控制台报错：WebGL: INVALID_OPERATION: glDrawArrays: Feedback loop formed between Framebuffer and active Texture.",
+  "430x932 控制台报错：WebGL: INVALID_OPERATION: glDrawArrays: Feedback loop formed between Framebuffer and active Texture.",
+  "390x664 控制台报错：WebGL: INVALID_OPERATION: glDrawArrays: Feedback loop formed between Framebuffer and active Texture.",
+  "1440x900 控制台报错：WebGL: INVALID_OPERATION: glDrawArrays: Feedback loop formed between Framebuffer and active Texture."
+ ],
+ "ok": false
+}
