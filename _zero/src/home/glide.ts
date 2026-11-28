@@ -11,9 +11,9 @@
 //   - 去哪一幕照 v3.3 的规矩（方向按离手那一刻的速度；抖动回原位；只冲过一个、过头不到 0.25 屏退回）；
 //     起步速度接手指的速度（三次埃尔米特：起点斜率 = 手速，终点速度 0），慢慢减速落位；甩得快的更快到。
 //   - 时长（tune.ts 的 SETTLE）：一幕约 2 秒；从离手到造物成形、名字聚清楚最长 3 秒；进「开天」、点刻度跳好几幕、「目录」也不过 3 秒。
-//   - 手机（粗指针、有 3D）：自己走的时候不每帧挪页面——画面按 P 走（画布是 fixed 的，页面滚到哪看不出来），页面只在起步
-//     （顺手把 iOS 的惯性停掉：程序一滚，iOS 就停掉减速）和落定时各对一次；落定以后 1.2 秒内还有惯性的尾巴推页面，就推回展示位置。
-//     中途手指按下：先把页面摆回画面这一刻，再把手还回去。电脑照旧每帧对齐（滚动条跟着走）。
+//   - 手机（粗指针、有 3D）：自己走的时候不每帧挪页面——画面按 P 走（画布是 fixed 的，页面滚到哪看不出来）。起步那一下程序滚一个像素
+//     （iOS 上程序一滚就停掉减速，惯性不再推页面），落定时一次摆正；落定以后惯性的尾巴还在推页面（iOS 没停掉的话），就推回展示位置
+//     （守 1.2 秒，尾巴还在就接着守，最长 4 秒）。中途手指按下：先把页面摆回画面这一刻，再把手还回去。电脑照旧每帧对齐（滚动条跟着走）。
 // 画面只认进度：有 3D 的时候每帧把 P 交给画面（driver.drive），没有 WebGL 的时候只滚页面（静态图照样一幕一张）。
 import { SCROLL, SETTLE, INDEX, REST_PS, HITSTOP_MS } from '../scene/tune';
 import { scrollToP, pToScroll } from '../scene/timeline';
@@ -104,7 +104,7 @@ export function createGlide(o: GlideOpts) {
   }
 
   let glide: Glide | null = null;
-  let lastGlide: { kind: GlideKind; from: number; to: number; t0: number; ms: number; end: number; landedAt: number; v0: number; s0: number; sync: Sync; touch: boolean } | null = null;
+  let lastGlide: { kind: GlideKind; from: number; to: number; t0: number; ms: number; end: number; landedAt: number; v0: number; s0: number; sync: Sync; touch: boolean; synced: boolean } | null = null;
   let gesture: Gesture | null = null;
   let rested: number | null = restAt(curU()) >= 0 ? REST_PS[restAt(curU())] : null;   // 停在哪个展示位置（P）：屏高变了按它摆回去
   let ownY = -1, ownT = -1e9;            // 自己滚到的位置：这一下 scroll 不算用户
@@ -121,7 +121,7 @@ export function createGlide(o: GlideOpts) {
   let holdNext: number | null = null;
   let tickT = -1, frameMs = 16.7;         // 一帧多长（平滑过）：帧慢的机器上滚轮停手的判断跟着放宽
 
-  let guardUntil = -1e9;                 // 手指离手那一段落定以后：惯性的尾巴还在推页面，推回展示位置
+  let guardUntil = -1e9, guardEnd = -1e9; // 手指离手那一段落定以后：惯性的尾巴还在推页面，推回展示位置（尾巴还在就一直守着，最长 guardMaxMs）
   let lastSettle: Record<string, unknown> | null = null;   // 验收看：上一回停手接管时在哪、手速、往哪走
   // 离手那一刻的速度：最近这一小段的滚动（时间、位置）
   const samples: { t: number; y: number }[] = [];
@@ -212,19 +212,19 @@ export function createGlide(o: GlideOpts) {
     if (holdNext != null) { g.holdAt = holdNext; holdNext = null; }
     if (Math.abs(target - from) < 1e-4 && (sync === 'end' || Math.abs(g.offU) * vh() < 1.5)) {
       stop(false); setScroll(yFor(uOf(target), target)); d?.jump(target); land(target);
-      if (opt.touch && sync === 'end') guardUntil = now + SETTLE.guardMs;
+      if (opt.touch && sync === 'end') { guardUntil = now + SETTLE.guardMs; guardEnd = now + SETTLE.guardMaxMs; }
       return;
     }
     if (glide) removeGuard();
     glide = g;
-    lastGlide = { kind, from, to: target, t0: g.t0, ms: g.ms, end: g.t0 + g.ms, landedAt: -1, v0, s0, sync, touch: g.touch };
+    lastGlide = { kind, from, to: target, t0: g.t0, ms: g.ms, end: g.t0 + g.ms, landedAt: -1, v0, s0, sync, touch: g.touch, synced: false };
     rested = null;
     samples.length = 0;
-    // 手机：手指离手接管那一下，页面摆到画面这一刻（顺手把 iOS 的惯性停掉）；之后不每帧挪
+    // 手机：手指离手接管那一下，程序滚一个像素（往要走的方向）——iOS 上程序一滚就停掉减速，惯性不再推页面；之后不每帧挪，落定时一次摆正。
+    // 只挪一个像素：画布、字层是 fixed 的，页面停在哪看不出来；不在这一下把页面拽回画面那一刻（拽一大截，有的浏览器 fixed 的东西会闪一下）
     if (sync === 'end' && opt.touch && !wasEnd) {
-      let y = yFor(uOf(Math.max(1, from)), from);
-      if (Math.abs(y - window.scrollY) < 1) y += g.dir;
-      setScroll(y);
+      setScroll(Math.round(window.scrollY) + g.dir);
+      lastGlide.synced = true;
     }
     addGuard();
     notify(null);
@@ -267,7 +267,7 @@ export function createGlide(o: GlideOpts) {
       setScroll(yFor(uOf(g.to), g.to));
       o.driver()?.jump(g.to);    // 落定：进度正好是展示位置（不再平滑地追）
       land(g.to);
-      if (g.touch && g.sync === 'end') guardUntil = now + SETTLE.guardMs;
+      if (g.touch && g.sync === 'end') { guardUntil = now + SETTLE.guardMs; guardEnd = now + SETTLE.guardMaxMs; }
       return;
     }
     if (g.sync === 'frame') setScroll(yFor(uOf(Math.max(1, p)) + (1 - e) * g.offU, p));
@@ -307,7 +307,7 @@ export function createGlide(o: GlideOpts) {
     if (at >= 0) {
       gesture = null;
       // 手机上手指正好停在展示位置上离开：页面摆正（顺手停掉 iOS 的惯性），惯性的尾巴再推就推回来
-      if (gs.src === 'touch' && coarse && o.driver()) { setScroll(yFor(uOf(REST_PS[at]), REST_PS[at])); guardUntil = now + SETTLE.guardMs; }
+      if (gs.src === 'touch' && coarse && o.driver()) { setScroll(yFor(uOf(REST_PS[at]), REST_PS[at])); guardUntil = now + SETTLE.guardMs; guardEnd = now + SETTLE.guardMaxMs; }
       if (rested == null || Math.abs(rested - REST_PS[at]) > 1e-3) land(REST_PS[at]);
       return;
     }
@@ -443,8 +443,12 @@ export function createGlide(o: GlideOpts) {
     if (mine) return;
     userScrollT = now;
     if (o.blocked?.()) return;
-    // 手机：手指离手那一段落定以后，惯性的尾巴还在推页面（iOS 没停掉的话）——推回展示位置，画面不动
-    if (!glide && touches === 0 && now < guardUntil && rested != null) { setScroll(yFor(uOf(rested), rested)); return; }
+    // 手机：手指离手那一段落定以后，惯性的尾巴还在推页面（iOS 没停掉的话）——推回展示位置，画面不动；尾巴还在就接着守（最长 guardMaxMs）
+    if (!glide && touches === 0 && now < guardUntil && rested != null) {
+      setScroll(yFor(uOf(rested), rested));
+      guardUntil = Math.min(guardEnd, Math.max(guardUntil, now + 250));
+      return;
+    }
     if (glide) {
       // 手机上自己走（页面不跟着走）：手指没按着的滚动是惯性的尾巴，不当打断（打断看手指按下、滚轮、按键）
       if (glide.sync === 'end' && touches === 0) return;

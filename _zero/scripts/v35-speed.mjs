@@ -152,12 +152,13 @@ const SWIPE = async ({ dy, ms }) => {
   last = performance.now();
   while (Math.abs(v) > 0.02) {
     await raf();
-    if ((window.__prog || 0) > tRel) { stop = 'prog'; break; }
+    // >=：WebKit 的 performance.now() 精度粗（同一毫秒里），松手那一下页面马上程序滚动，两个时刻可能一样
+    if ((window.__prog || 0) >= tRel) { stop = 'prog'; break; }
     const now = performance.now();
     step(now - last);
     last = now;
   }
-  return { tRel, v0, momMs: Math.round(performance.now() - tRel), momPx: Math.round(dist), stop };
+  return { tRel, v0, momMs: Math.round(performance.now() - tRel), momPx: Math.round(dist), stop, prog: window.__prog ? Math.round(window.__prog - tRel) : null, settle: window.__zero.glide().settle ?? null };
 };
 
 const rows = [];
@@ -190,7 +191,8 @@ if (ONLY.includes('speed')) {
         cell.seenMs = r.done > 0 ? Math.round(r.done - g.tRel) : null;            // 测试看到「放完」的那一帧
         // 按时间该到：自己走那一段「起步 + 时长」到点、名字看到聚清楚，两样都到才算（没显卡的机器一帧一两百毫秒，看到的那一帧晚一两帧；真机一帧 16 毫秒）
         cell.ms = r.done > 0 ? Math.round(Math.max(r.last && r.last.kind ? r.last.end : r.landT, r.clearT) - g.tRel) : null;
-        cell.momMs = g.momMs; cell.momStop = g.stop; cell.momPx = g.momPx;
+        cell.momMs = g.momMs; cell.momStop = g.stop; cell.momPx = g.momPx; cell.prog = g.prog; cell.settle = g.settle;
+        cell.glide = r.last ? { kind: r.last.kind, sync: r.last.sync, touch: r.last.touch, synced: r.last.synced, v0: r.last.v0, s0: r.last.s0 } : null;
         cell.startMs = r.last ? Math.round(r.last.t0 - g.tRel) : null;           // 离手以后多久起步自己走
         cell.glideMs = r.last ? Math.round(r.last.ms) : null;                    // 自己走那一段多长
         cell.landMs = r.landT > 0 ? Math.round(r.landT - g.tRel) : null;         // 看到落定的那一帧

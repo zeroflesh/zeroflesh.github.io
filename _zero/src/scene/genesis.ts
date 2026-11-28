@@ -1008,7 +1008,13 @@ export function createGenesis(opts: GenesisOpts) {
       const any = o as Object3D & { isMesh?: boolean; isPoints?: boolean; material?: unknown };
       if (!(any.isMesh || any.isPoints) || !any.material || o.userData.warm) return;
       o.userData.warm = true;
-      for (const t of to) warmQ.push({ obj: o, to: t });
+      // 只热它真会画进去的那张图：天水、火舌、浮尘不画进倒影（天水还要读倒影那张图，画进它自己就成了「读写同一张图」，WebKit 会报错、那一下不画）；
+      // 水里那份字只画进倒影
+      for (const t of to) {
+        if (t === 'refl' && mainOnly.includes(o)) continue;
+        if (t === 'main' && mirrorOnly.includes(o)) continue;
+        warmQ.push({ obj: o, to: t });
+      }
     });
   }
   function warmOne(w: Warm) {
