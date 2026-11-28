@@ -331,36 +331,49 @@ if (ONLY.some((n) => n >= 7)) {
     log(r);
   }
   if (ONLY.includes(8)) {
-    const r = { name: '电脑：触控板惯性（连续小 delta 的 wheel）一冒头就接管（v3.5），剩下的惯性不跟它打架，落在下一幕', ok: false };
+    const r = { name: '电脑：触控板惯性（连续小 delta 的 wheel）一冒头就接管（v3.5），剩下的惯性不跟它打架，落在下一幕', ok: false, each: [] };
     try {
-      await settleAt(page, 3.88);
       // 真的触控板：手指一推，接着一串约 16 毫秒一个、越来越小的 wheel（Playwright 的 mouse.wheel 一下要等一帧来回，排不成 16 毫秒一串）——
       // 在页面里按真实的节奏发 wheel 事件、按 delta 滚（跟浏览器自己滚是一回事）。v3.5：连着三下越来越小（手指离开了）就接管，
-      // 后面的惯性（页面这里照样 scrollBy，模拟浏览器没拦住）不许把它打断、也不许让它多走一幕
-      const res = await page.evaluate(async () => {
-        const seq = [24, 36, 34, 31, 28, 25, 22, 19, 17, 15, 13, 11, 9.5, 8, 6.5, 5.5, 4.5, 3.6, 2.8, 2.2, 1.6, 1.2, 1, 1, 1, 0.8, 0.6];
-        const z = window.__zero;
-        let took = 0, firstAt = -1, stops = 0, wasOn = false, maxGap = 0, last = performance.now();
-        for (let i = 0; i < seq.length; i++) {
-          const d = seq[i];
-          const ev = new WheelEvent('wheel', { deltaY: d, deltaMode: 0, bubbles: true, cancelable: true });
-          window.dispatchEvent(ev);
-          if (!ev.defaultPrevented) window.scrollBy(0, d);
-          const on = z.gliding().on;
-          if (on) { took++; if (firstAt < 0) firstAt = i; }
-          if (wasOn && !on) stops++;
-          wasOn = on;
-          await new Promise((res) => setTimeout(res, 16));
-          const t = performance.now(); maxGap = Math.max(maxGap, t - last); last = t;
-        }
-        return { took, firstAt, stops, maxGap: Math.round(maxGap) };
-      });
-      await page.waitForTimeout(300);
-      await idle(page, 20000);
-      const s = await st(page);
-      r.takeoverDuring = res.took; r.firstAt = res.firstAt; r.stops = res.stops; r.maxGap = res.maxGap;
-      r.ok = near(s.P, 4.88) && res.stops === 0;
-      r.note = `第 ${res.firstAt + 1} 下（共 27 下）起接管，惯性那一串里自己走被打断 ${res.stops} 次（两下之间最长隔 ${res.maxGap} 毫秒）；落在 ${s.P}`;
+      // 后面的惯性（页面这里照样 scrollBy，模拟浏览器没拦住）不许把它打断、也不许让它多走一幕。
+      // 「被打断」按自己走真被停下的次数算（glide().stops：滚轮新的一推、手指按下、被别的滚动顶掉）；「走了几段」按新起的段数算
+      // （glide().last.t0 换了几回）——惯性那一串里只该走一段。
+      // 两种节奏各来一遍：16 毫秒一下（真的触控板）；110 毫秒一下（一串拖到约 3 秒：帧慢的机器上一段在惯性没来完就走完了，
+      // 落定以后惯性的尾巴接着来也照样拦，不许推出去一点再走回来；工作流机器上出过一回）
+      for (const gap of [16, 110]) {
+        await settleAt(page, 3.88);
+        const t0 = await page.evaluate(() => performance.now());
+        const res = await page.evaluate(async ({ gap, t0 }) => {
+          const seq = [24, 36, 34, 31, 28, 25, 22, 19, 17, 15, 13, 11, 9.5, 8, 6.5, 5.5, 4.5, 3.6, 2.8, 2.2, 1.6, 1.2, 1, 1, 1, 0.8, 0.6];
+          const z = window.__zero;
+          const s0 = z.glide().stops, starts = [];
+          let took = 0, firstAt = -1, maxGap = 0, landedAt = -1, prevented = 0, last = performance.now();
+          for (let i = 0; i < seq.length; i++) {
+            const d = seq[i];
+            const ev = new WheelEvent('wheel', { deltaY: d, deltaMode: 0, bubbles: true, cancelable: true });
+            window.dispatchEvent(ev);
+            if (!ev.defaultPrevented) window.scrollBy(0, d); else prevented++;
+            const g = z.glide();
+            if (g.glide) { took++; if (firstAt < 0) firstAt = i; }
+            if (g.last && g.last.t0 > t0 && !starts.includes(g.last.t0)) starts.push(g.last.t0);
+            if (landedAt < 0 && g.last && g.last.t0 > t0 && g.last.landedAt > 0) landedAt = i;
+            await new Promise((res) => setTimeout(res, gap));
+            const t = performance.now(); maxGap = Math.max(maxGap, t - last); last = t;
+          }
+          return { took, firstAt, starts, s0, maxGap: Math.round(maxGap), landedAt, prevented };
+        }, { gap, t0 });
+        await page.waitForTimeout(300);
+        await idle(page, 20000);
+        const s = await st(page);
+        const fin = await page.evaluate(() => { const g = window.__zero.glide(); return { stops: g.stops, t0: g.last ? g.last.t0 : -1, swallow: g.swallow }; });
+        const segs = new Set(res.starts);
+        if (fin.t0 > t0) segs.add(fin.t0);
+        const stops = fin.stops - res.s0;
+        const ok = near(s.P, 4.88) && stops === 0 && segs.size === 1 && !fin.swallow;
+        r.each.push({ gap, ok, P: s.P, firstAt: res.firstAt, took: res.took, stops, segments: segs.size, landedAt: res.landedAt, prevented: res.prevented, maxGap: res.maxGap, swallowLeft: fin.swallow });
+      }
+      r.ok = r.each.length === 2 && r.each.every((x) => x.ok);
+      r.note = r.each.map((x) => `${x.gap} 毫秒一下：第 ${x.firstAt + 1} 下（共 27 下）起接管，走了 ${x.segments} 段、被打断 ${x.stops} 次${x.landedAt >= 0 ? `，第 ${x.landedAt + 1} 下时已落定、后面的惯性照样拦` : ''}，拦下 ${x.prevented} 下（最长隔 ${x.maxGap} 毫秒）；落在 ${x.P}`).join('；');
     } catch (e) { r.note = String(e).split('\n')[0].slice(0, 160); }
     log(r);
   }

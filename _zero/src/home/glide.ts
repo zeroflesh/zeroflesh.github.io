@@ -7,7 +7,7 @@
 //   - v3.2「目录」快进也是这一套（kind = 'index'，缓动照 v3.2），不再另写一套。
 // v3.5（Song 11-28 23:06「一个动画差不多要5秒，有的要8秒才放得完……一般控制在2 3秒」；聊天这边定 B 跟手 + 硬上限）：
 //   - 跟手：手指一离开就接管，不等 iOS 自己的惯性滚完（那一两秒「慢慢蹭」就是慢动作）；滚轮停手判断 200 → 90 毫秒；
-//     触控板的惯性一冒头（一串越来越小的滚轮）就接管，剩下的惯性拦下来。
+//     触控板的惯性一冒头（一串越来越小的滚轮）就接管，剩下的惯性拦下来（落定以后尾巴还在来也照样拦，不推出去一点再走回来）。
 //   - 去哪一幕照 v3.3 的规矩（方向按离手那一刻的速度；抖动回原位；只冲过一个、过头不到 0.25 屏退回）；
 //     起步速度接手指的速度（三次埃尔米特：起点斜率 = 手速，终点速度 0），慢慢减速落位；甩得快的更快到。
 //   - 时长（tune.ts 的 SETTLE）：一幕约 2 秒；从离手到造物成形、名字聚清楚最长 3 秒；进「开天」、点刻度跳好几幕、「目录」也不过 3 秒。
@@ -116,6 +116,9 @@ export function createGlide(o: GlideOpts) {
   let wheelPrev = { d: 0, t: -1e9 };
   let momRun = 0;                        // 连着几下「越来越小」的滚轮（触控板的惯性）
   let curWheel: WheelEvent | null = null, curMom = false, lastWheelAnyT = -1e9;   // 这一下滚轮算不算惯性（下面拦惯性的那个监听要用同一个判断）
+  // 触控板：自己走的时候惯性还在来（被拦下的那一串），落定以后惯性的尾巴接着来也照样拦、不当新的一推（不然推出去一点又走回来，晃一下）。
+  // 来了一下不是惯性的（新的一推）、手指按下、按键、一阵（momGapMs）没再来，就不拦了
+  let momSwallow = false;
   let lastVh = vh();
   let raf = 0;
   let holdNext: number | null = null;
@@ -264,7 +267,7 @@ export function createGlide(o: GlideOpts) {
     if (k >= 1 && g.held == null) {
       if (lastGlide) { lastGlide.end = g.t0 + g.ms; lastGlide.landedAt = now; }   // 验收看：按时间该到的那一刻、真正落定的那一帧
       glide = null;
-      removeGuard();
+      if (!momSwallow) removeGuard();     // 触控板的惯性尾巴还在来：接着拦
       setScroll(yFor(uOf(g.to), g.to));
       o.driver()?.jump(g.to);    // 落定：进度正好是展示位置（不再平滑地追）
       land(g.to);
@@ -285,6 +288,7 @@ export function createGlide(o: GlideOpts) {
     const g = glide;
     glide = null;
     stopsN++;
+    momSwallow = false;
     removeGuard();
     if (g.sync === 'end') setScroll(yFor(uOf(Math.max(1, g.p)), g.p));
     o.driver()?.drive(null);
@@ -352,6 +356,7 @@ export function createGlide(o: GlideOpts) {
   function tick(now: number) {
     if (tickT > 0) frameMs += (Math.min(500, now - tickT) - frameMs) * 0.2;
     tickT = now;
+    if (momSwallow && now - lastWheelAnyT > SETTLE.momGapMs) endSwallow();   // 惯性的尾巴来完了
     if (glide) { step(now); return; }
     if (!gesture || o.blocked?.()) return;
     if (touches > 0) return;
@@ -377,7 +382,7 @@ export function createGlide(o: GlideOpts) {
     const loop = (t: number) => {
       raf = 0;
       tick(t);
-      if (glide || gesture) raf = requestAnimationFrame(loop);
+      if (glide || gesture || momSwallow) raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
   }
@@ -386,19 +391,21 @@ export function createGlide(o: GlideOpts) {
   function isMomentum(e: WheelEvent, now: number) {
     const d = e.deltaY;
     const p = wheelPrev;
-    if (!p.d || Math.sign(d) !== Math.sign(p.d) || now - p.t > 400) return false;
+    if (!p.d || Math.sign(d) !== Math.sign(p.d) || now - p.t > SETTLE.momGapMs) return false;
     const a = Math.abs(d), b = Math.abs(p.d);
     return a < b - 0.01 || (a <= 2.5 && b <= 3);
   }
   const onWheelGuard = (e: WheelEvent) => {
     // 只在自己走的时候挂着（非被动）：惯性的尾巴拦下来，别跟自己走的这一步打架。
     // 算不算惯性照上面那个监听判的（它先跑、已经把「上一下」换成这一下了；v3.3、v3.4 在这里再判一回，拿这一下跟它自己比，大一点的惯性都拦不住）
-    if (!glide) return;
+    // 落定以后惯性的尾巴还在来（momSwallow）：接着拦
+    if (!glide && !momSwallow) return;
     if (e === curWheel ? curMom : isMomentum(e, performance.now())) e.preventDefault();
   };
   let guarded = false;
   function addGuard() { if (!guarded) { window.addEventListener('wheel', onWheelGuard, { passive: false }); guarded = true; } }
   function removeGuard() { if (guarded) { window.removeEventListener('wheel', onWheelGuard); guarded = false; } }
+  function endSwallow() { momSwallow = false; if (!glide) removeGuard(); }
 
   window.addEventListener('wheel', (e) => {
     const now = performance.now();
@@ -408,7 +415,9 @@ export function createGlide(o: GlideOpts) {
     momRun = mom ? momRun + 1 : 0;
     wheelPrev = { d: e.deltaY || wheelPrev.d, t: now };
     if (Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;       // 横着推的不管
-    if (glide) { if (mom) return; stop(); }
+    if (!mom && momSwallow) endSwallow();                       // 新的一推：不再拦
+    if (glide) { if (mom) { momSwallow = true; return; } stop(); }
+    else if (mom && momSwallow) return;                         // 落定以后惯性的尾巴：不当新的一推（非被动的那个监听把它拦下）
     guardUntil = -1e9;
     lastWheelT = now;
     beginGesture('wheel');
@@ -419,6 +428,7 @@ export function createGlide(o: GlideOpts) {
   window.addEventListener('touchstart', (e) => {
     touches = e.touches.length;
     guardUntil = -1e9;
+    if (momSwallow) endSwallow();
     if (o.blocked?.()) return;
     if (glide) stop();
     samples.length = 0;
@@ -434,7 +444,7 @@ export function createGlide(o: GlideOpts) {
   };
   window.addEventListener('touchend', touchUp, { passive: true, capture: true });
   window.addEventListener('touchcancel', touchUp, { passive: true, capture: true });
-  window.addEventListener('keydown', () => { lastKeyT = performance.now(); guardUntil = -1e9; }, { passive: true, capture: true });
+  window.addEventListener('keydown', () => { lastKeyT = performance.now(); guardUntil = -1e9; if (momSwallow) endSwallow(); }, { passive: true, capture: true });
 
   // —— 滚动：自己滚的不算；用户滚的记下方向、速度（惯性也算用户的）——
   window.addEventListener('scroll', () => {
@@ -449,6 +459,13 @@ export function createGlide(o: GlideOpts) {
     if (!glide && touches === 0 && now < guardUntil && rested != null) {
       setScroll(yFor(uOf(rested), rested));
       guardUntil = Math.min(guardEnd, Math.max(guardUntil, now + 250));
+      return;
+    }
+    // 电脑：落定以后触控板惯性的尾巴没拦住（有的浏览器这时候的滚轮拦不了）、把页面推出去了——推回展示位置，不当新的一推。
+    // 「开天」往下那段页尾本来就算到位，推进页尾不拽回来
+    if (!glide && momSwallow && now - lastWheelAnyT < SETTLE.momGapMs && rested != null) {
+      const at = restAt(curU());
+      if (at < 0 || Math.abs(REST_PS[at] - rested) > 1e-3) setScroll(yFor(uOf(rested), rested));
       return;
     }
     if (glide) {
@@ -522,7 +539,7 @@ export function createGlide(o: GlideOpts) {
       u: curU(), at: restAt(curU()), rested, gesture: gesture ? { ...gesture } : null,
       glide: glide ? { kind: glide.kind, from: glide.from, to: glide.to, ms: glide.ms, sync: glide.sync, v0: glide.v0, s0: glide.s0, p: glide.p } : null,
       touches, lastDir, last: lastGlide ? { ...lastGlide } : null, restU: REST_PS.map((_, i) => restU(i)),
-      v: velocityPx(performance.now()), coarse, guard: Math.max(0, guardUntil - performance.now()), keyT: lastKeyT, settle: lastSettle, stops: stopsN,
+      v: velocityPx(performance.now()), coarse, guard: Math.max(0, guardUntil - performance.now()), keyT: lastKeyT, settle: lastSettle, stops: stopsN, swallow: momSwallow,
     }),
     pOf, uOf, restAt,
   };
