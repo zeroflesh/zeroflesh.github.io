@@ -2,7 +2,7 @@
  "engine": "webkit",
  "base": "http://127.0.0.1:4321",
  "before": "https://zeroflesh.github.io",
- "at": "2026-11-28T16:05:07.269Z",
+ "at": "2026-11-28T16:55:56.931Z",
  "scan": [
   {
    "size": "390x844",
@@ -25,10 +25,8 @@
    "worstAt": "P 6.5、时钟 72：ring–whale",
    "fails": 0,
    "failList": [],
-   "ms": 4455,
-   "errors": [
-    "WebGL: INVALID_OPERATION: glDrawArrays: Feedback loop formed between Framebuffer and active Texture."
-   ],
+   "ms": 7593,
+   "errors": [],
    "spots": 0,
    "extra": false
   },
@@ -53,10 +51,8 @@
    "worstAt": "P 6.5、时钟 72：ring–whale",
    "fails": 0,
    "failList": [],
-   "ms": 1853,
-   "errors": [
-    "WebGL: INVALID_OPERATION: glDrawArrays: Feedback loop formed between Framebuffer and active Texture."
-   ],
+   "ms": 3922,
+   "errors": [],
    "spots": 0,
    "extra": false
   },
@@ -81,10 +77,8 @@
    "worstAt": "P 6.5、时钟 72：ring–whale",
    "fails": 0,
    "failList": [],
-   "ms": 1761,
-   "errors": [
-    "WebGL: INVALID_OPERATION: glDrawArrays: Feedback loop formed between Framebuffer and active Texture."
-   ],
+   "ms": 2039,
+   "errors": [],
    "spots": 0,
    "extra": false
   },
@@ -109,10 +103,8 @@
    "worstAt": "P 4.85、时钟 0：ring–arm",
    "fails": 0,
    "failList": [],
-   "ms": 1534,
-   "errors": [
-    "WebGL: INVALID_OPERATION: glDrawArrays: Feedback loop formed between Framebuffer and active Texture."
-   ],
+   "ms": 2100,
+   "errors": [],
    "spots": 0,
    "extra": false
   },
@@ -558,10 +550,8 @@
      "gap": -59.5
     }
    ],
-   "ms": 1536,
-   "errors": [
-    "WebGL: INVALID_OPERATION: glDrawArrays: Feedback loop formed between Framebuffer and active Texture."
-   ],
+   "ms": 2018,
+   "errors": [],
    "spots": 14,
    "extra": false
   },
@@ -1007,10 +997,8 @@
      "gap": -137.2
     }
    ],
-   "ms": 1809,
-   "errors": [
-    "WebGL: INVALID_OPERATION: glDrawArrays: Feedback loop formed between Framebuffer and active Texture."
-   ],
+   "ms": 2298,
+   "errors": [],
    "spots": 14,
    "extra": false
   }
@@ -2207,40 +2195,6 @@
    "kind": "phone",
    "step": "刚画出来（开头定档：降了 0 步）",
    "mean": 82.5,
-   "bright": 0.487,
-   "dpr": 1.6,
-   "tier": "mid",
-   "size": "390x844",
-   "door": {
-    "x": 129.67858253966028,
-    "y": 391.71201583586173,
-    "width": 130.64283492067943,
-    "height": 253.25218906498662
-   },
-   "rt": null,
-   "direct": true
-  },
-  {
-   "kind": "phone",
-   "step": "画布拉窄",
-   "mean": 82.3,
-   "bright": 0.493,
-   "dpr": 1.6,
-   "tier": "mid",
-   "size": "390x844",
-   "door": {
-    "x": 72.5316248094921,
-    "y": 486.80756435522164,
-    "width": 80.93675038101578,
-    "height": 156.89654332932798
-   },
-   "rt": null,
-   "direct": true
-  },
-  {
-   "kind": "phone",
-   "step": "画布拉回",
-   "mean": 82.4,
    "bright": 0.486,
    "dpr": 1.6,
    "tier": "mid",
@@ -2256,9 +2210,43 @@
   },
   {
    "kind": "phone",
+   "step": "画布拉窄",
+   "mean": 81.9,
+   "bright": 0.492,
+   "dpr": 1.6,
+   "tier": "mid",
+   "size": "390x844",
+   "door": {
+    "x": 72.5316248094921,
+    "y": 486.80756435522164,
+    "width": 80.93675038101578,
+    "height": 156.89654332932798
+   },
+   "rt": null,
+   "direct": true
+  },
+  {
+   "kind": "phone",
+   "step": "画布拉回",
+   "mean": 81.8,
+   "bright": 0.485,
+   "dpr": 1.6,
+   "tier": "mid",
+   "size": "390x844",
+   "door": {
+    "x": 129.67858253966028,
+    "y": 391.71201583586173,
+    "width": 130.64283492067943,
+    "height": 253.25218906498662
+   },
+   "rt": null,
+   "direct": true
+  },
+  {
+   "kind": "phone",
    "step": "横过来",
-   "mean": 83.4,
-   "bright": 0.497,
+   "mean": 82.9,
+   "bright": 0.495,
    "dpr": 1.6,
    "tier": "mid",
    "size": "844x390",
@@ -2274,7 +2262,7 @@
   {
    "kind": "phone",
    "step": "竖回去",
-   "mean": 82,
+   "mean": 81.6,
    "bright": 0.485,
    "dpr": 1.6,
    "tier": "mid",
@@ -2291,7 +2279,7 @@
   {
    "kind": "phone",
    "step": "降档（1.6、mid 降一步）",
-   "mean": 82.5,
+   "mean": 82.4,
    "bright": 0.498,
    "dpr": 1.25,
    "tier": "low",
@@ -2308,7 +2296,7 @@
   {
    "kind": "desk",
    "step": "刚画出来（开头定档：降了 0 步）",
-   "mean": 83.4,
+   "mean": 83.3,
    "bright": 0.481,
    "dpr": 1,
    "tier": "high",
@@ -2333,7 +2321,7 @@
   {
    "kind": "desk",
    "step": "画布拉窄",
-   "mean": 83.6,
+   "mean": 83.3,
    "bright": 0.482,
    "dpr": 1,
    "tier": "high",
@@ -2359,8 +2347,8 @@
   {
    "kind": "desk",
    "step": "画布拉回",
-   "mean": 83.1,
-   "bright": 0.481,
+   "mean": 82.6,
+   "bright": 0.48,
    "dpr": 1,
    "tier": "high",
    "size": "1440x900",
@@ -2385,7 +2373,7 @@
   {
    "kind": "desk",
    "step": "窗口改竖",
-   "mean": 82.2,
+   "mean": 81.8,
    "bright": 0.479,
    "dpr": 1,
    "tier": "high",
@@ -2411,7 +2399,7 @@
   {
    "kind": "desk",
    "step": "窗口改回",
-   "mean": 82.6,
+   "mean": 82.5,
    "bright": 0.48,
    "dpr": 1,
    "tier": "high",
@@ -2437,8 +2425,8 @@
   {
    "kind": "desk",
    "step": "降档（1、high 降一步）",
-   "mean": 82.4,
-   "bright": 0.48,
+   "mean": 82.8,
+   "bright": 0.481,
    "dpr": 1,
    "tier": "mid",
    "size": "1440x900",
@@ -2462,8 +2450,8 @@
   {
    "kind": "desk",
    "step": "降档（1、mid 降一步）",
-   "mean": 82.5,
-   "bright": 0.48,
+   "mean": 83.1,
+   "bright": 0.481,
    "dpr": 1,
    "tier": "low",
    "size": "1440x900",
@@ -2485,16 +2473,7 @@
    "rtOk": true
   }
  ],
- "fails": [
-  "控制台：390x844 WebGL: INVALID_OPERATION: glDrawArrays: Feedback loop formed between Framebuffer and active Texture.",
-  "控制台：360x780 WebGL: INVALID_OPERATION: glDrawArrays: Feedback loop formed between Framebuffer and active Texture.",
-  "控制台：430x932 WebGL: INVALID_OPERATION: glDrawArrays: Feedback loop formed between Framebuffer and active Texture.",
-  "控制台：390x664 WebGL: INVALID_OPERATION: glDrawArrays: Feedback loop formed between Framebuffer and active Texture.",
-  "控制台：844x390 WebGL: INVALID_OPERATION: glDrawArrays: Feedback loop formed between Framebuffer and active Texture.",
-  "控制台：1440x900 WebGL: INVALID_OPERATION: glDrawArrays: Feedback loop formed between Framebuffer and active Texture.",
-  "黑屏回归：手机·控制台报错：WebGL: INVALID_OPERATION: glDrawArrays: Feedback loop formed between Framebuffer and active Texture.",
-  "黑屏回归：电脑·控制台报错：WebGL: INVALID_OPERATION: glDrawArrays: Feedback loop formed between Framebuffer and active Texture."
- ],
+ "fails": [],
  "blackWebdriver": false,
- "ok": false
+ "ok": true
 }
