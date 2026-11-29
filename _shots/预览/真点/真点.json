@@ -2,7 +2,7 @@
  "base": "http://127.0.0.1:4321",
  "engine": "webkit",
  "device": "iPhone 13",
- "at": "2026-11-29T06:29:30.354Z",
+ "at": "2026-11-29T07:21:25.943Z",
  "total": 16,
  "failed": [],
  "consoleErrors": [],
@@ -14,8 +14,8 @@
   {
    "name": "「目录」快进",
    "ok": true,
-   "ms": 4,
-   "took": 8677,
+   "ms": 3,
+   "took": 8599,
    "end": {
     "P": 7,
     "y": 8567,
@@ -28,14 +28,14 @@
   {
    "name": "天上「千手院」",
    "ok": true,
-   "ms": 5,
+   "ms": 4,
    "url": "https://qianshoulab.github.io/qianshou/",
    "errors": []
   },
   {
    "name": "天上「赛博杂货铺」",
    "ok": true,
-   "ms": 6,
+   "ms": 5,
    "url": "/zahuopu/",
    "errors": []
   },
@@ -56,7 +56,7 @@
   {
    "name": "天上「法典」",
    "ok": true,
-   "ms": 5,
+   "ms": 4,
    "url": "/codex/",
    "errors": []
   },
@@ -84,7 +84,7 @@
   {
    "name": "第3幕「进去」",
    "ok": true,
-   "ms": 4,
+   "ms": 5,
    "url": "/zahuopu/",
    "errors": []
   },
