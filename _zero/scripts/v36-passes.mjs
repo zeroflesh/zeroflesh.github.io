@@ -12,7 +12,8 @@
 //  fps      ?fps 读数：走完一幕以后右下角那一行「离手 → 到位 几秒 · 打断 几回」跟测出来的对得上。
 //  jumps    跳进去的路子也得先热完再走：A 开场还没放完就点「目录」（冷的浏览器）；B 从栏目页按「后退」回来、马上往前划一幕。
 //           每样量两回（第二回同一页再来一次）：起步那一刻还剩几样没热、一口气热了几回多少毫秒、走的那一段帧和主线程，
-//           走的那一段里不许再热东西（warmLeft 起步以后一直是 0），第一回的长帧不比第二回多一倍以上。
+//           走的那一段里不许再热东西（warmLeft 起步以后一直是 0），第一回的长帧、主线程长帧不比第二回多一倍以上（照单子的长帧算；
+//           「突出的帧」只列出来不判：没显卡的机器一段只有二三十帧，差两三帧分不出是不是巧合）。每帧的间隔原样存进 json。
 //  adapt    ?adapt（照真机一样开头定档）：开场里定完；走的时候（两遍）档位、画面倍数一帧都不变。
 // 没有显卡的机器（这台、工作流）WebGL 全靠软件渲染：一帧的长短大半是软件光栅化，画面分辨率越大越慢。
 // 所以 passes 默认把画面分辨率压低（PASS_Q，Chromium 默认 ?dpr=0.25、WebKit 默认 ?dpr=0.3）：平常一帧短下来，第一遍现编显卡程序、
@@ -356,6 +357,7 @@ async function jumpSeg(page, k, start) {
   const cbRun = flushed ? cb.filter(([t]) => t > q1.flushAt) : cb;
   return {
     ...frameStats(iv, cbRun),
+    iv: iv.map((x) => Math.round(x[1])),
     flushFrameMs: cbFlush != null ? +cbFlush.toFixed(1) : null,
     ms: r.done > 0 ? Math.round(Math.max(r.last && r.last.kind ? r.last.end : r.landT, r.clearT) - tIn) : null,
     warmLeftAtStart: q0?.warmLeft ?? null, warmWhileGliding: Math.max(0, ...F.wl), flushes: (q1?.flushes ?? 0) - (q0?.flushes ?? 0), flushMs: +((q1?.flushMs ?? 0) - (q0?.flushMs ?? 0)).toFixed(1),
@@ -437,9 +439,9 @@ if (ONLY.includes('jumps')) {
   }
   for (const c of res.jumps) {
     const a = c.first, b = c.second;
-    c.ok = !!a && !!b && a.ms != null && a.ms <= LIMIT && a.warmWhileGliding === 0 && (a.spike ?? 0) <= Math.max(2 * (b.spike ?? 0), 1) && (a.cbLong ?? 0) <= 2 * (b.cbLong ?? 0);
-    if (STRICT && !c.ok) fail(`${c.what}：${c.note ?? `第一回 ${a?.ms} 毫秒，走的时候还剩 ${a?.warmWhileGliding} 样没热，突出的帧 ${a?.spike} / 第二回 ${b?.spike}，主线程长帧 ${a?.cbLong} / ${b?.cbLong}`}`);
-    console.log(`${c.ok ? '✓' : '✗'} ${c.what}：${c.note ?? `第一回 起步时还剩 ${a.warmLeftAtStart} 样没热、一口气热了 ${a.flushes} 回 ${a.flushMs} 毫秒，离手 → 落定 ${(a.ms / 1000).toFixed(2)} 秒，帧中位 ${a.p50}、最长 ${a.max}、突出 ${a.spike}，主线程最长 ${a.cbMax}；第二回 ${(b.ms / 1000).toFixed(2)} 秒，帧中位 ${b.p50}、最长 ${b.max}、突出 ${b.spike}，主线程最长 ${b.cbMax}`}${c.restored ? `（回来时 P ${c.restored.P}，${c.restored.nav}）` : ''}`);
+    c.ok = !!a && !!b && a.ms != null && a.ms <= LIMIT && a.warmWhileGliding === 0 && (a.long ?? 0) <= 2 * (b.long ?? 0) && (a.cbLong ?? 0) <= 2 * (b.cbLong ?? 0);
+    if (STRICT && !c.ok) fail(`${c.what}：${c.note ?? `第一回 ${a?.ms} 毫秒，走的时候还剩 ${a?.warmWhileGliding} 样没热，长帧 ${a?.long} / 第二回 ${b?.long}，主线程长帧 ${a?.cbLong} / ${b?.cbLong}`}`);
+    console.log(`${c.ok ? '✓' : '✗'} ${c.what}：${c.note ?? `第一回 起步时还剩 ${a.warmLeftAtStart} 样没热、一口气热了 ${a.flushes} 回 ${a.flushMs} 毫秒，离手 → 落定 ${(a.ms / 1000).toFixed(2)} 秒，帧中位 ${a.p50}、最长 ${a.max}、长帧 ${a.long}、突出 ${a.spike}，主线程最长 ${a.cbMax}；第二回 ${(b.ms / 1000).toFixed(2)} 秒，帧中位 ${b.p50}、最长 ${b.max}、长帧 ${b.long}、突出 ${b.spike}，主线程最长 ${b.cbMax}`}${c.restored ? `（回来时 P ${c.restored.P}，${c.restored.nav}）` : ''}`);
   }
   save();
 }
@@ -511,11 +513,11 @@ if (res.inertia.length) {
   md.push('');
 }
 if (res.jumps.length) {
-  md.push('跳进去的路子（第一回 / 第二回；从点下去、划下去到落定那一段）', '', '| 路子 | 起步时还剩几样没热 | 一口气热 | 离手→落定（秒） | 帧中位 | 最长 | 突出 | 主线程最长 | 主线程长帧 | 走的时候还在热 |', '|---|---|---|---|---|---|---|---|---|---|');
+  md.push('跳进去的路子（第一回 / 第二回；从点下去、划下去到落定那一段；起步前一口气热的那一帧单算）', '', '| 路子 | 起步时还剩几样没热 | 一口气热 | 离手→落定（秒） | 帧中位 | 最长 | 长帧 | 突出 | 主线程最长 | 主线程长帧 | 走的时候还在热 |', '|---|---|---|---|---|---|---|---|---|---|---|');
   for (const c of res.jumps) {
     if (!c.first) { md.push(`| ${c.what} | ${c.note ?? '—'} | | | | | | | | |`); continue; }
     const a = c.first, b = c.second ?? {};
-    md.push(`| ${c.what}${c.ok === false ? ' ✗' : ''} | ${a.warmLeftAtStart} / ${b.warmLeftAtStart} | ${a.flushes} 回 ${a.flushMs} 毫秒 / ${b.flushes} 回 | ${s2(a.ms)} / ${s2(b.ms)} | ${a.p50} / ${b.p50} | ${a.max} / ${b.max} | ${a.spike} / ${b.spike} | ${a.cbMax} / ${b.cbMax} | ${a.cbLong} / ${b.cbLong} | ${a.warmWhileGliding} / ${b.warmWhileGliding} |`);
+    md.push(`| ${c.what}${c.ok === false ? ' ✗' : ''} | ${a.warmLeftAtStart} / ${b.warmLeftAtStart} | ${a.flushes} 回 ${a.flushMs} 毫秒 / ${b.flushes} 回 | ${s2(a.ms)} / ${s2(b.ms)} | ${a.p50} / ${b.p50} | ${a.max} / ${b.max} | ${a.long} / ${b.long} | ${a.spike} / ${b.spike} | ${a.cbMax} / ${b.cbMax} | ${a.cbLong} / ${b.cbLong} | ${a.warmWhileGliding} / ${b.warmWhileGliding} |`);
   }
   md.push('');
 }

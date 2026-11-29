@@ -1020,7 +1020,7 @@ async function boot() {
     q: () => g?.q() ?? null,
     drop: () => g?.drop() ?? false,
     fps: () => (g ? { ...g.fps(), walk: glide.walk } : null),
-    names: () => ({ mode, on: namesOn, boxes: boxes.map((b) => (b ? { ...b } : null)), dirs: [...picks], lead: leadAt, collide, obst }),
+    names: () => ({ mode, on: namesOn, boxes: boxes.map((b) => (b ? { ...b } : null)), dirs: [...picks], lead: leadAt, collide, obst, warmed: namesWarm }),
     dust: () => ({
       on: dustOn, rt: g?.rt ?? false, lang: g?.words.lang ?? 0,
       f: Object.fromEntries(['wmA', 'wmB', 'a2', 'a3', 'a4', 'a5', 'a6', 'motto', 's0', 's1', 's2', 's3', 's4'].map((id) => [id, +(g?.words.f(id) ?? 0).toFixed(3)])),
