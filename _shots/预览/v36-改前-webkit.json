@@ -1,0 +1,486 @@
+{
+ "engine": "webkit",
+ "base": "https://zeroflesh.github.io",
+ "before": null,
+ "at": "2026-11-29T00:57:41.714Z",
+ "limit": 3600,
+ "passQ": "?dpr=0.3",
+ "cpu": null,
+ "strict": false,
+ "passes": [
+  {
+   "label": "这一版",
+   "base": "https://zeroflesh.github.io",
+   "size": "390x844",
+   "input": "touch",
+   "openerMs": 10633,
+   "atOpenerEnd": {
+    "q": {
+     "decided": true,
+     "steps": 0,
+     "log": [],
+     "adaptive": false,
+     "saved": false,
+     "direct": true,
+     "warmLeft": 0,
+     "warmed": 106
+    },
+    "dust": "yes",
+    "tier": "mid",
+    "dpr": 0.3
+   },
+   "first": [
+    {
+     "act": 2,
+     "n": 23,
+     "p50": 98,
+     "p95": 140,
+     "max": 144,
+     "long": 23,
+     "spike": 4,
+     "cbP50": 1,
+     "cbP95": 9,
+     "cbMax": 12,
+     "cbLong": 0,
+     "ms": 2221,
+     "seenMs": 2247,
+     "P": 1.88
+    },
+    {
+     "act": 3,
+     "n": 27,
+     "p50": 90,
+     "p95": 134,
+     "max": 137,
+     "long": 27,
+     "spike": 3,
+     "cbP50": 1,
+     "cbP95": 17,
+     "cbMax": 24,
+     "cbLong": 0,
+     "ms": 2344,
+     "seenMs": 2399,
+     "P": 2.88
+    },
+    {
+     "act": 4,
+     "n": 25,
+     "p50": 114,
+     "p95": 151,
+     "max": 154,
+     "long": 25,
+     "spike": 3,
+     "cbP50": 1,
+     "cbP95": 23,
+     "cbMax": 37,
+     "cbLong": 0,
+     "ms": 2504,
+     "seenMs": 2608,
+     "P": 3.88
+    },
+    {
+     "act": 5,
+     "n": 21,
+     "p50": 126,
+     "p95": 155,
+     "max": 158,
+     "long": 21,
+     "spike": 0,
+     "cbP50": 1,
+     "cbP95": 22,
+     "cbMax": 39,
+     "cbLong": 0,
+     "ms": 2441,
+     "seenMs": 2486,
+     "P": 4.88
+    },
+    {
+     "act": 6,
+     "n": 21,
+     "p50": 131,
+     "p95": 166,
+     "max": 167,
+     "long": 21,
+     "spike": 2,
+     "cbP50": 1,
+     "cbP95": 20,
+     "cbMax": 40,
+     "cbLong": 0,
+     "ms": 2491,
+     "seenMs": 2572,
+     "P": 5.88
+    },
+    {
+     "act": 7,
+     "n": 24,
+     "p50": 156,
+     "p95": 175,
+     "max": 179,
+     "long": 24,
+     "spike": 0,
+     "cbP50": 2,
+     "cbP95": 42,
+     "cbMax": 43,
+     "cbLong": 0,
+     "ms": 3100,
+     "seenMs": 3240,
+     "P": 7
+    }
+   ],
+   "second": [
+    {
+     "act": 2,
+     "n": 26,
+     "p50": 95,
+     "p95": 141,
+     "max": 146,
+     "long": 26,
+     "spike": 5,
+     "cbP50": 2,
+     "cbP95": 17,
+     "cbMax": 17,
+     "cbLong": 0,
+     "ms": 2405,
+     "seenMs": 2459,
+     "P": 1.88
+    },
+    {
+     "act": 3,
+     "n": 26,
+     "p50": 92,
+     "p95": 127,
+     "max": 142,
+     "long": 26,
+     "spike": 3,
+     "cbP50": 1,
+     "cbP95": 13,
+     "cbMax": 18,
+     "cbLong": 0,
+     "ms": 2288,
+     "seenMs": 2331,
+     "P": 2.88
+    },
+    {
+     "act": 4,
+     "n": 24,
+     "p50": 115,
+     "p95": 150,
+     "max": 158,
+     "long": 24,
+     "spike": 4,
+     "cbP50": 1,
+     "cbP95": 38,
+     "cbMax": 40,
+     "cbLong": 0,
+     "ms": 2555,
+     "seenMs": 2642,
+     "P": 3.88
+    },
+    {
+     "act": 5,
+     "n": 21,
+     "p50": 128,
+     "p95": 154,
+     "max": 163,
+     "long": 21,
+     "spike": 1,
+     "cbP50": 1,
+     "cbP95": 22,
+     "cbMax": 41,
+     "cbLong": 0,
+     "ms": 2422,
+     "seenMs": 2521,
+     "P": 4.88
+    },
+    {
+     "act": 6,
+     "n": 21,
+     "p50": 132,
+     "p95": 155,
+     "max": 165,
+     "long": 21,
+     "spike": 0,
+     "cbP50": 1,
+     "cbP95": 19,
+     "cbMax": 40,
+     "cbLong": 0,
+     "ms": 2442,
+     "seenMs": 2564,
+     "P": 5.88
+    },
+    {
+     "act": 7,
+     "n": 24,
+     "p50": 162,
+     "p95": 179,
+     "max": 180,
+     "long": 24,
+     "spike": 0,
+     "cbP50": 2,
+     "cbP95": 45,
+     "cbMax": 49,
+     "cbLong": 0,
+     "ms": 3100,
+     "seenMs": 3269,
+     "P": 7
+    }
+   ],
+   "after": {
+    "q": {
+     "decided": true,
+     "steps": 0,
+     "log": [],
+     "adaptive": false,
+     "saved": false,
+     "direct": true,
+     "warmLeft": 0,
+     "warmed": 106
+    },
+    "tier": "mid",
+    "dpr": 0.3
+   },
+   "errors": [],
+   "long": [
+    141,
+    142
+   ],
+   "cbLong": [
+    0,
+    0
+   ],
+   "spike": [
+    12,
+    13
+   ],
+   "worst": [
+    27,
+    26
+   ],
+   "slowest": [
+    3100,
+    3100
+   ],
+   "ok": true
+  }
+ ],
+ "inertia": [
+  {
+   "size": "390x844",
+   "act": 2,
+   "ms": 2636,
+   "seenMs": 2704,
+   "startMs": 1,
+   "glideMs": 2635,
+   "momMs": 1513,
+   "momPx": 695,
+   "stops": 0,
+   "after": {
+    "P": 1.8796,
+    "at": 1,
+    "dy": 0,
+    "gliding": false
+   },
+   "walk": null,
+   "ok": true
+  },
+  {
+   "size": "390x844",
+   "act": 3,
+   "ms": 2220,
+   "seenMs": 2251,
+   "startMs": 0,
+   "glideMs": 2220,
+   "momMs": 1592,
+   "momPx": 700,
+   "stops": 0,
+   "after": {
+    "P": 2.8796,
+    "at": 2,
+    "dy": 0,
+    "gliding": false
+   },
+   "walk": null,
+   "ok": true
+  },
+  {
+   "size": "390x844",
+   "act": 4,
+   "ms": 2836,
+   "seenMs": 2901,
+   "startMs": 0,
+   "glideMs": 2836,
+   "momMs": 1522,
+   "momPx": 696,
+   "stops": 0,
+   "after": {
+    "P": 3.88,
+    "at": 3,
+    "dy": 0,
+    "gliding": false
+   },
+   "walk": null,
+   "ok": true
+  },
+  {
+   "size": "390x844",
+   "act": 5,
+   "ms": 2613,
+   "seenMs": 2705,
+   "startMs": 0,
+   "glideMs": 2373,
+   "momMs": 1581,
+   "momPx": 700,
+   "stops": 0,
+   "after": {
+    "P": 4.8798,
+    "at": 4,
+    "dy": 0,
+    "gliding": false
+   },
+   "walk": null,
+   "ok": true
+  },
+  {
+   "size": "390x844",
+   "act": 6,
+   "ms": 2588,
+   "seenMs": 2686,
+   "startMs": 1,
+   "glideMs": 2587,
+   "momMs": 1530,
+   "momPx": 695,
+   "stops": 0,
+   "after": {
+    "P": 5.8801,
+    "at": 5,
+    "dy": 0,
+    "gliding": false
+   },
+   "walk": null,
+   "ok": true
+  },
+  {
+   "size": "390x844",
+   "act": 7,
+   "ms": 3100,
+   "seenMs": 3229,
+   "startMs": 0,
+   "glideMs": 3100,
+   "momMs": 1533,
+   "momPx": 692,
+   "stops": 0,
+   "after": {
+    "P": 7,
+    "at": 6,
+    "dy": 0,
+    "gliding": false
+   },
+   "walk": null,
+   "ok": true
+  }
+ ],
+ "fps": [],
+ "jumps": [
+  {
+   "what": "开场没放完点「目录」",
+   "size": "390x844",
+   "first": {
+    "n": 28,
+    "p50": 74,
+    "p95": 164,
+    "max": 166,
+    "long": 21,
+    "spike": 13,
+    "cbP50": 0,
+    "cbP95": 35,
+    "cbMax": 39,
+    "cbLong": 0,
+    "flushFrameMs": null,
+    "ms": 2600,
+    "warmLeftAtStart": 98,
+    "warmWhileGliding": 79,
+    "flushes": 0,
+    "flushMs": 0
+   },
+   "second": {
+    "n": 23,
+    "p50": 122,
+    "p95": 166,
+    "max": 168,
+    "long": 23,
+    "spike": 4,
+    "cbP50": 1,
+    "cbP95": 36,
+    "cbMax": 42,
+    "cbLong": 0,
+    "flushFrameMs": null,
+    "ms": 2600,
+    "warmLeftAtStart": 0,
+    "warmWhileGliding": 0,
+    "flushes": 0,
+    "flushMs": 0
+   },
+   "errors": [],
+   "ok": false
+  },
+  {
+   "what": "从栏目页后退回来、马上往前划",
+   "size": "390x844",
+   "restored": {
+    "P": 2.8800460994683195,
+    "nav": "back_forward",
+    "q": {
+     "decided": true,
+     "steps": 0,
+     "log": [],
+     "adaptive": false,
+     "saved": false,
+     "direct": true,
+     "warmLeft": 33,
+     "warmed": 1
+    }
+   },
+   "first": {
+    "n": 27,
+    "p50": 112,
+    "p95": 206,
+    "max": 273,
+    "long": 27,
+    "spike": 3,
+    "cbP50": 0,
+    "cbP95": 30,
+    "cbMax": 182,
+    "cbLong": 1,
+    "flushFrameMs": null,
+    "ms": 3332,
+    "warmLeftAtStart": 33,
+    "warmWhileGliding": 96,
+    "flushes": 0,
+    "flushMs": 0
+   },
+   "second": {
+    "n": 27,
+    "p50": 111,
+    "p95": 163,
+    "max": 169,
+    "long": 27,
+    "spike": 2,
+    "cbP50": 0,
+    "cbP95": 23,
+    "cbMax": 26,
+    "cbLong": 0,
+    "flushFrameMs": null,
+    "ms": 3005,
+    "warmLeftAtStart": 0,
+    "warmWhileGliding": 0,
+    "flushes": 0,
+    "flushMs": 0
+   },
+   "errors": [],
+   "ok": false
+  }
+ ],
+ "adapt": [],
+ "fails": [],
+ "ok": true
+}

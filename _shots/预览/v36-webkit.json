@@ -1,0 +1,598 @@
+{
+ "engine": "webkit",
+ "base": "http://127.0.0.1:4321",
+ "before": null,
+ "at": "2026-11-29T00:59:38.835Z",
+ "limit": 3600,
+ "passQ": "?dpr=0.3",
+ "cpu": null,
+ "strict": true,
+ "passes": [
+  {
+   "label": "这一版",
+   "base": "http://127.0.0.1:4321",
+   "size": "390x844",
+   "input": "touch",
+   "openerMs": 10459,
+   "atOpenerEnd": {
+    "q": {
+     "decided": true,
+     "steps": 0,
+     "log": [],
+     "adaptive": false,
+     "saved": false,
+     "direct": true,
+     "warmLeft": 0,
+     "warmed": 106,
+     "warmTotal": 106,
+     "probed": true,
+     "cost": null,
+     "flushes": 0,
+     "flushMs": 0,
+     "flushAt": -1,
+     "textReady": true
+    },
+    "dust": "yes",
+    "tier": "mid",
+    "dpr": 0.3
+   },
+   "first": [
+    {
+     "act": 2,
+     "n": 23,
+     "p50": 100,
+     "p95": 140,
+     "max": 147,
+     "long": 23,
+     "spike": 4,
+     "cbP50": 1,
+     "cbP95": 9,
+     "cbMax": 12,
+     "cbLong": 0,
+     "ms": 2267,
+     "seenMs": 2309,
+     "P": 1.88
+    },
+    {
+     "act": 3,
+     "n": 27,
+     "p50": 90,
+     "p95": 131,
+     "max": 143,
+     "long": 27,
+     "spike": 3,
+     "cbP50": 1,
+     "cbP95": 13,
+     "cbMax": 15,
+     "cbLong": 0,
+     "ms": 2359,
+     "seenMs": 2398,
+     "P": 2.88
+    },
+    {
+     "act": 4,
+     "n": 25,
+     "p50": 113,
+     "p95": 157,
+     "max": 166,
+     "long": 25,
+     "spike": 3,
+     "cbP50": 1,
+     "cbP95": 20,
+     "cbMax": 35,
+     "cbLong": 0,
+     "ms": 2633,
+     "seenMs": 2721,
+     "P": 3.88
+    },
+    {
+     "act": 5,
+     "n": 21,
+     "p50": 128,
+     "p95": 157,
+     "max": 158,
+     "long": 21,
+     "spike": 0,
+     "cbP50": 1,
+     "cbP95": 20,
+     "cbMax": 36,
+     "cbLong": 0,
+     "ms": 2484,
+     "seenMs": 2509,
+     "P": 4.88
+    },
+    {
+     "act": 6,
+     "n": 22,
+     "p50": 129,
+     "p95": 158,
+     "max": 168,
+     "long": 22,
+     "spike": 1,
+     "cbP50": 1,
+     "cbP95": 19,
+     "cbMax": 37,
+     "cbLong": 0,
+     "ms": 2629,
+     "seenMs": 2728,
+     "P": 5.88
+    },
+    {
+     "act": 7,
+     "n": 23,
+     "p50": 159,
+     "p95": 183,
+     "max": 189,
+     "long": 23,
+     "spike": 0,
+     "cbP50": 2,
+     "cbP95": 42,
+     "cbMax": 46,
+     "cbLong": 0,
+     "ms": 3101,
+     "seenMs": 3199,
+     "P": 7
+    }
+   ],
+   "second": [
+    {
+     "act": 2,
+     "n": 25,
+     "p50": 99,
+     "p95": 140,
+     "max": 145,
+     "long": 25,
+     "spike": 5,
+     "cbP50": 3,
+     "cbP95": 16,
+     "cbMax": 17,
+     "cbLong": 0,
+     "ms": 2314,
+     "seenMs": 2378,
+     "P": 1.88
+    },
+    {
+     "act": 3,
+     "n": 26,
+     "p50": 92,
+     "p95": 134,
+     "max": 142,
+     "long": 26,
+     "spike": 3,
+     "cbP50": 1,
+     "cbP95": 14,
+     "cbMax": 16,
+     "cbLong": 0,
+     "ms": 2260,
+     "seenMs": 2342,
+     "P": 2.88
+    },
+    {
+     "act": 4,
+     "n": 25,
+     "p50": 113,
+     "p95": 156,
+     "max": 164,
+     "long": 25,
+     "spike": 2,
+     "cbP50": 1,
+     "cbP95": 19,
+     "cbMax": 21,
+     "cbLong": 0,
+     "ms": 2674,
+     "seenMs": 2716,
+     "P": 3.88
+    },
+    {
+     "act": 5,
+     "n": 23,
+     "p50": 127,
+     "p95": 157,
+     "max": 159,
+     "long": 23,
+     "spike": 0,
+     "cbP50": 1,
+     "cbP95": 21,
+     "cbMax": 32,
+     "cbLong": 0,
+     "ms": 2692,
+     "seenMs": 2725,
+     "P": 4.88
+    },
+    {
+     "act": 6,
+     "n": 22,
+     "p50": 129,
+     "p95": 150,
+     "max": 164,
+     "long": 22,
+     "spike": 1,
+     "cbP50": 1,
+     "cbP95": 21,
+     "cbMax": 32,
+     "cbLong": 0,
+     "ms": 2513,
+     "seenMs": 2657,
+     "P": 5.88
+    },
+    {
+     "act": 7,
+     "n": 23,
+     "p50": 158,
+     "p95": 182,
+     "max": 186,
+     "long": 23,
+     "spike": 0,
+     "cbP50": 2,
+     "cbP95": 34,
+     "cbMax": 35,
+     "cbLong": 0,
+     "ms": 3100,
+     "seenMs": 3134,
+     "P": 7
+    }
+   ],
+   "after": {
+    "q": {
+     "decided": true,
+     "steps": 0,
+     "log": [],
+     "adaptive": false,
+     "saved": false,
+     "direct": true,
+     "warmLeft": 0,
+     "warmed": 106,
+     "warmTotal": 106,
+     "probed": true,
+     "cost": null,
+     "flushes": 0,
+     "flushMs": 0,
+     "flushAt": -1,
+     "textReady": true
+    },
+    "tier": "mid",
+    "dpr": 0.3
+   },
+   "errors": [],
+   "long": [
+    141,
+    144
+   ],
+   "cbLong": [
+    0,
+    0
+   ],
+   "spike": [
+    11,
+    11
+   ],
+   "worst": [
+    27,
+    26
+   ],
+   "slowest": [
+    3101,
+    3100
+   ],
+   "ok": true
+  }
+ ],
+ "inertia": [
+  {
+   "size": "390x844",
+   "act": 2,
+   "ms": 2282,
+   "seenMs": 2291,
+   "startMs": 1,
+   "glideMs": 2281,
+   "momMs": 1534,
+   "momPx": 694,
+   "stops": 0,
+   "after": {
+    "P": 1.8796,
+    "at": 1,
+    "dy": 0,
+    "gliding": false
+   },
+   "walk": {
+    "ms": 2282,
+    "stops": 0,
+    "src": "touch",
+    "to": 1.88
+   },
+   "ok": true
+  },
+  {
+   "size": "390x844",
+   "act": 3,
+   "ms": 2210,
+   "seenMs": 2252,
+   "startMs": 0,
+   "glideMs": 2210,
+   "momMs": 1535,
+   "momPx": 694,
+   "stops": 0,
+   "after": {
+    "P": 2.8796,
+    "at": 2,
+    "dy": 0,
+    "gliding": false
+   },
+   "walk": {
+    "ms": 2244,
+    "stops": 0,
+    "src": "touch",
+    "to": 2.88
+   },
+   "ok": true
+  },
+  {
+   "size": "390x844",
+   "act": 4,
+   "ms": 2666,
+   "seenMs": 2707,
+   "startMs": 0,
+   "glideMs": 2666,
+   "momMs": 1557,
+   "momPx": 698,
+   "stops": 0,
+   "after": {
+    "P": 3.88,
+    "at": 3,
+    "dy": 0,
+    "gliding": false
+   },
+   "walk": {
+    "ms": 2697,
+    "stops": 0,
+    "src": "touch",
+    "to": 3.88
+   },
+   "ok": true
+  },
+  {
+   "size": "390x844",
+   "act": 5,
+   "ms": 2635,
+   "seenMs": 2702,
+   "startMs": 0,
+   "glideMs": 2395,
+   "momMs": 1584,
+   "momPx": 700,
+   "stops": 0,
+   "after": {
+    "P": 4.8798,
+    "at": 4,
+    "dy": 0,
+    "gliding": false
+   },
+   "walk": {
+    "ms": 2692,
+    "stops": 0,
+    "src": "touch",
+    "to": 4.88
+   },
+   "ok": true
+  },
+  {
+   "size": "390x844",
+   "act": 6,
+   "ms": 2656,
+   "seenMs": 2739,
+   "startMs": 0,
+   "glideMs": 2656,
+   "momMs": 1521,
+   "momPx": 694,
+   "stops": 0,
+   "after": {
+    "P": 5.8801,
+    "at": 5,
+    "dy": 0,
+    "gliding": false
+   },
+   "walk": {
+    "ms": 2728,
+    "stops": 0,
+    "src": "touch",
+    "to": 5.88
+   },
+   "ok": true
+  },
+  {
+   "size": "390x844",
+   "act": 7,
+   "ms": 3100,
+   "seenMs": 3253,
+   "startMs": 0,
+   "glideMs": 3100,
+   "momMs": 1548,
+   "momPx": 694,
+   "stops": 0,
+   "after": {
+    "P": 7,
+    "at": 6,
+    "dy": 0,
+    "gliding": false
+   },
+   "walk": {
+    "ms": 3228,
+    "stops": 0,
+    "src": "touch",
+    "to": 7
+   },
+   "ok": true
+  }
+ ],
+ "fps": [
+  {
+   "size": "390x844",
+   "input": "touch",
+   "text": "12 fps · 77 ms（95% 121）· 长帧 101/106\nlow · 画面 0.3x · dpr 3 · 直画\n上一次 离手→到位 2.62 秒 · 打断 0 回 · 手指",
+   "walk": {
+    "ms": 2619,
+    "stops": 0,
+    "src": "touch",
+    "to": 3.88
+   },
+   "landMs": 2629,
+   "ok": true
+  }
+ ],
+ "jumps": [
+  {
+   "what": "开场没放完点「目录」",
+   "size": "390x844",
+   "first": {
+    "n": 26,
+    "p50": 114,
+    "p95": 170,
+    "max": 171,
+    "long": 17,
+    "spike": 6,
+    "cbP50": 0,
+    "cbP95": 41,
+    "cbMax": 45,
+    "cbLong": 0,
+    "flushFrameMs": 533,
+    "ms": 3130,
+    "warmLeftAtStart": 101,
+    "warmWhileGliding": 0,
+    "flushes": 1,
+    "flushMs": 530
+   },
+   "second": {
+    "n": 23,
+    "p50": 123,
+    "p95": 165,
+    "max": 167,
+    "long": 23,
+    "spike": 4,
+    "cbP50": 1,
+    "cbP95": 40,
+    "cbMax": 44,
+    "cbLong": 0,
+    "flushFrameMs": null,
+    "ms": 2600,
+    "warmLeftAtStart": 0,
+    "warmWhileGliding": 0,
+    "flushes": 0,
+    "flushMs": 0
+   },
+   "errors": [],
+   "ok": true
+  },
+  {
+   "what": "从栏目页后退回来、马上往前划",
+   "size": "390x844",
+   "restored": {
+    "P": 2.8800460994683195,
+    "nav": "back_forward",
+    "q": {
+     "decided": true,
+     "steps": 0,
+     "log": [],
+     "adaptive": false,
+     "saved": false,
+     "direct": true,
+     "warmLeft": 0,
+     "warmed": 34,
+     "warmTotal": 34,
+     "probed": true,
+     "cost": null,
+     "flushes": 1,
+     "flushMs": 679,
+     "flushAt": 880,
+     "textReady": false
+    }
+   },
+   "first": {
+    "n": 20,
+    "p50": 146,
+    "p95": 241,
+    "max": 241,
+    "long": 20,
+    "spike": 5,
+    "cbP50": 0,
+    "cbP95": 19,
+    "cbMax": 21,
+    "cbLong": 0,
+    "flushFrameMs": null,
+    "ms": 3125,
+    "warmLeftAtStart": 0,
+    "warmWhileGliding": 0,
+    "flushes": 0,
+    "flushMs": 0
+   },
+   "second": {
+    "n": 25,
+    "p50": 114,
+    "p95": 151,
+    "max": 153,
+    "long": 25,
+    "spike": 2,
+    "cbP50": 0,
+    "cbP95": 18,
+    "cbMax": 20,
+    "cbLong": 0,
+    "flushFrameMs": null,
+    "ms": 2815,
+    "warmLeftAtStart": 0,
+    "warmWhileGliding": 0,
+    "flushes": 0,
+    "flushMs": 0
+   },
+   "errors": [],
+   "ok": false
+  }
+ ],
+ "adapt": [
+  {
+   "size": "390x844",
+   "decidedAfterMs": 12794,
+   "q": {
+    "decided": true,
+    "steps": 1,
+    "log": [
+     {
+      "at": 8799,
+      "median": 104,
+      "cost": 122,
+      "dpr": 1.6,
+      "tier": "mid",
+      "drop": true
+     },
+     {
+      "at": 12377,
+      "median": 110,
+      "cost": 90,
+      "dpr": 1.25,
+      "tier": "low",
+      "drop": true
+     }
+    ],
+    "adaptive": true,
+    "saved": false,
+    "direct": true,
+    "warmLeft": 0,
+    "warmed": 106,
+    "warmTotal": 106,
+    "probed": true,
+    "cost": 90,
+    "flushes": 0,
+    "flushMs": 0,
+    "flushAt": -1,
+    "textReady": true
+   },
+   "P": 1,
+   "during": [
+    "low@1.250"
+   ],
+   "frames": 387,
+   "ok": true
+  }
+ ],
+ "fails": [
+  "从栏目页后退回来、马上往前划：第一回 3125 毫秒，走的时候还剩 0 样没热，突出的帧 5 / 第二回 2，主线程长帧 0 / 0"
+ ],
+ "ok": false
+}
