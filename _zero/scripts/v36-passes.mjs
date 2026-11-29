@@ -6,6 +6,7 @@
 //           第一遍的长帧不许比第二遍多一倍以上（按六幕加起来比；每一幕也列出来）。
 //           WebKit：iPhone 13（390×844，手指一划，松手以后照 iOS 惯性接着滚，页面程序一滚惯性就停）；
 //           Chromium：1440×900（CPU 压慢 4 倍，滚轮一格）。BEFORE 给了改前的网址：同样量一遍放在旁边比。
+//           v3.7：每帧另记这一帧的 P，单数「写字那段」（第 k 幕 P 在 k−1+0.53…k−1+0.872，「开天」6.6…6.975，tune.ts 的 KAISHU）的帧数、长帧、突出的帧。
 //  inertia  WebKit iPhone 390×844（Chromium 开触摸也能跑）：第二到第七幕，每一幕「离手」以后脚本学一段 iOS 惯性——
 //           每帧 scrollBy，速度从离手那一刻的手速按每毫秒 0.998 衰减，蹭到 1.5 秒或者快停为止，程序滚动也不停（iOS 不认程序滚动的最坏情况）。
 //           自己走照样 3 秒左右到位（不过 LIMIT）、中途被打断 0 回、惯性蹭完以后页面和画面都还在展示位置，才算过。
@@ -38,6 +39,8 @@ const PASS_Q = process.env.PASS_Q ?? (ENGINE === 'webkit' ? '?dpr=0.3' : '?dpr=0
 const REST = [1, 1.88, 2.88, 3.88, 4.88, 5.88, 7];
 const CLEAR = 0.86;   // 星尘字聚到这里算清楚（跟 v35-speed.mjs 一样）
 const LONG = 50;
+// v3.7 光书「写字那段」：第 k 幕（2..6）名字在这一幕的 0.53–0.872 写（tune.ts 的 KAISHU.act），「开天」那句话 6.6–6.975、天上五个名字 6.7–6.93
+const WRITE = (k) => (k <= 6 ? [k - 1 + 0.53, k - 1 + 0.872] : [6.6, 6.975]);
 mkdirSync(out, { recursive: true });
 
 const res = { engine: ENGINE, base: BASE, before: BEFORE || null, at: new Date().toISOString(), limit: LIMIT, passQ: PASS_Q, cpu: ENGINE === 'chromium' ? CPU : null, strict: STRICT, passes: [], inertia: [], fps: [], jumps: [], adapt: [], fails: [] };
@@ -50,7 +53,8 @@ const launch = () => (ENGINE === 'webkit' ? pw.webkit.launch() : pw.chromium.lau
 const INIT = () => {
   const raf = window.requestAnimationFrame.bind(window);
   const F = (window.__fr = { on: false, iv: [], cb: [], last: 0 });
-  const beat = (t) => { if (F.on) { if (F.last) F.iv.push([t, t - F.last]); F.last = t; } else F.last = 0; raf(beat); };
+  // 每帧记一下这一帧的 P（v3.7：数「写字那段」的帧用）
+  const beat = (t) => { if (F.on) { if (F.last) F.iv.push([t, t - F.last, window.__zero?.P ? window.__zero.P() : -1]); F.last = t; } else F.last = 0; raf(beat); };
   raf(beat);
   window.requestAnimationFrame = (f) => raf((t) => { const a = performance.now(); f(t); if (F.on) F.cb.push([a, performance.now() - a]); });
   const orig = window.scrollTo.bind(window);
@@ -179,14 +183,21 @@ async function walk(page, phone, h) {
       const r = await watch;
       const F = await page.evaluate(() => { const F = window.__fr; F.on = false; return { iv: F.iv, cb: F.cb }; });
       const end = r.done > 0 ? r.done : Infinity;
-      Object.assign(row, frameStats(F.iv.filter(([t]) => t >= tIn && t <= end), F.cb.filter(([t]) => t >= tIn && t <= end)));
+      const seg = F.iv.filter(([t]) => t >= tIn && t <= end);
+      Object.assign(row, frameStats(seg, F.cb.filter(([t]) => t >= tIn && t <= end)));
+      // 写字那段：这一帧的 P 落在这一幕写字的那一段里（中文光书写字的时候；英文界面同一段照样数，拿来对照）
+      const [w0, w1] = WRITE(k), med = row.p50 ?? 0;
+      const wd = seg.filter((x) => x[2] >= w0 && x[2] <= w1).map((x) => x[1]);
+      row.w = { n: wd.length, long: wd.filter((x) => x > LONG).length, spike: wd.filter((x) => x > med + 33.4).length, max: wd.length ? +Math.max(...wd).toFixed(1) : null };
+      // 每帧原样存进 json：[离手以后几毫秒, 这一帧隔了几毫秒, 这一帧的 P]（看突出的帧落在哪一段）
+      row.iv = seg.map(([t, d, p]) => [+(t - tIn).toFixed(1), +d.toFixed(1), +(+p).toFixed(3)]);
       row.ms = r.done > 0 ? Math.round(Math.max(r.last && r.last.kind ? r.last.end : r.landT, r.clearT) - tRel) : null;
       row.seenMs = r.done > 0 ? Math.round(r.done - tRel) : null;
       row.P = +(+r.P).toFixed(4);
       if (r.done < 0) row.note = '25 秒内没落到位或者名字没聚清楚';
     } catch (e) { row.note = String(e).split('\n')[0].slice(0, 200); }
     rows.push(row);
-    console.log(`    第${k}幕：${row.n ?? '—'} 帧，中位 ${row.p50}、95% ${row.p95}、最长 ${row.max} 毫秒，长帧 ${row.long}；主线程中位 ${row.cbP50}、最长 ${row.cbMax}，主线程长帧 ${row.cbLong}；离手 → 放完 ${row.ms == null ? '—' : (row.ms / 1000).toFixed(2)} 秒${row.note ? `（${row.note}）` : ''}`);
+    console.log(`    第${k}幕：${row.n ?? '—'} 帧，中位 ${row.p50}、95% ${row.p95}、最长 ${row.max} 毫秒，长帧 ${row.long}；主线程中位 ${row.cbP50}、最长 ${row.cbMax}，主线程长帧 ${row.cbLong}；离手 → 放完 ${row.ms == null ? '—' : (row.ms / 1000).toFixed(2)} 秒；写字那段 ${row.w?.n ?? '—'} 帧、长帧 ${row.w?.long ?? '—'}、突出 ${row.w?.spike ?? '—'}、最长 ${row.w?.max ?? '—'}${row.note ? `（${row.note}）` : ''}`);
   }
   return rows;
 }
@@ -226,9 +237,11 @@ async function passRun(label, base, w, h) {
     run.spike = [sum(run.first, 'spike'), sum(run.second, 'spike')];
     run.worst = [Math.max(...run.first.map((r) => r.long ?? 0)), Math.max(...run.second.map((r) => r.long ?? 0))];
     run.slowest = [Math.max(...run.first.map((r) => r.ms ?? 0)), Math.max(...run.second.map((r) => r.ms ?? 0))];
+    run.wLong = [run.first.reduce((s, r) => s + (r.w?.long ?? 0), 0), run.second.reduce((s, r) => s + (r.w?.long ?? 0), 0)];
+    run.wSpike = [run.first.reduce((s, r) => s + (r.w?.spike ?? 0), 0), run.second.reduce((s, r) => s + (r.w?.spike ?? 0), 0)];
     // 第一遍的长帧不许比第二遍多一倍以上（六幕加起来；主线程那一栏一样）
     run.ok = L1 <= 2 * L2 && C1 <= 2 * C2 && run.first.every((r) => r.ms != null) && run.second.every((r) => r.ms != null);
-    console.log(`  ${run.ok ? '✓' : '✗'} ${label} ${run.size}：长帧 第一遍 ${L1}、第二遍 ${L2}；突出的帧 ${run.spike[0]}、${run.spike[1]}；主线程长帧 ${C1}、${C2}；最慢一幕的长帧 ${run.worst[0]}、${run.worst[1]}`);
+    console.log(`  ${run.ok ? '✓' : '✗'} ${label} ${run.size}：长帧 第一遍 ${L1}、第二遍 ${L2}；突出的帧 ${run.spike[0]}、${run.spike[1]}；主线程长帧 ${C1}、${C2}；最慢一幕的长帧 ${run.worst[0]}、${run.worst[1]}；写字那段长帧 ${run.wLong[0]}、${run.wLong[1]}，突出 ${run.wSpike[0]}、${run.wSpike[1]}`);
   } catch (e) { run.note = String(e).split('\n')[0].slice(0, 200); run.ok = false; console.log(`  ✗ ${label}：${run.note}`); }
   await browser.close();
   return run;
@@ -498,12 +511,12 @@ if (res.passes.length) {
     md.push(`## ${run.label} ${run.size}（${run.input === 'touch' ? '手指一划' : '滚轮一格'}）`, '');
     if (run.note && !run.first) { md.push(run.note, ''); continue; }
     md.push(`开场放完 ${((run.openerMs ?? 0) / 1000).toFixed(1)} 秒；那一刻：${JSON.stringify(run.atOpenerEnd?.q ?? null)}，档位 ${run.atOpenerEnd?.tier}、画面 ${run.atOpenerEnd?.dpr} 倍`, '');
-    md.push('| 幕 | 帧数 一/二 | 中位 一/二 | 95% 一/二 | 最长 一/二 | 长帧 一/二 | 突出 一/二 | 主线程中位 一/二 | 主线程最长 一/二 | 主线程长帧 一/二 | 离手→放完 一/二（秒） |', '|---|---|---|---|---|---|---|---|---|---|---|');
+    md.push('| 幕 | 帧数 一/二 | 中位 一/二 | 95% 一/二 | 最长 一/二 | 长帧 一/二 | 突出 一/二 | 主线程中位 一/二 | 主线程最长 一/二 | 主线程长帧 一/二 | 离手→放完 一/二（秒） | 写字那段 帧数 一/二 | 写字那段 长帧 一/二 | 写字那段 突出 一/二 |', '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|');
     for (let i = 0; i < 6; i++) {
       const a = run.first?.[i] ?? {}, b = run.second?.[i] ?? {};
-      md.push(`| 第${i + 2}幕 | ${a.n ?? '—'} / ${b.n ?? '—'} | ${a.p50} / ${b.p50} | ${a.p95} / ${b.p95} | ${a.max} / ${b.max} | ${a.long} / ${b.long} | ${a.spike} / ${b.spike} | ${a.cbP50} / ${b.cbP50} | ${a.cbMax} / ${b.cbMax} | ${a.cbLong} / ${b.cbLong} | ${s2(a.ms)} / ${s2(b.ms)} |`);
+      md.push(`| 第${i + 2}幕 | ${a.n ?? '—'} / ${b.n ?? '—'} | ${a.p50} / ${b.p50} | ${a.p95} / ${b.p95} | ${a.max} / ${b.max} | ${a.long} / ${b.long} | ${a.spike} / ${b.spike} | ${a.cbP50} / ${b.cbP50} | ${a.cbMax} / ${b.cbMax} | ${a.cbLong} / ${b.cbLong} | ${s2(a.ms)} / ${s2(b.ms)} | ${a.w?.n ?? '—'} / ${b.w?.n ?? '—'} | ${a.w?.long ?? '—'} / ${b.w?.long ?? '—'} | ${a.w?.spike ?? '—'} / ${b.w?.spike ?? '—'} |`);
     }
-    md.push('', `六幕加起来长帧：第一遍 ${run.long?.[0]}、第二遍 ${run.long?.[1]}；突出的帧（比中位多 33 毫秒以上）${run.spike?.[0]}、${run.spike?.[1]}；主线程长帧 ${run.cbLong?.[0]}、${run.cbLong?.[1]}；最慢一幕的长帧 ${run.worst?.[0]}、${run.worst?.[1]}${run.ok === false ? '（✗）' : ''}`, '');
+    md.push('', `六幕加起来长帧：第一遍 ${run.long?.[0]}、第二遍 ${run.long?.[1]}；突出的帧（比中位多 33 毫秒以上）${run.spike?.[0]}、${run.spike?.[1]}；主线程长帧 ${run.cbLong?.[0]}、${run.cbLong?.[1]}；最慢一幕的长帧 ${run.worst?.[0]}、${run.worst?.[1]}${run.ok === false ? '（✗）' : ''}；写字那段（第 k 幕 P 在 k−1+0.53…k−1+0.872，「开天」6.6…6.975）长帧 ${run.wLong?.[0]}、${run.wLong?.[1]}，突出 ${run.wSpike?.[0]}、${run.wSpike?.[1]}`, '');
   }
 }
 if (res.inertia.length) {
