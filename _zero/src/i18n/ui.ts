@@ -1,7 +1,7 @@
 // 零肉身造物（Zero-Flesh Creation）· 给人看的字全在这一处。en 是门面（默认），zh 是第二语言。
 // 英文不是翻译，是照英文读者的习惯重写的（_ops/文案规范.md）：字少、口气大、一本正经地冷幽默，不写免责。
 // 改字只改这里；模板里用 <T k="home.tagline" /> 取，键写错了构建直接报错。
-// 公司那几句（company.*）的中文是 Song 的原话，一个字都别动；英文沿用第一版。
+// 公司那几句（company.*）的中文是 Song 的原话，一个字都别动；英文沿用第一版（v3.8 地址换成门牌，中英都是 Song 11-29 定的）。
 // 改了中文标题字（wordmark、铭文、栏目名、页面大标题）以后，跑一遍 scripts/fonts/README.md 里那两行，把宋体小字库补上新字。
 import { QIANSHOU } from '../data/sites';
 
@@ -35,9 +35,11 @@ export const ui = {
       h: '零肉身造物 | Zero-Flesh Creation',
       p1: 'A workshop that let every carbon-based employee go. Pure silicon.',
       motto: '— Give the grind to the code. Give your body back to your life.',
-      addr: 'Address: Observable Universe · Laniakea Supercluster · Milky Way, Orion Arm (the quiet suburbs) · about 26,000 light-years from the galactic center · third rock from a G2V yellow dwarf. For directions, search “Earth”.',
+      // v3.8 门牌（Song 11-29 11:41 选的 C、自己改的地址）：一路放大，最后落到页尾那颗会转的小地球上。首页门牌上整行大写（CSS），这里照常写
+      addr: 'Observable Universe › Laniakea Supercluster › Milky Way, the quiet suburbs › the third blue marble',
     },
-    foot: { mail: 'Send a pigeon (email)' },
+    // mail：栏目页页尾、首页门牌那个链接的全称（读屏念它）；pigeon：首页门牌上看得见的那几个字
+    foot: { mail: 'Send a pigeon (email)', pigeon: 'Send a pigeon' },
     kind: { specimen: 'specimen', artifact: 'artifact', codex: 'codex', log: 'log' },
     status: { live: 'live', wip: 'in the oven' },
     specimens: {
@@ -114,9 +116,10 @@ export const ui = {
       h: '零肉身造物 | Zero-Flesh Creation',
       p1: '一家彻底摒弃了碳基雇员的纯硅基作坊',
       motto: '——把折磨肉体的活交给代码，把肉身还给生活。',
-      addr: '公司地址：可观测宇宙 · 拉尼亚凯亚超星系团 · 银河系郊区猎户座支臂 · 距银心约 2.6 万光年处 · 绕行一颗 G2V 型黄矮星的第三颗蓝色水球表面（导航请搜：地球）',
+      // v3.8 门牌：Song 11-29 11:41 的原话，一个字不改（「›」后面窄屏放不下才断行）
+      addr: '可观测宇宙 › 拉尼亚凯亚超星系团 › 银河系 郊区第三颗蓝色水球',
     },
-    foot: { mail: '飞鸽传书（发邮件）' },
+    foot: { mail: '飞鸽传书（发邮件）', pigeon: '飞鸽传书' },
     kind: { specimen: '标本', artifact: '文物', codex: '法典', log: '日志' },
     status: { live: '已上线', wip: '炉子里' },
     specimens: {

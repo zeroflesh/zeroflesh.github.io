@@ -260,7 +260,11 @@ if (ONLY.includes('kaitian')) {
     if (a && a.meanLuma != null) {
       row.drop = b && b.meanLuma ? +(1 - a.meanLuma / b.meanLuma).toFixed(3) : null;
       if (a.inRange < 0.995) fail(`开天 ${lang}：除了太阳，饱和像素只有 ${(a.inRange * 100).toFixed(2)}% 在靛蓝 ±25° 里`);
-      if (row.drop != null && row.drop < 0.5) fail(`开天 ${lang}：整屏平均亮度只降了 ${(row.drop * 100).toFixed(1)}%（要一半以上）`);
+      // v3.8 起改前（线上）已经是压暗以后的 v3.7：改前本来就一色靛蓝（饱和像素 99% 以上在靛蓝里）的，只看没再亮回去（不比改前亮 5% 以上）
+      const beforeDark = b && b.inRange != null && b.inRange >= 0.99;
+      row.beforeDark = !!beforeDark;
+      if (beforeDark) { if (a.meanLuma > b.meanLuma * 1.05) fail(`开天 ${lang}：整屏平均亮度 ${b.meanLuma} → ${a.meanLuma}，比改前（已经压暗的那一版）亮了`); }
+      else if (row.drop != null && row.drop < 0.5) fail(`开天 ${lang}：整屏平均亮度只降了 ${(row.drop * 100).toFixed(1)}%（要一半以上）`);
       if (a.belowP99 != null && a.belowP99 > 24) fail(`开天 ${lang}：地平线以下不够暗（99 分位 ${a.belowP99}）`);
       // 有字、没字两张，地平线以下差超过 16 级的像素：字的倒影会是成百上千个；几个是星（英文那句话由星聚成，藏字的时候那几颗星回天上去了）
       if (a.reflText && a.reflText.big > 30) fail(`开天 ${lang}：地平线以下有字的倒影（差超过 16 级的像素 ${a.reflText.big} 个）`);

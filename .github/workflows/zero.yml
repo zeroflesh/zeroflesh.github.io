@@ -5,7 +5,8 @@ name: 零肉身造物
 #   等 Pages 发到这一版 → 对着新网址三个内核同时验（新家页面、千手院那一下、老网址怎么跳、v3.4 重叠检查和黑屏回归、
 #   交货截图、七幕截图、WebKit iPhone 真点、v3.3 交互验收、v3.5 测速：每一幕「离手 → 放完」不过 3.6 秒；
 #   v3.6：第一遍 / 第二遍、iOS 惯性照蹭、?fps 读数、跳进去的路子、开头定档；
-#   v3.7：光书、「进去」跟名字一个色、片尾字幕、「开天」一色靛蓝 + 一点金、一笔不少、倒滑倒放、英文界面不变，中文界面第一遍 / 第二遍的帧）。
+#   v3.7：光书、「进去」跟名字一个色、片尾字幕、「开天」一色靛蓝 + 一点金、一笔不少、倒滑倒放、英文界面不变，中文界面第一遍 / 第二遍的帧；
+#   v3.8：页尾门牌每行不折、小地球在转 / 画面外不画 / 不添长帧、英文那句小号大写）。
 # 推分支 zero-*：只在工作流机器上本地构建、本地起服务跑同一套验收和截图，结果提交回分支 _shots/预览/；不发版。
 # 手动跑勾 commit_shots：线上那一套截图、结果提交到 _shots/线上/。_shots/ 下划线开头，Pages 不发。
 # 只用 GITHUB_TOKEN 写自己这个仓库，不用别的钥匙。拉最新 main 再放产物，推不上再拉再推，最多 5 次，不许 --force。
@@ -102,7 +103,8 @@ jobs:
       matrix:
         engine: [chromium, webkit, firefox]
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    # v3.8：v3.7 那回 Chromium 这台一跑一个多小时、150 分钟跑不完（v3.7 报告「没做到」那一条），放到 300 分钟
+    timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
 
@@ -252,6 +254,17 @@ jobs:
           PASS_Q: ${{ matrix.engine == 'webkit' && '?dpr=0.3&lang=zh' || '?dpr=0.25&lang=zh' }}
         run: node scripts/v36-passes.mjs "${{ github.workspace }}/preview/${{ matrix.engine }}/v37帧" || echo "::error::v3.7 中文界面第一遍 / 第二遍没过，见 v37帧/v36-${{ matrix.engine }}.md"
 
+      # v3.8：页尾门牌（每行不折、最后一行和小地球露在 Safari 底栏上面）、小地球在转（画面外不画、减少动效不转）、
+      # 地球不添长帧（从「开天」滑到底再滑回来，第一遍 / 第二遍、有球 / 没球、改前）、英文那句字高（跟线上改前比，小一半左右）
+      - name: v3.8 验收（门牌、小地球、帧、英文那句；${{ matrix.engine }}）
+        if: matrix.engine != 'firefox'
+        working-directory: _zero
+        env:
+          BASE: http://127.0.0.1:4321
+          BEFORE: https://zeroflesh.github.io
+          ENGINE: ${{ matrix.engine }}
+        run: node scripts/v38-check.mjs "${{ github.workspace }}/preview/${{ matrix.engine }}/v38" || echo "::error::v3.8 验收没过，见 v38-${{ matrix.engine }}.md"
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -336,6 +349,10 @@ jobs:
               [ -f "preview/$e/v37帧/v36-$e.json" ] && cp "preview/$e/v37帧/v36-$e.json" "$D/v37帧-$e.json" || true
               [ -f "preview/$e/v37帧-改前/v36-$e.md" ] && cp "preview/$e/v37帧-改前/v36-$e.md" "$D/v37帧-改前-$e.md" || true
               [ -f "preview/$e/v37帧-改前/v36-$e.json" ] && cp "preview/$e/v37帧-改前/v36-$e.json" "$D/v37帧-改前-$e.json" || true
+              # v3.8：门牌、小地球、帧、英文那句
+              cp preview/$e/v38/v38-$e.json preview/$e/v38/v38-$e.md "$D/" 2>/dev/null || true
+              mkdir -p "$D/v38-$e" && cp preview/$e/v38/*.png "$D/v38-$e/" 2>/dev/null || true
+              rmdir "$D/v38-$e" 2>/dev/null || true
             done
             mkdir -p "$D/真点" && cp preview/webkit/真点/* "$D/真点/" 2>/dev/null || true
             git add -A "$D"
@@ -355,7 +372,7 @@ jobs:
       matrix:
         engine: [chromium, webkit, firefox]
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
 
@@ -449,6 +466,13 @@ jobs:
           ONLY: kaitian,go,foot,strokes,reverse,dom,shots
         run: node scripts/v37-check.mjs "${{ github.workspace }}/live/${{ matrix.engine }}/v37"
 
+      - name: v3.8 验收（对着新网址：门牌、小地球在转、地球不添长帧、英文那句大写；${{ matrix.engine }}）
+        if: always() && matrix.engine != 'firefox'
+        working-directory: _zero
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: node scripts/v38-check.mjs "${{ github.workspace }}/live/${{ matrix.engine }}/v38"
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -515,6 +539,8 @@ jobs:
               cp -f live/$e/v36/v36-$e.json live/$e/v36/v36-$e.md "$D/" 2>/dev/null || true
               cp -f live/$e/v37/v37-$e.json live/$e/v37/v37-$e.md "$D/" 2>/dev/null || true
               mkdir -p "$D/v37-$e" && cp -f live/$e/v37/*.png "$D/v37-$e/" 2>/dev/null || true
+              cp -f live/$e/v38/v38-$e.json live/$e/v38/v38-$e.md "$D/" 2>/dev/null || true
+              mkdir -p "$D/v38-$e" && cp -f live/$e/v38/*.png "$D/v38-$e/" 2>/dev/null || true
             done
             cp -f live/chromium/线上/live-check.md live/chromium/线上/live-check.json "$D/" 2>/dev/null || true
             cp -f live/webkit/真点/* "$D/真点/" 2>/dev/null || true

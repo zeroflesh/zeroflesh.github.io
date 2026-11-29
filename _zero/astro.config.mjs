@@ -4,6 +4,7 @@ import { defineConfig } from 'astro/config';
 import mdx from '@astrojs/mdx';
 import tailwindcss from '@tailwindcss/vite';
 import guangshu from './scripts/guangshu/vite.mjs';
+import globe from './scripts/globe/vite.mjs';
 
 export default defineConfig({
   site: 'https://zeroflesh.github.io',
@@ -17,7 +18,8 @@ export default defineConfig({
   },
   integrations: [mdx()],
   // v3.7 光书：只把站上写成光书的那些字的笔画打进包里（virtual:guangshu，见 scripts/guangshu/vite.mjs）
-  vite: { plugins: [tailwindcss(), guangshu()] },
+  // v3.8 页尾小地球：构建时在球面上撒点、判好哪些落在陆地上，只把这份标记打进包里（virtual:globe，见 scripts/globe/vite.mjs）
+  vite: { plugins: [tailwindcss(), guangshu(), globe()] },
   devToolbar: { enabled: false },
   prefetch: false,
 });

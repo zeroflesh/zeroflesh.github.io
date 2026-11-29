@@ -11,6 +11,7 @@
 // v3.7（Song 11-28 23:35 – 11-29 11:30）：中文大字写成「光书」（textDefs 里标 kai：一颗彗星照笔顺写出来，画在 3D 里）；
 //   「进去」也画进 3D（名字正下方的落款，跟名字同一束光），页面里那个「进去」只留点得到的框；
 //   页尾改片尾字幕：挪到地平线下面那片暗水里，停在「开天」的展示位置时看不见，往下再滑一点（滑过「开天」以后），画面跟着往上走、字幕从下面出来。
+// v3.8（Song 11-29 11:41）：页尾改「门牌」，最底下一颗会转的小地球（../scene/globe.ts：画面外不画，这里量它在不在可见区域里）；英文「开天」那句小号大写。
 import * as sound from './sound';
 import { SCROLL, DIVE_MS, HITSTOP_MS, SECTION_HEX, NAMES, REST_PS, restP, DUST, KAISHU, type Tier } from '../scene/tune';
 import { kaiLine } from '../i18n/guangshu';
@@ -821,8 +822,10 @@ function textDefs(): ItemDef[] {
     defs.push({ id: `s${j}`, lines: { en: [nmText(nm, 'en')], zh: [kaiLine(nmText(nm, 'zh'))] }, ls: { en: 0.26, zh: ks }, lh: 1, scale: { en: 1, zh: skyPx('zh') / skyPx('en') }, src: j, count: DUST.skyN, glow: hexLin[j], hot: j === 0 || j === 3, emit: j === 4 ? 1.1 : j === 1 ? 0.55 : 0.4, kai: { seq: 0 } });
   }
   const halves = (l: 'en' | 'zh') => [...mottoEl.querySelectorAll(`[data-l="${l}"] .mh`)].map((e) => (e.textContent ?? '').trim()).filter(Boolean);
-  // 「开天」那句话：中文两行、不带标点（「把折磨肉体的活交给代码」/「把肉身还给生活」），一个字接一个字起笔
-  defs.push({ id: 'motto', lines: { en: halves('en'), zh: halves('zh').map(kaiLine).filter(Boolean) }, ls: { en: 0.06, zh: ks }, lh: 1.5, scale: { en: 1, zh: mottoPx('zh') / mottoPx('en') }, src: 5, count: 2600, glow: [1, 1, 1], hot: false, emit: 0, kai: { seq: KAISHU.seq } });
+  // 「开天」那句话：中文两行、不带标点（「把折磨肉体的活交给代码」/「把肉身还给生活」），一个字接一个字起笔。
+  // v3.8 英文（Song 11-29 11:41「要像高端化妆品排版」）：全大写、小号（字号照页面上那份，见 index.astro）、字距 .3em、行距照页面上那一行的高（宽）；中文照旧。
+  // 一个 em 改按中文那份的字号算（以前按英文）：中文那份 scale 是 1，跟 v3.7 一个像素不差；英文按「英文字号 ÷ 中文字号」缩
+  defs.push({ id: 'motto', lines: { en: halves('en').map((x) => x.toUpperCase()), zh: halves('zh').map(kaiLine).filter(Boolean) }, ls: { en: MOTTO_EN_LS, zh: ks }, lh: { en: mottoLh('en'), zh: 1.5 }, scale: { en: mottoPx('en') / mottoPx('zh'), zh: 1 }, src: 5, count: 2600, glow: [1, 1, 1], hot: false, emit: 0, kai: { seq: KAISHU.seq } });
   return defs;
 }
 /** 天上名字、那句话的字号（照 CSS 的；中英可能不一样） */
@@ -833,12 +836,25 @@ function skyPx(l: 'en' | 'zh') {
   if (was !== l) root.setAttribute('data-lang', was!);
   return v;
 }
+/** v3.8：英文那句的字距（em，跟 index.astro 里 .motto [data-l="en"] .mh 的 letter-spacing 一样） */
+const MOTTO_EN_LS = 0.3;
+/** 那句话的字号：量那一种语言的一行（v3.8 起英文那句是小号大写，字号在 .mh 上；中文照旧跟着标题走） */
 function mottoPx(l: 'en' | 'zh') {
   const was = root.getAttribute('data-lang');
   if (was !== l) root.setAttribute('data-lang', l);
-  const v = pxOf(mottoEl);
+  const v = pxOf(mottoEl.querySelector(`[data-l="${l}"] .mh`) ?? mottoEl);
   if (was !== l) root.setAttribute('data-lang', was!);
   return v;
+}
+/** 那句话一行多高（em，按那一种语言的字号算）：英文行距宽（一行的高照旧、字小了），3D 那份照它排 */
+function mottoLh(l: 'en' | 'zh') {
+  const was = root.getAttribute('data-lang');
+  if (was !== l) root.setAttribute('data-lang', l);
+  const el = mottoEl.querySelector(`[data-l="${l}"] .mh`) ?? mottoEl;
+  const cs = getComputedStyle(el);
+  const v = parseFloat(cs.lineHeight) / (parseFloat(cs.fontSize) || 16);
+  if (was !== l) root.setAttribute('data-lang', was!);
+  return Number.isFinite(v) && v > 0.8 ? v : 1.5;
 }
 /** 版面变了（转屏、改窗口、换语言、字体载好）：告诉 3D 那份页面上该在哪、多大、避开什么 */
 function relayoutText() {
@@ -853,7 +869,8 @@ function relayoutText() {
   const a = rel(document.querySelector('.wm-a[data-l="en"]')), b = rel(document.querySelector('.wm-b[data-l="en"]'));
   const motto = rel(mottoEl);
   const pa = pxOf(document.querySelector('.wm-a[data-l="en"]')), pb = pxOf(document.querySelector('.wm-b[data-l="en"]'));
-  const mp = mottoPx('en'), sp = skyPx('en');
+  // v3.8：那句话一个 em 按中文那份的字号（英文那份在 textDefs 里按比例缩，见上）
+  const mp = mottoPx('zh'), sp = skyPx('en');
   root.setAttribute('data-lang', was ?? l);
   hero.style.cssText = hd;
   const hdr = document.querySelector('.hd-row');
@@ -926,12 +943,15 @@ async function startText() {
   }
 }
 
-// ———————————— v3.7 片尾字幕：滑过「开天」以后，画面跟着往上走，字幕从下面那片暗水里出来 ————————————
-// 停在「开天」的展示位置（滚动 = P 7 那一格）时字幕整个在画面底下，看不见；再往下滑多少，画面（画布和上面那层字）就往上挪多少，
-// 字幕紧贴着画面底边跟上来——跟普通网页往下滚一样。页面总长 = 七幕 + 一屏 + 字幕那一截（--cred-h），滑到底最后一行正好在可见区域底边上面
+// ———————————— v3.7 片尾字幕 → v3.8 门牌：滑过「开天」以后，画面跟着往上走，门牌从下面那片暗水里出来 ————————————
+// 停在「开天」的展示位置（滚动 = P 7 那一格）时门牌整个在画面底下，看不见；再往下滑多少，画面（画布和上面那层字）就往上挪多少，
+// 门牌紧贴着画面底边跟上来——跟普通网页往下滚一样。页面总长 = 七幕 + 一屏 + 门牌那一截（--cred-h），滑到底最底下那颗小地球正好在可见区域底边上面
 // （底下留出 iPhone Safari 浮动工具栏、安全区那一截，见 index.astro 的 .credits）。
 const track = document.querySelector<HTMLElement>('.track')!;
+const addrBox = footEl.querySelector<HTMLElement>('[data-addr]');
+const globeEl = footEl.querySelector<HTMLCanvasElement>('[data-globe]');
 let creditShift = 0, vvDy = 0;
+let globeTop = 0, globeH = 0;   // v3.8 小地球那块画布在门牌里的位置（相对门牌顶，CSS 像素）
 const restY7 = () => Math.ceil(scrollYFor(7));
 function shiftLayers() {
   const d = Math.max(0, Math.round(window.scrollY - restY7()));
@@ -940,19 +960,59 @@ function shiftLayers() {
   const tf = y ? `translate3d(0, ${y}px, 0)` : '';
   if (stage.style.transform !== tf) { stage.style.transform = tf; uiLayer.style.transform = tf; }
   root.toggleAttribute('data-credits', d > 0);
+  // v3.8：滑进门牌 40 像素以上：右边的刻度收起来（不压门牌的字），顶栏底下垫一层暗（画面上半截的天挪到顶栏底下了）
+  root.toggleAttribute('data-foot', d > 40);
+  // v3.8：小地球在不在可见区域里——门牌顶在画面底边（大视口高）往上挪 d 的地方；不在就不转、不画
+  if (g?.globe) { const top = stage.clientHeight + y + globeTop; g.globe.setOn(d > 0 && top < innerHeight && top + globeH > 0); }
 }
-/** 字幕每一行都不折：放不下就把那一行字号降一点（最多降到 0.8 倍）；还放不下才在那句话里自然停顿的地方断开（.cc 一段一段，不断在词中间） */
-function fitCredits() {
-  const lines = [...footEl.querySelectorAll<HTMLElement>('.cl')].filter((el) => el.offsetParent);
-  // 量法：先让这一行不许折（nowrap），字比这一行宽就是放不下
-  const over = (el: HTMLElement) => { el.style.whiteSpace = 'nowrap'; const o = el.scrollWidth > el.clientWidth + 0.5; el.style.whiteSpace = ''; return o; };
-  for (const el of lines) {
-    el.style.fontSize = '';
-    const fs = parseFloat(getComputedStyle(el).fontSize) || 11;
-    let k = 1;
-    while (over(el) && k > 0.8) { k -= 0.04; el.style.fontSize = `${(fs * k).toFixed(2)}px`; }
+/** v3.8 门牌每一行都不折（单子：375 宽也不折）：放不下就把那一行字号降一点（--k，最多降到 0.8 倍）；
+ *  地址先不降，放不下就在某个「›」后面断成两行（挑两行最匀的那个「›」），两行各自再照上面的规矩；万一还放不下才在一段一段之间折（不断在词中间） */
+const over = (el: HTMLElement) => { const w = el.style.whiteSpace; el.style.whiteSpace = 'nowrap'; const o = el.scrollWidth > el.clientWidth + 0.5; el.style.whiteSpace = w; return o; };
+function fitLine(el: HTMLElement) {
+  el.style.removeProperty('--k');
+  el.style.whiteSpace = '';
+  let k = 1;
+  while (over(el) && k > 0.8 + 1e-6) { k = +(k - 0.04).toFixed(2); el.style.setProperty('--k', String(k)); }
+  if (over(el)) el.style.whiteSpace = 'normal';
+}
+function fitAddr() {
+  if (!addrBox) return;
+  // 先把上回断开的接回去（换语言、转屏、改窗口都从一整行重新量）
+  for (const p2 of [...addrBox.querySelectorAll<HTMLElement>('p.ad2')]) {
+    const p1 = p2.previousElementSibling as HTMLElement;
+    for (const n of [...p2.childNodes]) p1.appendChild(n);
+    p2.remove();
   }
+  const el = [...addrBox.querySelectorAll<HTMLElement>('p.ad')].find((x) => x.offsetParent);
+  if (!el) return;
+  el.style.removeProperty('--k');
+  el.style.whiteSpace = 'nowrap';
+  if (!over(el)) return;
+  const groups = [...el.querySelectorAll<HTMLElement>('.cs')];
+  const p2 = el.cloneNode(false) as HTMLElement;
+  p2.classList.add('ad2');
+  el.after(p2);
+  p2.style.whiteSpace = 'nowrap';
+  const put = (k: number) => {
+    el.replaceChildren(); p2.replaceChildren();
+    groups.forEach((gEl, i) => { const t = i < k ? el : p2; if (t.childNodes.length) t.append(' '); t.append(gEl); });
+  };
+  let best = 1, bestW = 1e9;
+  for (let k = 1; k < groups.length; k++) {
+    put(k);
+    const w = Math.max(el.scrollWidth, p2.scrollWidth);
+    if (w < bestW - 0.5) { bestW = w; best = k; }
+  }
+  put(best);
+  fitLine(el);
+  fitLine(p2);
+}
+function fitCredits() {
+  fitAddr();
+  for (const el of [...footEl.querySelectorAll<HTMLElement>('.cl')].filter((x) => x.offsetParent && !x.classList.contains('ad'))) fitLine(el);
   track.style.setProperty('--cred-h', `${Math.ceil(footEl.getBoundingClientRect().height)}px`);
+  if (globeEl) { globeTop = globeEl.offsetTop; globeH = globeEl.offsetHeight; }
+  g?.globe?.resize();
   shiftLayers();
 }
 window.addEventListener('scroll', shiftLayers, { passive: true });
@@ -964,6 +1024,8 @@ fitCredits();
 // —— 没有 WebGL：每幕一张静态图，字和链接照常（新字体的普通文字）——
 function fallback() {
   root.setAttribute('data-gl', 'no');
+  // v3.8 小地球：没有 WebGL 就用 2D 画布照同样的点画一张不转的
+  if (globeEl) import('../scene/globe').then((m) => m.drawGlobe2D(globeEl)).catch(() => { /* 画不了就空着 */ });
   const pick = () => {
     const p = freezeP ?? scrollP();
     const k = Math.max(0, Math.min(6, p < 1.3 ? 0 : Math.round(p) - 1));
@@ -1002,10 +1064,12 @@ async function boot() {
       // v3.6：用户在动（自己走、手势没完、手指按着）：画面这时候不预热、不量帧、不换档
       busy: () => glide.gliding || glide.gestureOn || glide.touching,
       fpsMore: walkLine,
+      globe: q.has('noglobe') ? null : globeEl,   // v3.8 页尾门牌底下那颗小地球（开场预热、档位、时钟跟画面一起）；?noglobe 不要它（验收比帧用）
     });
   } catch (e) { console.warn(e); fallback(); return; }
   root.setAttribute('data-gl', 'yes');
   glide.attach();
+  shiftLayers();   // v3.8：小地球在不在可见区域里（从栏目页后退回来、刷新时可能已经在页尾）
   g.onPreFrame = (now) => glide.tick(now);
   // v3.6：画面一口气热完了（起步前那一下）：自己走把那段时间让出来；天上名字那段程序也一起空跑完
   g.onWarmFlush = (ms) => { glide.delay(ms); warmNames(NAMES_WARM); };
@@ -1093,7 +1157,10 @@ async function boot() {
     box: (id: string, l?: 'en' | 'zh') => (g ? g.words.screenBox(id, g.camera, l ?? lang()) : null),
     kaiGlyphs: (id: string) => (g ? g.words.kaiScreen(id, g.camera) : []),
     comets: () => g?.stardust.comet.n ?? 0,
-    credits: () => ({ shift: creditShift, restY: restY7(), maxY: document.documentElement.scrollHeight - innerHeight, box: footEl.getBoundingClientRect().toJSON(), lines: [...footEl.querySelectorAll<HTMLElement>('.cl')].filter((el) => el.offsetParent).map((el) => ({ text: el.textContent?.trim(), ...el.getBoundingClientRect().toJSON(), lh: parseFloat(getComputedStyle(el).lineHeight), fs: parseFloat(getComputedStyle(el).fontSize) })) }),
+    credits: () => ({ shift: creditShift, restY: restY7(), maxY: document.documentElement.scrollHeight - innerHeight, box: footEl.getBoundingClientRect().toJSON(), lines: [...footEl.querySelectorAll<HTMLElement>('.cl')].filter((el) => el.offsetParent).map((el) => ({ text: el.textContent?.trim(), ...el.getBoundingClientRect().toJSON(), lh: parseFloat(getComputedStyle(el).lineHeight), fs: parseFloat(getComputedStyle(el).fontSize), k: parseFloat(el.style.getPropertyValue('--k')) || 1 })), globe: globeEl ? globeEl.getBoundingClientRect().toJSON() : null }),
+    // v3.8 小地球：在不在画、画了几回、上一回画了多少毫秒、几个点、转到哪了；英文那句话 3D 那份写的是什么、多大
+    globe: () => g?.globe?.stats() ?? null,
+    motto: () => { const it = g?.stardust.items.get('motto'); return it ? { lines: it.def.lines, ls: it.def.ls, lh: it.def.lh, scale: it.def.scale, px: { en: mottoPx('en'), zh: mottoPx('zh') } } : null; },
     q: () => g?.q() ?? null,
     drop: () => g?.drop() ?? false,
     fps: () => (g ? { ...g.fps(), walk: glide.walk } : null),

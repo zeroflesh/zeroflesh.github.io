@@ -219,6 +219,7 @@ export const KAITIAN = {
   glow: [0.42, 0.47, 0.95] as [number, number, number],
   sunCore: [0.95, 0.88, 0.78] as [number, number, number],
   sunGlow: [0.75, 0.6, 0.42] as [number, number, number],
+  enGlow: 0.3,           // v3.8 英文那句（小号大写）：光晕只留这么几成（不发光、像印上去的字；一点点光晕是为了压在星上也读得清）
 };
 const sst = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** 进度 P 那一刻「开天」压暗走到哪了（0..1） */

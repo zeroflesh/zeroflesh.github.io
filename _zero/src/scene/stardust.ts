@@ -18,7 +18,8 @@ export interface ItemDef {
   id: string;
   lines: Record<Lang, string[]>;
   ls: Record<Lang, number>;
-  lh: number;
+  /** 行距（em）；v3.8 起中英可以不一样（「开天」那句话：英文小号大写、行距宽，中文照旧） */
+  lh: number | Record<Lang, number>;
   scale?: Record<Lang, number>;   // 这一种语言的字比字号大多少（中英两套字号不一样时：wordmark、那句话……）
   src: number;           // -1 不聚（wordmark）；0 日 1 环 2 鲸 3 器 4 轨道；5 星（那句话，碎块就是天上那些星，另画）
   count: number;         // 碎块（高档）多少块
@@ -203,6 +204,7 @@ export function createStardust(o: {
   function layout(d: ItemDef, lang: Lang, nPts: number): Layout {
     const lines = d.lines[lang];
     const ls = d.ls[lang];
+    const lh = typeof d.lh === 'number' ? d.lh : d.lh[lang];
     const E = SDF.em;
     type Q = { x: number; y: number; w: number; h: number; u0: number; v0: number; u1: number; v1: number; line: number; xc: number; ink: Uint16Array; gw: number; gh: number; ox: number; oy: number; kai: KaiInfo | null; px: number; py: number; ci: number; ch: string };
     const quads: Q[] = [];
@@ -240,14 +242,14 @@ export function createStardust(o: {
     const vis = 0.36;
     for (const q of quads) {
       const dx = -widths[q.line] / 2;
-      const by = ((nL - 1) / 2 - q.line) * d.lh - vis;
+      const by = ((nL - 1) / 2 - q.line) * lh - vis;
       q.x += dx; q.y += by; q.xc += dx; q.ox += dx; q.oy += by; q.px += dx; q.py += by;
     }
     const sc = d.scale?.[lang] ?? 1;
     if (sc !== 1) for (const q of quads) { q.x *= sc; q.y *= sc; q.w *= sc; q.h *= sc; q.xc *= sc; q.ox *= sc; q.oy *= sc; q.px *= sc; q.py *= sc; }
     const w = w0 * sc;
     const lineH = d.line ? 0.62 : 0;   // 「进去」：底线那一截
-    const h = ((nL - 1) * d.lh + 0.92 + lineH) * sc;
+    const h = ((nL - 1) * lh + 0.92 + lineH) * sc;
     const r = rng(hashStr(d.id + lang));
     // 每个字什么时候亮：从左往右带一点乱（多行的往下一行稍晚一点）
     const g0s = quads.map((q) => 0.42 + 0.26 * (0.72 * ((q.xc + w / 2) / w) + 0.12 * (q.line / Math.max(1, nL - 1)) + 0.16 * r()));

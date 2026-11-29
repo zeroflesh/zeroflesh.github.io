@@ -373,8 +373,8 @@ export function createWords(o: {
     u.uCoreA.value = coreA;
     setV(u.uGlow, glow);
     u.uShadow.value = shadow;
-    // 小字加一点粗：思源黑体 ExtraLight 的笔画约 0.035 em，细过 1.2 个设备像素就往外描一点
-    const dev = 0.035 * p.px * o.textDpr();
+    // 小字加一点粗：思源黑体 ExtraLight 的笔画约 0.035 em，细过 1.2 个设备像素就往外描一点（v3.8：英文那份比这一层的 em 小的——「开天」那句话——按它自己的字号算）
+    const dev = 0.035 * p.px * (it.def.scale?.en ?? 1) * o.textDpr();
     u.uBold.value = Math.max(0, Math.min(0.7, (1.25 - dev) * 0.5));
     if (it.swarm) it.swarm.visible = F > 0.002;
   }
@@ -569,8 +569,12 @@ export function createWords(o: {
       const p = placed.get('motto') ?? null;
       const tint = p ? o.nebTint([p.anchor.x, p.anchor.y, p.anchor.z]) : white;
       // v3.7「开天」：字用同一个靛蓝的浅调（同色不同调，不发五彩光晕）
-      const core = mixC([1, 0.985, 0.96], KAITIAN.core, kt);
-      const glow = mixC([mix(0.75, tint[0], 0.6), mix(0.75, tint[1], 0.6), mix(0.78, tint[2], 0.6)], KAITIAN.glow, kt);
+      // v3.8 英文那句（小号大写，像高端化妆品的包装字）：从一开始就是「开天」的淡靛，光晕只留很淡一圈（不跟着星云染色）；中文照 v3.7
+      const coreZh = mixC([1, 0.985, 0.96], KAITIAN.core, kt);
+      const glowZh = mixC([mix(0.75, tint[0], 0.6), mix(0.75, tint[1], 0.6), mix(0.78, tint[2], 0.6)], KAITIAN.glow, kt);
+      const glowEn: [number, number, number] = [KAITIAN.glow[0] * KAITIAN.enGlow, KAITIAN.glow[1] * KAITIAN.enGlow, KAITIAN.glow[2] * KAITIAN.enGlow];
+      const core = mixC(KAITIAN.core, coreZh, lz);
+      const glow = mixC(glowEn, glowZh, lz);
       const W = o.reduced ? (P >= KAISHU.motto[0] ? 1 : 0) : cl((P - KAISHU.motto[0]) / (KAISHU.motto[1] - KAISHU.motto[0]));
       if (mt.kaiZh) kf.set('motto', W);
       apply(mt, p, F, dv * mv, core, 0.92, glow, 0.38, o.reduced ? 1 : 0, { W, vis: 1 });

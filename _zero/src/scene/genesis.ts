@@ -17,6 +17,7 @@ import { createStardust, type ItemDef, type Lang } from './stardust';
 import { createWords, type Box } from './words';
 import { computeState, type State, type V3, type Q, type Fin, EYE, DC, COL, WHALE_L, WHALE_R, qMat, qRot, cl, ss, mix, RING_R, BUILT } from './timeline';
 import { footprints, scan, gapBox, type Foot } from './marks';
+import { createGlobe } from './globe';
 
 export interface GenesisOpts {
   host: HTMLElement;             // 画布铺满它；--monof（门占屏高多少）从它的 CSS 读
@@ -30,6 +31,7 @@ export interface GenesisOpts {
   onLost?: () => void;           // 3D 丢了、又建不回来
   busy?: () => boolean;          // v3.6：用户在动（自己走、手势没完、手指按着）：这时候不预热、不量帧、不换档
   fpsMore?: () => string;        // v3.6：?fps 读数多一行（home.ts 给：上一次自己走「离手 → 到位」几秒、中途被打断几回）
+  globe?: HTMLCanvasElement | null;   // v3.8：页尾门牌底下那颗小地球的画布（./globe.ts；开场预热、档位、时钟跟画面一起）
 }
 
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -483,9 +485,13 @@ export function createGenesis(opts: GenesisOpts) {
     nebTint: (p) => nebTint(p),
   });
   let textOn = !/[?&]still\b/.test(location.search);
+  // v3.8 页尾那颗小地球：自己一块画布、自己一个 WebGL（主画布滑过「开天」以后整个往上走了，页尾在它下面）。
+  // 时钟跟画面一个（?t= 定住就定住），减少动效不转；开场预热里建好、编好、画一回（下面 queueExtra）；档位跟着画面（低档少画点）
+  const globe = opts.globe ? createGlobe({ canvas: opts.globe, reduced: opts.reduced, freezeT: opts.freezeT ?? null }) : null;
 
   // —— 档位 ——
   function applyTier() {
+    globe?.setTier(tier);
     const t = TIERS[tier];
     (sunChips.geometry as InstancedBufferGeometry).instanceCount = t.sun;
     (ringChips.geometry as InstancedBufferGeometry).instanceCount = t.ring;
@@ -1034,6 +1040,10 @@ export function createGenesis(opts: GenesisOpts) {
   type Warm = { obj: Object3D; to: 'refl' | 'main' | 'canvas' };
   const warmQ: Warm[] = [];
   let warmMs = 0, warmN = 0, warmTotal = 0;
+  // v3.8：不是 three 的东西也排进同一个队（页尾那颗小地球：建 WebGL、编显卡程序、传点、画一回），规矩一样：在动的时候不做，要走了一口气做完
+  const extraQ: (() => void)[] = [];
+  const queueExtra = (f: () => void) => { extraQ.push(f); warmTotal++; };
+  const extraOne = () => { const f = extraQ.shift(); try { f?.(); } catch (e) { console.warn(e); } warmN++; };
   let flushReq = false, flushes = 0, flushMsSum = 0, flushAt = -1;
   let onWarmFlush: ((ms: number) => void) | null = null;
   const isBusy = () => !!dive || !!opts.busy?.();
@@ -1114,7 +1124,7 @@ export function createGenesis(opts: GenesisOpts) {
     probe.timing = false;
     probe.samples = [];
   }
-  const warmLeft = () => warmQ.length + (probe.done ? 0 : PROBE_PS.length - probe.i);
+  const warmLeft = () => warmQ.length + extraQ.length + (probe.done ? 0 : PROBE_PS.length - probe.i);
   function warmSome() {
     warmMs = 0;
     const left = warmLeft() > 0;
@@ -1123,6 +1133,7 @@ export function createGenesis(opts: GenesisOpts) {
       if (left) {
         const t0 = performance.now();
         while (warmQ.length) warmOne(warmQ.shift()!);
+        while (extraQ.length) extraOne();
         while (!probe.done) probeStep();
         gpuSync();   // 等显卡把这一口气的活真做完：让出来的时间连显卡那一截一起算（不然下一两帧还在等它，起步照样一顿）
         warmMs = performance.now() - t0;
@@ -1142,6 +1153,7 @@ export function createGenesis(opts: GenesisOpts) {
     if (!Q.decided && frames & 1) return;
     const t0 = performance.now();
     if (warmQ.length) { do warmOne(warmQ.shift()!); while (warmQ.length && performance.now() - t0 < 8); }
+    else if (extraQ.length) extraOne();
     else probeStep();
     warmMs = performance.now() - t0;
   }
@@ -1154,6 +1166,7 @@ export function createGenesis(opts: GenesisOpts) {
   queueWarm(scene, ['refl', 'main']);
   queueWarm(textScene, ['canvas']);
   if (sceneRT) queueWarm(blitScene, ['canvas']);
+  if (globe) queueExtra(() => globe.warm());
 
   // —— v3.5 开头定档（tune.ts 的 QUALITY）：头 250 毫秒不算，之后收 24 帧（热身那一帧之后的那一帧不算），按中位数，慢就降一步再量一回；最多两步，量完就定、记住 ——
   // 以前（v3.3、v3.4）1.8 秒以后每 90 帧看一回、一路往下降（最多四回），手机上边走边降，画面一会清一会糊；手机降到 1.02 倍再放大三倍铺满，糊
@@ -1424,6 +1437,8 @@ export function createGenesis(opts: GenesisOpts) {
     drawScene(true);
     frames++;
     onFrame?.(st, P);
+    // v3.8 页尾的小地球：在可见区域里才转、才画（home.ts 量好告诉它）；时钟定住（?t=）、减少动效时不转
+    globe?.frame(opts.freezeT != null || opts.reduced ? 0 : dt);
 
   }
   let onHitstop: (() => void) | null = null;
@@ -1483,6 +1498,7 @@ export function createGenesis(opts: GenesisOpts) {
     camera,
     words,
     stardust: sd,
+    globe,
     buildText,
     setTarget,
     fastForward,

@@ -11,6 +11,7 @@
 // v3.7（Song 11-28 23:35 – 11-29 11:30）：中文大字写成「光书」（楷书，一颗彗星照笔顺写出来，画在 3D 里，见 ../scene/words.ts）；
 // 「进去」也画进 3D（名字的落款，跟名字同一束光），这里只留点得到的框；页尾改成片尾字幕（.credits）：挪到地平线下面那片暗水里，
 // 停在「开天」的展示位置时不在画面里，往下再滑才出来，一行一句。中文小字换思源黑体常规（400），中文字距一律不超过 .08em。
+// v3.8（Song 11-29 11:41）：页尾改「门牌」（一行一句，地址一路放大），最底下一颗会转的小地球（../scene/globe.ts）；英文「开天」那句改成小号大写、字距开（像高端化妆品的包装字）。
 // three.js 异步加载，墨蓝底先出来，3D 后到。
 import BaseLayout from '../layouts/BaseLayout.astro';
 import T from '../components/core/T.astro';
@@ -34,27 +35,13 @@ const nm = (l: 'en' | 'zh', key: string) => t(l, `entry.${key}.name`);
 // 那句话拆成两半（各自不断行）：屏宽放得下就一行，放不下就从句号 / 逗号那儿换行，不会断在「把肉身」后面
 const motto = { en: t('en', 'company.motto').replace(/^—\s*/, ''), zh: t('zh', 'company.motto').replace(/^——/, '') };
 const halves = (s: string) => { const m = /^(.+?[.，])\s*(.+)$/.exec(s); return m ? [m[1], m[2]] : [s]; };
-// v3.7 片尾字幕（单子第 6 节，Song 00:07 选 A）：一行一句。地址按「·」拆开、一段一行；第一段在冒号那儿、最后一段在括号（英文：句号）那儿再拆开。
-// 字以 i18n/ui.ts 的为准，只改排法不改字。每一行再按自然停顿分成几小段（.cc）：最窄的手机上万一放不下，只会在这些地方断开，不断在词中间
-const cred = (l: 'en' | 'zh') => {
-  const parts = t(l, 'company.addr').split(' · ');
-  const first = parts[0].split(/[：:]\s*/);
-  const last = parts[parts.length - 1];
-  const tail = l === 'zh' ? last.split(/(?=（)/) : last.split(/(?<=\.)\s+/);
-  return {
-    co: l === 'en' ? t(l, 'company.p1').split(/(?<=\.)\s+/) : [t(l, 'company.p1')],
-    addr: [...first, ...parts.slice(1, -1), ...tail].map((x) => x.trim()).filter(Boolean),
-  };
-};
-/** 一行字在哪些地方可以断（自然停顿）：中文在最后一个「的」后面；英文在逗号、括号前、或者正中那个空格 */
-const chunks = (line: string, l: 'en' | 'zh'): string[] => {
-  if (l === 'zh') { const i = line.lastIndexOf('的'); return i > 2 && i < line.length - 2 ? [line.slice(0, i + 1), line.slice(i + 1)] : [line]; }
-  if (line.length < 30) return [line];
-  const m = /^(.+?,)\s(.+)$/.exec(line) ?? /^(.+?)\s(\(.+)$/.exec(line);
-  if (m) return [m[1], m[2]];
-  const sp = [...line.matchAll(/\s/g)].map((x) => x.index!);
-  const mid = sp.reduce((b, i) => (Math.abs(i - line.length / 2) < Math.abs(b - line.length / 2) ? i : b), sp[0] ?? -1);
-  return mid > 0 ? [line.slice(0, mid), line.slice(mid + 1)] : [line];
+// v3.8 门牌（Song 11-29 11:41 选的 C，地址是他自己改的那句）：从上到下一行一句——零肉身造物 | ZERO-FLESH CREATION、公司那句、飞鸽传书、
+// 一道极淡的细线、地址（一路放大：可观测宇宙 › … › 第三颗蓝色水球），最底下一颗会转的小地球（../scene/globe.ts）。字以 i18n/ui.ts 的为准。
+// 英文整行大写（CSS），公司那句一句一行。地址一段一段（每段连着它后面那个「›」不断开）：窄屏一行放不下，home.ts 在某个「›」后面断成两行
+const coEn = t('en', 'company.p1').split(/(?<=\.)\s+/);
+const addrSegs = (l: 'en' | 'zh') => {
+  const segs = t(l, 'company.addr').split(/\s*›\s*/);
+  return segs.map((x, i) => (i < segs.length - 1 ? `${x} ›` : x));
 };
 const brandH = t('en', 'company.h').split(/\s*\|\s*/);
 // 右边七个刻度没有字；读屏念的是它通到哪：首屏念 wordmark，第二到第六幕念栏目名，第七幕念「五个入口」
@@ -112,18 +99,25 @@ const tickName = (l: 'en' | 'zh', k: number) => (k === 1 ? (l === 'en' ? 'Zero-F
       </nav>
     </section>
 
-    {/* v3.7 片尾字幕：在画面底边下面（停在「开天」时看不见），往下滑，画面往上走，字幕紧跟着出来。居中、一行一句、同一个靛蓝分三档深浅、不发光 */}
+    {/* v3.8 门牌（替掉 v3.7 的片尾字幕，位置照旧）：在画面底边下面（停在「开天」时看不见），往下滑，画面往上走，门牌从地平线下面那片暗水里出来。
+       居中、一行一句、每行不折；同一个靛蓝分三档深浅（第一行最亮、公司那句和飞鸽传书中等、地址最暗），不发光晕；最底下一颗会转的小地球 */}
     <footer class="credits" data-credits style={`--water:${INK.water}`}>
-      <p class="cl c1"><span class="cc" lang="zh-CN">{brandH[0]}</span><span class="bar" aria-hidden="true">|</span><span class="cc" lang="en">{brandH[1]}</span></p>
-      {(['en', 'zh'] as const).map((l) => (
-        <div class="cr-l" data-l={l} lang={l === 'zh' ? 'zh-CN' : 'en'}>
-          {cred(l).co.map((x) => <p class="cl c2">{chunks(x, l).map((c, i) => <>{i > 0 && (l === 'en' ? ' ' : '')}<span class="cc">{c}</span></>)}</p>)}
-          <div class="cr-addr">
-            {cred(l).addr.map((x) => <p class="cl c3">{chunks(x, l).map((c, i) => <>{i > 0 && (l === 'en' ? ' ' : '')}<span class="cc">{c}</span></>)}</p>)}
-          </div>
-        </div>
-      ))}
-      <p class="cl c2 cr-mail"><a href={`mailto:${mail}?subject=${encodeURIComponent('零肉身造物 · Zero-Flesh Creation')}`} title={mail}><T k="foot.mail" /></a></p>
+      <div class="cr-l" data-l="zh" lang="zh-CN">
+        <p class="cl c1"><span class="cc">{brandH[0]}</span><span class="bar" aria-hidden="true">|</span><span class="cc caps" lang="en">{brandH[1]}</span></p>
+        <p class="cl c2"><span class="cc">{t('zh', 'company.p1')}</span></p>
+      </div>
+      <div class="cr-l" data-l="en" lang="en">
+        <p class="cl c1 caps"><span class="cc">{brandH[1]}</span></p>
+        {coEn.map((x) => <p class="cl c2 caps"><span class="cc">{x}</span></p>)}
+      </div>
+      <p class="cl c2 cr-mail"><a href={`mailto:${mail}?subject=${encodeURIComponent('零肉身造物 · Zero-Flesh Creation')}`} title={mail}><span class="caps" data-l="en" lang="en">{t('en', 'foot.pigeon')}<span class="sr"> (email)</span></span><span data-l="zh" lang="zh-CN">{t('zh', 'foot.pigeon')}<span class="sr">（发邮件）</span></span></a></p>
+      <span class="cr-rule" aria-hidden="true"></span>
+      <div class="cr-addr" data-addr>
+        {(['en', 'zh'] as const).map((l) => (
+          <p class:list={['cl c3 ad', l === 'en' && 'caps']} data-l={l} lang={l === 'zh' ? 'zh-CN' : 'en'}>{addrSegs(l).map((x, i) => <>{i > 0 && ' '}<span class="cs">{x}</span></>)}</p>
+        ))}
+      </div>
+      <canvas class="globe" data-globe aria-hidden="true"></canvas>
     </footer>
   </div>
 
@@ -237,6 +231,11 @@ const tickName = (l: 'en' | 'zh', k: number) => (k === 1 ? (l === 'en' ? 'Zero-F
   :global(html[data-lang="zh"]) .motto { font-family: var(--display-zh); letter-spacing: .08em; }
   /* 两半各占一行（3D 里那份也是两行，两份对得上） */
   .mh { display: block; }
+  /* v3.8 英文那句（Song 11-29 11:41「这个英文用大写的，字缩小，不要那么大，像超市海报，要像高端化妆品排版」）：全大写、小一大截
+     （电脑约 17、手机约 13 像素，窄的手机再小一点、两句各占一行不折）、细（200，跟 3D 那份同一套）、字距 .3em、颜色是「开天」的淡靛。
+     一行的高照旧（电脑 1.5 × 原来的字号、手机 28.5 像素）：行距宽，那句话的正中、整块的高都不变——3D 那份照旧摆在同一个正中，中文那份一个像素不动 */
+  .motto [data-l="en"] .mh { font: 200 clamp(12px, 1.18vw, 17px)/calc(1.5 * clamp(20px, 2.15vw, 30px)) var(--display); letter-spacing: .3em; padding-left: .3em;
+    text-transform: uppercase; white-space: nowrap; color: rgb(204, 209, 255); }
   .links { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 34px; margin: 0; opacity: 0; transform: translateY(6px); transition: opacity 1.2s var(--ease) .9s, transform 1.2s var(--ease) .9s; }
   .links a { pointer-events: auto; font: 300 13.5px/1 var(--display); letter-spacing: .24em; padding: 9px 0 9px .24em; color: #e2e2e2; border-bottom: 1px solid transparent;
     text-shadow: 0 0 14px rgba(var(--night-rgb), .85), 0 0 3px rgba(var(--night-rgb), .6); transition: color .3s var(--ease), border-color .3s var(--ease); }
@@ -250,26 +249,37 @@ const tickName = (l: 'en' | 'zh', k: number) => (k === 1 ? (l === 'en' ? 'Zero-F
   .act7:not(:global(.on)) .links, .act7:not(:global(.on)) .end::before { transition-delay: 0s; transition-duration: .5s; }
   .act7:not(:global(.on)) .motto { transition-duration: .7s; }
 
-  /* —— v3.7 片尾字幕（单子第 6 节，Song 11:30「不用那么显眼，同色不同调就行」）：在画面底边下面，地平线下面那片暗水接着往下；
-     往下滑，画面往上走，字幕紧跟着出来（home.ts 的 shiftLayers）。居中、一行一句、每行不折；同一个靛蓝分三档深浅：
-     「零肉身造物」那行最亮、公司那句中等、地址最小最暗，最亮的一档也比天上的名字暗一截，不发光晕。中文思源黑体常规（400），字距不超过 .08em。
-     底下留出 iPhone Safari 浮动工具栏、安全区那一截：滑到底最后一行完整露在工具栏上面 —— */
-  .credits { position: absolute; left: 0; right: 0; top: 100%; margin: 0; padding: 30px 16px calc(env(safe-area-inset-bottom, 0px) + 64px); text-align: center;
-    background: var(--water, #04060B); --t1: 158, 164, 214; --t2: 122, 128, 182; --t3: 94, 100, 152; }
+  /* —— v3.8 门牌（Song 11-29 11:41 选的 C；替掉 v3.7 的片尾字幕，位置照旧）：在画面底边下面，地平线下面那片暗水接着往下；
+     往下滑，画面往上走，门牌紧跟着出来（home.ts 的 shiftLayers）。居中、一行一句、每行不折——放不下先把那一行字号降一点，
+     地址在某个「›」后面断成两行（home.ts 的 fitCredits）。同一个靛蓝分三档深浅：第一行最亮、公司那句和飞鸽传书中等、地址最暗，
+     最亮的一档也比天上的名字暗一截，不发光晕。中文思源黑体常规（400），字距不超过 .08em；英文整行大写、细、小、字距开（Song 11:41「要像高端化妆品排版」）。
+     最底下一颗会转的小地球（直径：电脑 90、手机 70 像素；画布四周多出 18% 放大气光），底下留出 iPhone Safari 浮动工具栏、安全区那一截 —— */
+  .credits { position: absolute; left: 0; right: 0; top: 100%; margin: 0; padding: 46px 16px calc(env(safe-area-inset-bottom, 0px) + 56px); text-align: center;
+    background: var(--water, #04060B); --t1: 158, 164, 214; --t2: 122, 128, 182; --t3: 94, 100, 152; --gd: 90px; }
   .credits::after { content: ""; position: absolute; inset: 0; pointer-events: none; background-image: var(--grain); background-size: 160px 160px; opacity: var(--grain-o); mix-blend-mode: screen; }
-  .cl { margin: 0; white-space: normal; }
-  .cc { display: inline-block; white-space: nowrap; }
-  .c1 { font: 300 13px/1.9 var(--display); letter-spacing: .12em; color: rgb(var(--t1)); }
-  .c1 .cc[lang="zh-CN"] { font-family: var(--display-zh); font-weight: 400; letter-spacing: .06em; }
-  .c1 .bar { margin: 0 .7em; color: rgb(var(--t3)); }
-  .c2 { font: 300 12px/1.9 var(--display); letter-spacing: .05em; color: rgb(var(--t2)); }
-  .cr-addr { margin: 18px 0 16px; }
-  .c3 { font: 300 11px/1.85 var(--display); letter-spacing: .04em; color: rgb(var(--t3)); }
-  :global(html[data-lang="zh"]) .c2, :global(html[data-lang="zh"]) .c3 { font-family: var(--display-zh); font-weight: 400; letter-spacing: .06em; }
-  .cr-mail { margin-top: 4px; }
+  .cl { margin: 0; white-space: nowrap; }
+  .cc, .cs { white-space: nowrap; }
+  .caps { text-transform: uppercase; }
+  /* 字号都乘 --k：home.ts 的 fitCredits 放不下的那一行往下降（最多 0.8 倍）。中文里夹的英文按这一行中文字号的比例 */
+  .c1 { font: 300 calc(12px * var(--k, 1))/2.1 var(--display); letter-spacing: .32em; padding-left: .32em; color: rgb(var(--t1)); }
+  .cr-l[data-l="zh"] .c1 { font: 400 calc(14px * var(--k, 1))/2.1 var(--display-zh); letter-spacing: .06em; padding-left: 0; }
+  .cr-l[data-l="zh"] .c1 .caps { font: 300 .72em/1 var(--display); letter-spacing: .3em; }
+  .c1 .bar { margin: 0 .9em 0 .7em; color: rgb(var(--t3)); letter-spacing: 0; }
+  .c2 { font: 300 calc(9.5px * var(--k, 1))/2 var(--display); letter-spacing: .22em; padding-left: .22em; color: rgb(var(--t2)); }
+  .cr-l[data-l="zh"] .c2 { font: 400 calc(12px * var(--k, 1))/2 var(--display-zh); letter-spacing: .06em; padding-left: 0; }
+  .c3 { font: 300 calc(9px * var(--k, 1))/2 var(--display); letter-spacing: .2em; padding-left: .2em; color: rgb(var(--t3)); }
+  .c3[lang="zh-CN"] { font: 400 calc(11px * var(--k, 1))/2 var(--display-zh); letter-spacing: .06em; padding-left: 0; }
+  .ad { white-space: normal; }
+  .cr-mail { margin-top: 10px; font-size: calc(9.5px * var(--k, 1)); letter-spacing: .28em; }
   .cr-mail a { pointer-events: auto; display: inline-block; padding: 12px 4px; min-height: 44px; box-sizing: border-box; color: rgb(var(--t2)); }
-  .cr-mail a :global(span) { border-bottom: 1px solid rgba(var(--t3), .9); padding-bottom: 2px; }
+  .cr-mail [lang="zh-CN"] { font: 400 1.263em/1 var(--display-zh); letter-spacing: .06em; }
+  .cr-mail a > span:not(.sr) { border-bottom: 1px solid rgba(var(--t3), .9); padding-bottom: 2px; }
   @media (hover: hover) { .cr-mail a:hover { color: rgb(var(--t1)); } }
+  /* 一道极淡的细线：飞鸽传书和地址之间 */
+  .cr-rule { display: block; width: 44px; height: 1px; margin: 12px auto 20px; background: rgba(var(--t3), .34); }
+  .cr-addr { margin: 0; }
+  /* 小地球（../scene/globe.ts 画）：直径 --gd，画布比球大一圈（放大气光） */
+  .globe { display: block; width: calc(var(--gd) * 1.36); height: calc(var(--gd) * 1.36); margin: 14px auto 0; }
 
   /* —— v3.2 天上的五个名字（目录）：挂在五样造物旁边，home.ts 每帧摆位置（transform），造物在转、镜头在动，名字跟着走。
      v3.3：有 3D 的时候字是从那样造物身上聚出来的星尘（画在画面里），这里只剩看不见的真字和点得到的框（大小照 3D 那份字：--tw、--th）。
@@ -314,6 +324,12 @@ const tickName = (l: 'en' | 'zh', k: number) => (k === 1 ? (l === 'en' ? 'Zero-F
   @media (hover: hover) { .ticks button:hover .tk-m { width: 20px; } }
   .ticks button:focus-visible { outline: 1px solid #fff; outline-offset: 2px; }
   :global(html[data-opening]) .ticks { opacity: 0; pointer-events: none; }
+  /* v3.8：滑进门牌以后（画面往上走了 40 像素以上，home.ts 的 data-foot）：刻度收起来（窄屏上压在门牌的字上）；
+     顶栏底下垫一层暗（画面上半截的天、名字挪到顶栏底下，字叠字）；滑回「开天」照旧 */
+  :global(html[data-foot]) .ticks { opacity: 0; pointer-events: none; }
+  :global(.is-home) :global(.hd)::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 96px; z-index: -1; pointer-events: none; opacity: 0;
+    transition: opacity .5s var(--ease); background: linear-gradient(rgba(var(--night-rgb), .9), rgba(var(--night-rgb), .55) 55%, rgba(var(--night-rgb), 0)); }
+  :global(html[data-foot]) :global(.is-home) :global(.hd)::before { opacity: 1; }
 
   /* 第七幕天最亮的时候，顶栏底下垫一层很淡的暗，EN / 中文、声音照样看得清 */
   .ui::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 92px; pointer-events: none; opacity: 0; transition: opacity 1s var(--ease);
@@ -335,18 +351,24 @@ const tickName = (l: 'en' | 'zh', k: number) => (k === 1 ? (l === 'en' ? 'Zero-F
     .act7 { --end-y: 60%; }
     .act7 .end { width: calc(100% - 64px); }
     .motto { font-size: 19px; margin-bottom: 20px; }
+    /* 手机：两句里长的那句（GIVE YOUR BODY BACK TO YOUR LIFE.，加字距约 29.8 em）放得下就 13 像素，放不下按屏宽缩；比那句话那一块宽一点（左右各 14 像素），正中不变 */
+    .motto [data-l="en"] .mh { font-size: min(13px, calc((100vw - 36px) / 29.8)); line-height: 28.5px; margin: 0 -14px; }
     :global(html[data-lang="zh"]) .motto { font-size: 18px; letter-spacing: .08em; }
     .links { gap: 0 22px; max-width: 330px; margin: 0 auto; }
     .links a { font-size: 12px; padding: 8px 0 8px .24em; }
     /* 中文五个名字一排放得下（「下面一排五个栏目名」）；英文太长，手机上只能两排 */
     :global(html[data-lang="zh"]) .links { gap: 0 15px; max-width: none; }
     :global(html[data-lang="zh"]) .links a { font-size: 13px; letter-spacing: .08em; padding-left: .08em; }
-    /* v3.7 手机上的片尾字幕：字小一点；最底下留出 iOS 26 浮动工具栏那一截（约 90 像素） */
-    .credits { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 96px); }
-    .c1 { font-size: 12px; }
-    .c2 { font-size: 11px; }
-    .c3 { font-size: 10px; }
-    .cr-addr { margin: 14px 0 12px; }
+    /* v3.8 手机上的门牌：字小一点，球 70 像素；最底下留出 iOS 26 浮动工具栏那一截（约 90 像素：球的画布底下本来空着 12 像素） */
+    .credits { padding-top: 40px; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 84px); --gd: 70px; }
+    .c1 { font-size: calc(11px * var(--k, 1)); }
+    .cr-l[data-l="zh"] .c1 { font-size: calc(13px * var(--k, 1)); }
+    .c2 { font-size: calc(8px * var(--k, 1)); letter-spacing: .18em; padding-left: .18em; }
+    .cr-l[data-l="zh"] .c2 { font-size: calc(11px * var(--k, 1)); letter-spacing: .06em; padding-left: 0; }
+    .c3 { font-size: calc(8px * var(--k, 1)); }
+    .c3[lang="zh-CN"] { font-size: calc(10px * var(--k, 1)); }
+    .cr-mail { font-size: calc(9px * var(--k, 1)); }
+    .cr-mail [lang="zh-CN"] { font-size: 1.222em; }
     .sky { --nm-fs: 14px; }
     .sky .nm { letter-spacing: .2em; padding-left: calc(12px + .2em); }
     :global(html[data-lang="zh"]) .sky .nm { --nm-fs: 15px; letter-spacing: .08em; padding-left: calc(12px + .08em); }
@@ -382,6 +404,7 @@ const tickName = (l: 'en' | 'zh', k: number) => (k === 1 ? (l === 'en' ? 'Zero-F
   :global(html:not(.js)) .track, :global(html:not(.js)) .ticks, :global(html:not(.js)) .hero, :global(html:not(.js)) .act:not(.act7) { display: none; }
   :global(html:not(.js)) .act7 .end::before, :global(html:not(.js)) .act7 .motto, :global(html:not(.js)) .act7 .links, :global(html:not(.js)) .ui::before { opacity: 1; filter: none; transform: none; }
   :global(html:not(.js)) .credits { top: auto; bottom: 0; background: transparent; padding-bottom: 16px; }
+  :global(html:not(.js)) .globe { display: none; }
   :global(html:not(.js)) .act7 .links { transform: none; }
   :global(html:not(.js)) .act7 a { pointer-events: auto; }
   :global(html:not(.js)) :global(.idx) { visibility: hidden; }
