@@ -191,7 +191,8 @@ vec3 kaiGrade(vec3 c, float gold, float k) {
   vec3 m = L < .3 ? mix(vec3(0.), vec3(.070, .085, .230), L / .3)
          : L < .65 ? mix(vec3(.070, .085, .230), vec3(.360, .380, .680), (L - .3) / .35)
          : mix(vec3(.360, .380, .680), vec3(.930, .935, 1.), (L - .65) / .35);
-  vec3 g = clamp(vec3(pow(L, .9), pow(L, .95) * .8, L * .42) * 1.35, 0., 1.);
+  // 千手院的太阳：暖金（照小样 B，色相 38° 上下），亮的地方也不发白、不偏柠檬黄——三个通道一起按亮度缩，色相不跟着亮度跑
+  vec3 g = vec3(1., .80, .46) * min(1., pow(L, .8) * 1.05);
   return mix(c, mix(m, g, gold), uKai);
 }
 vec4 outColor(vec3 lin) {

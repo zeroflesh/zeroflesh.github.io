@@ -367,6 +367,8 @@ const tickName = (l: 'en' | 'zh', k: number) => (k === 1 ? (l === 'en' ? 'Zero-F
   /* —— 退路 B（Song 点过头的）：矮的手机竖屏、手机横着，天上挂不下五个名字——点「目录」画面压暗，五个名字竖着一列，点哪个直接进；
      有 3D 时压暗和那五个名字都画在画面里（名字也是星尘聚的，排在天上同一个深度上），这里只剩点得到的框；天上不挂名字，结尾那一排五个名字照旧露着 —— */
   :global(html[data-bmode]) .links { visibility: visible; }
+  /* v3.7：列表开着的时候，结尾那一排五个名字先收起来（竖排的名单压在它上面，v3.6 起就叠在一起）；那句话在画面里跟着淡掉（words.ts） */
+  :global(html[data-bmode][data-list]) .links { visibility: hidden; }
   :global(html[data-bmode]) .sky { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; z-index: 4;
     background: rgba(var(--night-rgb), .8); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .3s var(--ease), visibility 0s linear .3s; }
   :global(html[data-bmode][data-gl="yes"][data-dust="yes"]) .sky { background: transparent; }

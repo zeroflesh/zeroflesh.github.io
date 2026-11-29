@@ -554,6 +554,11 @@ export function createWords(o: {
         apply(gi, gp, fEn, dv, core, 0.92, glow, 0.36, o.reduced ? 1 : 0, { W: 1, vis: gz });
       }
     }
+    // —— 退路 B 的列表开着的时候那句话让开：列表一竖排压在那句话上（v3.6 起两行字就叠在一起），跟着压暗一起淡掉 ——
+    const listMode = listRows.some((r) => r != null);
+    if (listMode) listK += ((listOpen ? 1 : 0) - listK) * (o.reduced ? 1 : 1 - Math.exp(-dt / 0.16));
+    else listK = 0;
+    const mv = 1 - listK;
     // —— 那句话 ——
     const kt = kaiOf(P);
     const mt = D.items.get('motto');
@@ -568,15 +573,15 @@ export function createWords(o: {
       const glow = mixC([mix(0.75, tint[0], 0.6), mix(0.75, tint[1], 0.6), mix(0.78, tint[2], 0.6)], KAITIAN.glow, kt);
       const W = o.reduced ? (P >= KAISHU.motto[0] ? 1 : 0) : cl((P - KAISHU.motto[0]) / (KAISHU.motto[1] - KAISHU.motto[0]));
       if (mt.kaiZh) kf.set('motto', W);
-      apply(mt, p, F, dv, core, 0.92, glow, 0.38, o.reduced ? 1 : 0, { W, vis: 1 });
+      apply(mt, p, F, dv * mv, core, 0.92, glow, 0.38, o.reduced ? 1 : 0, { W, vis: 1 });
       // 天雨粟（单子第 3 节「有余力就加」）：往前写完的那一刻起，一秒；往回滑、定住进度（截图）、减少动效都不下
       if (mt.kaiZh && lz > 0.5 && !o.reduced && mottoW >= 0 && mottoW < 1 && W >= 1) rainT0 = now;
       if (W < 1 || lz < 0.5) rainT0 = -1;
       mottoW = W;
-      if (p && rainT0 >= 0 && now - rainT0 < RAIN.ms) rain(p, (now - rainT0) / RAIN.ms, dv * lz);
+      if (p && rainT0 >= 0 && now - rainT0 < RAIN.ms) rain(p, (now - rainT0) / RAIN.ms, dv * lz * mv);
       if (p && mt.kaiZh && lz > 0.01) {
         // 那句话的笔头：从天上（星那么远）一颗颗落下来
-        comets(mt, p, W, dv * lz, KAITIAN.glow, (i) => {
+        comets(mt, p, W, dv * lz * mv, KAITIAN.glow, (i) => {
           // p.right、p.up 一个 em 多长（世界单位），p.norm 是朝镜头的单位向量：往上 5–10 个字、左右散开、往天里退 30 个字那么远
           cv2.copy(p.anchor).addScaledVector(p.up, 5 + hash(i) * 5).addScaledVector(p.right, (hash(i * 5 + 1) - 0.5) * 14).addScaledVector(p.norm, -p.right.length() * 30);
           return [cv2.x, cv2.y, cv2.z];
@@ -584,9 +589,7 @@ export function createWords(o: {
       }
     }
     // —— 天上五个名字 / 退路 B 的列表 ——
-    const listMode = listRows.some((r) => r != null);
     const b2 = (j: number) => !!skyBoxes[j];
-    if (listMode) listK += ((listOpen ? 1 : 0) - listK) * (o.reduced ? 1 : 1 - Math.exp(-dt / 0.16));
     for (let j = 0; j < 5; j++) {
       const id = SKY_IDS[j];
       const it = D.items.get(id);
