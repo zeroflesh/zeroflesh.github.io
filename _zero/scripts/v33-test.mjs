@@ -281,14 +281,16 @@ if (touchy && ONLY.some((n) => n <= 6)) {
       const nav = page.waitForURL((u) => new URL(u.href).pathname === '/specimens/', { timeout: 25000 });
       nav.catch(() => {});
       await page.tap('[data-go="4"]', { timeout: 15000 });
-      const p0 = await page.evaluate(() => window.__zero.P());
+      // 慢机器上 tap 那一下本身就可能比冲门（DIVE_MS）还久，回来的时候已经到了栏目页（没有 __zero）：那就当没动过（v3.7）
+      const p0 = await page.evaluate(() => window.__zero?.P?.() ?? null).catch(() => null);
+      r.leftEarly = p0 == null;
       let moved = 0;
       for (let i = 0; i < 4; i++) {
         // 已经跳到栏目页的话，发触摸的那一下可能永远等不到回音（CDP 没有超时）：最多等 3 秒就往下走
         await Promise.race([swipe(page, (i % 2 ? -1 : 1) * vh * 0.4, { ms: 120 }), page.waitForTimeout(3000)]).catch(() => {});
         await page.tap('[data-tick="2"]', { timeout: 2000 }).catch(() => {});
         const p = await page.evaluate(() => window.__zero?.P?.() ?? null).catch(() => null);
-        if (p != null && Math.abs(p - p0) > 0.002) moved++;
+        if (p != null && p0 != null && Math.abs(p - p0) > 0.002) moved++;
       }
       await nav;
       await page.waitForTimeout(800);
@@ -413,7 +415,7 @@ if (ONLY.some((n) => n >= 7)) {
         await Promise.race([page.mouse.wheel(0, i % 2 ? -120 : 240), page.waitForTimeout(3000)]).catch(() => {});
         await page.waitForTimeout(60);
         const p = await page.evaluate(() => window.__zero?.P?.() ?? null).catch(() => null);
-        if (p != null && Math.abs(p - p0) > 0.002) moved++;
+        if (p != null && p0 != null && Math.abs(p - p0) > 0.002) moved++;
       }
       await nav;
       await page.waitForTimeout(800);
