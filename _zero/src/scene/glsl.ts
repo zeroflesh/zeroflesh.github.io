@@ -173,16 +173,32 @@ vec3 creationLight(vec3 P, vec3 N, vec3 V) {
 `;
 
 // 只有片元着色器用：按像素抖动；倒影那一遍把线性亮度压进 0..1
+// v3.7「开天」压暗（Song 11-29 11:28 选的 B：一色到底 + 一点金）：进了「开天」，每个造物、星、星云画出来的颜色都按亮度换成同一个靛蓝的深浅
+// （近黑的藏青 → 深靛 → 雾蓝 → 淡淡的薰衣草白，别的色相都不要；中间调压下去），只有千手院的太阳（uGoldK = 1：日的碎石、芯子、火舌、日冕）换成暖金。
+// 跟小样 kaitian_grade.py 的 B 同一条曲线，只是按物体一样一样换（字不走这里：字的颜色由 words.ts 直接给）。uKai 0 = 不换（第二到第六幕），1 = 全换
 export const FRAG = /* glsl */ `
 uniform vec3 uInk;         // 这个世界的暗（墨蓝，显示空间 0..1）：没有光的地方就是它；门用更暗的一档
+uniform float uKai;        // v3.7「开天」压成一色靛蓝走到哪了（0..1）
+uniform float uGoldK;      // v3.7 1 = 这样东西是千手院的太阳：留暖金
 float dither() { return (hash12(gl_FragCoord.xy) + hash12(gl_FragCoord.xy + 17.17) - 1.) / 255.; }
 // 光叠在墨蓝上（滤色）：一点光都没有的地方正好是墨蓝，亮的地方照旧亮
 vec3 inked(vec3 srgb, vec3 ink) { return 1. - (1. - ink) * (1. - srgb); }
+// k：亮度压多狠（天、星云 1.7：中间调压下去，画面大半是暗的；造物、星 1.35：靠深浅分开，芯子还是亮的）
+vec3 kaiGrade(vec3 c, float gold, float k) {
+  if (uKai <= 0.) return c;
+  float L = pow(clamp(dot(c, vec3(.2126, .7152, .0722)), 0., 1.), k);
+  // 靛蓝的深浅：0 → 黑（墨蓝的底由 inked 垫）、.3 深靛、.65 雾蓝、1 薰衣草白
+  vec3 m = L < .3 ? mix(vec3(0.), vec3(.070, .085, .230), L / .3)
+         : L < .65 ? mix(vec3(.070, .085, .230), vec3(.360, .380, .680), (L - .3) / .35)
+         : mix(vec3(.360, .380, .680), vec3(.930, .935, 1.), (L - .65) / .35);
+  vec3 g = clamp(vec3(pow(L, .9), pow(L, .95) * .8, L * .42) * 1.35, 0., 1.);
+  return mix(c, mix(m, g, gold), uKai);
+}
 vec4 outColor(vec3 lin) {
   if (uMirror > .5) { vec3 e = lin / (1. + lin); return vec4(min(e, vec3(.996)), 1.); }
-  return vec4(inked(toSRGB(tonemap(lin)), uInk) + dither(), 1.);
+  return vec4(inked(kaiGrade(toSRGB(tonemap(lin)), uGoldK, 1.1), uInk) + dither(), 1.);
 }
-vec4 outGlow(vec3 lin) { return vec4(toSRGB(tonemap(lin)), 1.); }
+vec4 outGlow(vec3 lin) { return vec4(kaiGrade(toSRGB(tonemap(lin)), uGoldK, 1.1), 1.); }
 `;
 
 // ———— 天 + 水（一个盖满屏的三角形）————
@@ -217,6 +233,7 @@ uniform vec4 uFin;         // 最后那个镜头：x 抬头（弧度）、y 竖�
 uniform vec4 uNebSrc[5];   // 五样造物在最后那个镜头里的位置（x 乘过宽高比）：xy；z 它从什么时候开始散；w 亮度
 uniform vec4 uTextWin;     // 那句话那块天（同样的坐标）：中心 xy、半宽半高 zw；留暗
 uniform vec3 uInkW;        // 水的暗：比天（uInk）再暗一点
+uniform float uScreenH;    // v3.7：画面多高（像素）：「开天」下半截从地平线往上这么多屏开始渐暗
 varying vec2 vNdc;
 
 // —— 第七幕的星云：五种颜色从五样造物身上散开，铺满整片天 ——
@@ -369,15 +386,18 @@ void main() {
     float ins;
     vec3 refl = skyBase(R) + portal(P, R, ins) + halos(P, R);
     if (ins > .5) refl = min(refl, vec3(2.4 * uLight));
-    refl += nebula(R);
+    // v3.7「开天」不要倒影：星云、造物、字在水里都不照出来，水面暗下去
+    refl += nebula(R) * (1. - uKai);
     // 门、造物的倒影：前面那一遍画好的（翻过来、压暗、被细浪推得一行一行错开）
-    if (uReflOn > .5) {
+    if (uReflOn > 0.) {
       vec2 uv = gl_FragCoord.xy / uRes + vec2(N.x * .55, N.z * .2);
       vec4 m = texture2D(uRefl, uv);
       vec3 L = m.rgb / max(vec3(1.) - m.rgb, vec3(.004));
-      refl = refl * (1. - m.a) + L;
+      // v3.7「开天」：倒影跟着 uReflOn 淡掉（以前只有开 / 关）
+      refl = refl * (1. - m.a * uReflOn) + L * uReflOn;
     }
     waterC = refl * mix(F * .36, .08 + .6 * F, uCalm);
+    waterC *= 1. - .9 * uKai;
 
     float far = 1. - smoothstep(.0009, .004, down);
     float shin = mix(1900., 260., far);
@@ -431,6 +451,9 @@ void main() {
     }
   }
   float wv = smoothstep(-.9, .9, elPx);
+  // v3.7「开天」：下半截从地平线往上一段（约 0.2 屏）开始渐暗，到地平线是近黑（接片尾字幕）
+  float above = elPx / max(uScreenH, 1.);
+  skyC *= 1. - .86 * uKai * (1. - smoothstep(.015, .2, above));
   vec3 col = mix(waterC, skyC, wv);
 
   // 地平线：一条笔直的细线（开场从门脚往两边划开）
@@ -446,7 +469,7 @@ void main() {
   float vg = 1. - .42 * pow(length(vNdc * vec2(.8, 1.)) * .72, 2.2);
   col *= max(vg, 0.);
   // 暗角、没有光的天和水，最暗也只到墨蓝（水比天再暗一点）
-  gl_FragColor = vec4(inked(toSRGB(tonemap(col)), mix(uInkW, uInk, wv)) + dither(), 1.);
+  gl_FragColor = vec4(inked(kaiGrade(toSRGB(tonemap(col)), 0., 1.7), mix(uInkW, uInk, wv)) + dither(), 1.);
 }
 `;
 
@@ -1296,8 +1319,10 @@ varying vec2 vQ;
 varying vec3 vC;
 varying float vMode;
 varying vec3 vWorld;
+varying float vGold;
 void main() {
   int i = int(aId + .5);
+  vGold = i == 1 ? 1. : 0.;   // 1 号是日冕：「开天」里留暖金
   vec4 gp = uGP[i];
   vec3 right = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
   vec3 up = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
@@ -1318,6 +1343,7 @@ varying vec2 vQ;
 varying vec3 vC;
 varying float vMode;
 varying vec3 vWorld;
+varying float vGold;
 void main() {
   float win = (1. - smoothstep(.6, 1., abs(vQ.x))) * (1. - smoothstep(.6, 1., abs(vQ.y)));
   float v;
@@ -1333,7 +1359,7 @@ void main() {
   }
   vec3 c = vC * v * win * (1. - uDark);
   if (uMirror > .5) { gl_FragColor = vec4(c / (1. + c), 0.); return; }
-  gl_FragColor = outGlow(c);
+  gl_FragColor = vec4(kaiGrade(toSRGB(tonemap(c)), vGold, 1.1), 1.);
 }
 `;
 
@@ -1390,6 +1416,7 @@ uniform float uLang;
 uniform float uMote;       // 聚好以后留下来慢慢飘的光点占几成
 uniform float uChip;       // 出发时一块多大（跟那样东西身上的石头一样大）
 uniform float uSrc;        // 从哪来：0 日 1 环 2 鲸 3 器 4 轨道 6 散在字四周的星尘（退路列表）
+uniform float uKaiZh;      // v3.7：中文写成光书（一颗彗星写出来，不用碎块聚）：换到中文这些碎块就收没
 uniform vec3 uSC;
 uniform mat3 uSRot;
 uniform vec4 uSP;
@@ -1448,6 +1475,7 @@ void chip(out vec3 P, out mat3 R, out vec3 S, out float heat) {
   float sz = mix(sz0, szT, smoothstep(.4, 1., s));
   sz *= mix(1. - merge, .42, mote * merge);
   sz *= smoothstep(0., .05, s);
+  sz *= 1. - uKaiZh * smoothstep(.15, .55, uLang);
   R = rotAxis(hdir(aSeed.zxy), (1. - e) * (uTime * (.5 + aSeed.x) + aSeed.y * 12.) + aSeed.w * 3.);
   S = vec3(sz, sz * mix(.7, 1.1, aSeed.y), sz * .7);
   heat = mix(.7, 1.9, smoothstep(.5, 1., s)) * mix(1., 1.6, mote * merge);
@@ -1461,23 +1489,35 @@ export const TEXT_VERT = /* glsl */ `
 attribute vec4 aBox;       // 这一格在字里的位置（em）：左、下、宽、高
 attribute vec4 aUV;        // 图集里的位置：左、下、右、上
 attribute vec2 aG;         // 这个字什么时候亮；1 = 底下垫的那一小团暗
+attribute vec4 aK;         // v3.7：x 种类（0 细黑的字 1 垫的暗 2 光书 3 底线），y、z 这个字在整份写字时间里什么时候起笔、写完，w 笔头尾巴多长
 uniform vec3 uAnchor;
 uniform vec3 uRight;
 uniform vec3 uUp;
-uniform float uF;
-uniform float uReveal;     // 1 = 不聚，直接整个亮（wordmark、减少动效）
+uniform float uF;          // 聚到哪了（星尘字）；光书：写到哪了（整份写字时间 0..1，照 P 算）
+uniform float uReveal;     // 1 = 不聚，直接整个亮（wordmark、减少动效）；光书：直接是写好的样子
 uniform float uMirInf;     // 1 = 倒影按「在无穷远」算（那句话：跟星、星云一样挂在天上，倒影跟地平线上下对称；不然镜头升高以后它的倒影落到屏幕外头）
+uniform float uFly;        // 光书：每个字写字时间的头这么多是笔头从造物身上飞过来（还没落笔）
 varying vec2 vUV;
 varying float vRev;
 varying float vKind;
 varying vec2 vQ;
 varying float vViewZ;
+varying float vWw;         // 光书：这个字的笔写到哪了（这个字自己的写字时间 0..1）
+varying float vTail;
 void main() {
   vec2 q = aBox.xy + position.xy * aBox.zw;
   vec3 wp = uAnchor + uRight * q.x + uUp * q.y;
   vUV = vec2(mix(aUV.x, aUV.z, position.x), mix(aUV.y, aUV.w, position.y));
-  vRev = max(uReveal, smoothstep(aG.x, aG.x + .16, uF));
-  vKind = aG.y;
+  vKind = aK.x;
+  vTail = aK.w;
+  if (aK.x > 1.5 && aK.x < 2.5) {
+    float wc = clamp((uF - aK.y) / max(aK.z - aK.y, 1e-4), 0., 1.);
+    vWw = uReveal > .5 ? 1. : clamp((wc - uFly) / (1. - uFly), 0., 1.);
+    vRev = 1.;
+  } else {
+    vWw = 1.;
+    vRev = max(uReveal, smoothstep(aG.x, aG.x + .16, uF));
+  }
   vQ = position.xy * 2. - 1.;
   vec3 rp = wp;
   if (uMirror > .5) rp.y = uMirInf > .5 ? 2. * cameraPosition.y - rp.y : -rp.y;
@@ -1502,11 +1542,16 @@ uniform vec2 uCanvas;
 uniform vec2 uNF;
 uniform float uUseDepth;
 uniform float uMirInf;
+uniform sampler2D uAux;    // v3.7 光书：每个像素什么时候被写到（两个字节，取最近的那个像素）
+uniform float uHot;        // v3.7「进去」：手指按下、鼠标指上去，底线亮一档
+uniform float uBreath;     // v3.7 光书写完以后很轻地呼吸（0 = 不呼吸）
 varying vec2 vUV;
 varying float vRev;
 varying float vKind;
 varying vec2 vQ;
 varying float vViewZ;
+varying float vWw;
+varying float vTail;
 void main() {
   float occ = 1.;
   if (uUseDepth > .5 && uMirror < .5) {
@@ -1515,7 +1560,18 @@ void main() {
     float sz = 2. * uNF.x * uNF.y / (uNF.y + uNF.x - z * (uNF.y - uNF.x));
     occ = smoothstep(-4., 3., sz - vViewZ);
   }
-  if (vKind > .5) {
+  if (vKind > 2.5) {
+    // v3.7「进去」的底线：一道同色的细光（一个像素上下，两头淡掉），指上去、按下去亮一档
+    float px = abs(vQ.y) / max(fwidth(vQ.y), 1e-5);
+    float ends = 1. - smoothstep(.8, 1., abs(vQ.x));
+    float k = mix(.45, 1., uHot) * uAlpha * occ;
+    float lc = (1. - smoothstep(.3, 1.2, px)) * ends, lh = exp(-px / 2.5) * ends;
+    vec3 c = (uCore * lc * .9 + uGlow * lh * .5) * k;
+    if (uMirror > .5) { c *= uMirInf > .5 ? .75 : 1.4; gl_FragColor = vec4(c / (1. + c), 0.); return; }
+    gl_FragColor = vec4(c, clamp(lc * k * .9, 0., 1.));
+    return;
+  }
+  if (vKind > .5 && vKind < 1.5) {
     if (uMirror > .5) discard;
     // 圆角的一小团暗：中间最浓，往外慢慢没（不是一块方的）
     vec2 e = max(abs(vQ) - vec2(.35, 0.), 0.) / vec2(.65, 1.);
@@ -1533,15 +1589,55 @@ void main() {
   float halo = exp(-max(dTex, 0.) / (uSpread * .3)) * (1. - smoothstep(uSpread * .62, uSpread * .98, dTex));
   float sh = exp(-max(dTex, 0.) / (uSpread * .45)) * (1. - smoothstep(uSpread * .7, uSpread * .98, dTex));
   float a = uAlpha * vRev * occ;
+  // v3.7 光书：笔写到哪亮到哪（笔画外面的光晕跟着离它最近的笔画亮）；笔头身后一小截最亮、往后渐暗；写完以后很轻地呼吸
+  float hot = 0.;
+  if (vKind > 1.5) {
+    vec4 ax = texture2D(uAux, vUV);
+    float T = (ax.r * 65280. + ax.g * 255.) / 65535.;
+    float lit = vWw >= .9999 ? 1. : step(T + 1e-5, vWw);
+    if (vWw < .9999) hot = (1. - smoothstep(0., vTail, vWw - T)) * lit;
+    core *= lit; halo *= lit; sh *= lit;
+    a *= 1. + uBreath * step(.9999, vWw) * .05 * sin(uTime * .8 + vUV.x * 40.);
+  }
+  vec3 hc = vec3(1., .97, .9) * hot;
   if (uMirror > .5) {
     // 那句话的倒影落在页脚那一带：淡一点，是水里一层亮，不跟片尾字幕抢
-    vec3 c = (uCore * core * .7 + uGlow * halo * .5) * a * (uMirInf > .5 ? .75 : 1.4);
+    vec3 c = (uCore * core * .7 + uGlow * halo * .5 + hc * (core + halo * .3)) * a * (uMirInf > .5 ? .75 : 1.4);
     gl_FragColor = vec4(c / (1. + c), 0.);
     return;
   }
-  vec3 rgb = (uCore * core + uGlow * halo * .5) * a;
+  vec3 rgb = (uCore * core + uGlow * halo * .5 + hc * (core * 1.1 + halo * .4)) * a;
   float alpha = (core * uCoreA + sh * uShadow * .45) * a;
   gl_FragColor = vec4(rgb, clamp(alpha, 0., 1.));
+}
+`;
+
+// v3.7 光书的笔头：一颗彗星（一直对着镜头的一小块，芯子最亮、外面一圈光）。位置、大小、颜色每帧由 words.ts 算好
+export const COMET_VERT = /* glsl */ `
+attribute vec4 aCP;        // 世界坐标 xyz、半径（世界单位）
+attribute vec4 aCC;        // 颜色、亮度
+varying vec2 vQ;
+varying vec4 vC;
+void main() {
+  vec3 p = aCP.xyz;
+  if (uMirror > .5) p.y = -p.y;
+  vec4 mv = viewMatrix * vec4(p, 1.);
+  mv.xy += position.xy * aCP.w;
+  gl_Position = projectionMatrix * mv;
+  vQ = position.xy;
+  vC = aCC;
+  if (aCC.a <= 0.) gl_Position = vec4(0., 0., 2., 1.);
+}
+`;
+export const COMET_FRAG = /* glsl */ `
+varying vec2 vQ;
+varying vec4 vC;
+void main() {
+  float r = length(vQ);
+  float a = (exp(-r * r * 60.) * 2.2 + exp(-r * r * 9.) * .4 + exp(-r * 3.2) * .1) * (1. - smoothstep(.8, 1., r));
+  vec3 c = mix(vC.rgb, vec3(1., .98, .94), exp(-r * r * 90.)) * a * vC.a;
+  if (uMirror > .5) { c *= .8; gl_FragColor = vec4(c / (1. + c), 0.); return; }
+  gl_FragColor = vec4(c, 0.);
 }
 `;
 

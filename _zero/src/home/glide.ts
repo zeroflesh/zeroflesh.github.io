@@ -336,8 +336,10 @@ export function createGlide(o: GlideOpts) {
     if (at >= 0) {
       gesture = null;
       walk = null;   // 手指正好停在展示位置上离开：没有走
-      // 手机上手指正好停在展示位置上离开：页面摆正（顺手停掉 iOS 的惯性），惯性的尾巴再推就推回来
-      if (gs.src === 'touch' && coarse && o.driver()) { setScroll(yFor(uOf(REST_PS[at]), REST_PS[at])); guardUntil = now + SETTLE.guardMs; guardEnd = now + SETTLE.guardMaxMs; }
+      // 手机上手指正好停在展示位置上离开：页面摆正（顺手停掉 iOS 的惯性），惯性的尾巴再推就推回来。
+      // v3.7：「开天」再往下是片尾字幕（页面往上走、字幕出来）：在那一截里松手就停在那儿，不拽回「开天」
+      const credits = at === 6 && u > restU(6) + tolU();
+      if (gs.src === 'touch' && coarse && o.driver() && !credits) { setScroll(yFor(uOf(REST_PS[at]), REST_PS[at])); guardUntil = now + SETTLE.guardMs; guardEnd = now + SETTLE.guardMaxMs; }
       if (rested == null || Math.abs(rested - REST_PS[at]) > 1e-3) land(REST_PS[at]);
       return;
     }

@@ -2,7 +2,7 @@
 """v3.3 字库：全站标题字换成细黑（Song 11-28 选的「星尘字」：全首页不再有宋体）。两套，都是 SIL OFL、自己托管、裁小：
 
 - Zero Display：Montserrat（细、宽、几何，大写好看），只留基本拉丁 + 拉丁补充 + 几个排版标点。200 给 3D 里聚出来的大字，300 给小字。
-- Zero Hei SC：思源黑体（Noto Sans SC），只留 cjk-chars.txt 里那些字（collect-chars.mjs 收的）。200、300 同上。
+- Zero Hei SC：思源黑体（Noto Sans SC），只留 cjk-chars.txt 里那些字（collect-chars.mjs 收的）。200、300 同上；v3.7 起多一个 400（中文小字）。
 
 跑法（在 _zero/ 里；要 fonttools + brotli）：
   npm pack @fontsource/montserrat@5.3.0 @fontsource/noto-sans-sc@5.3.1
@@ -105,6 +105,12 @@ def cjk(weight):
     print(f'{out}: {out.stat().st_size / 1024:.1f} KB，{len(f.getBestCmap())} 个码位，{len(by_file)} 片并成一个')
 
 
+# 拉丁 200、300；中文 200、300，v3.7 起多一个 400（中文小字换思源黑体常规）。
+# 第四个参数可以只做其中几样（如 cjk400），别的字库原样不动
+only = sys.argv[4].split(',') if len(sys.argv) > 4 else None
 for w in (200, 300):
-    latin(w)
-    cjk(w)
+    if not only or f'latin{w}' in only:
+        latin(w)
+for w in (200, 300, 400):
+    if not only or f'cjk{w}' in only:
+        cjk(w)

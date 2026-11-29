@@ -8,12 +8,15 @@
 // v3.3（Song 11-28）：停手以后自己走到每一幕的展示位置（../home/glide.ts）；字换成「星尘字」——wordmark、五个栏目名、那句话、天上五个名字
 // 画在 3D 里（造物身上掉下来的碎块、飞上天的星聚成），页面里这份真字照旧在（读屏、Tab、搜索、翻译开关靠它），只是看不见，每帧摆到 3D 那份的位置上。
 // 小字不聚：「进去」、往下滑、顶栏、页脚（片尾字幕）是新字体的普通字。全首页没有宋体。
+// v3.7（Song 11-28 23:35 – 11-29 11:30）：中文大字写成「光书」（楷书，一颗彗星照笔顺写出来，画在 3D 里，见 ../scene/words.ts）；
+// 「进去」也画进 3D（名字的落款，跟名字同一束光），这里只留点得到的框；页尾改成片尾字幕（.credits）：挪到地平线下面那片暗水里，
+// 停在「开天」的展示位置时不在画面里，往下再滑才出来，一行一句。中文小字换思源黑体常规（400），中文字距一律不超过 .08em。
 // three.js 异步加载，墨蓝底先出来，3D 后到。
 import BaseLayout from '../layouts/BaseLayout.astro';
 import T from '../components/core/T.astro';
 import { t, ENTRIES } from '../i18n/ui';
 import { shop } from '../data/tools';
-import { SCROLL, SECTION_HEX, NAMES } from '../scene/tune';
+import { SCROLL, SECTION_HEX, NAMES, INK } from '../scene/tune';
 // 七幕各一张静态图（scripts/stills.mjs 截的）：没有 WebGL 时首页用它们
 const stillMods = import.meta.glob('../assets/stills/*.jpg', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const still = (k: number, o: 'l' | 'p') => stillMods[`../assets/stills/act${k}-${o}.jpg`];
@@ -21,7 +24,8 @@ const still = (k: number, o: 'l' | 'p') => stillMods[`../assets/stills/act${k}-$
 const ACTS = ENTRIES.map((e, i) => ({ ...e, k: i + 2, hex: SECTION_HEX[i] }));
 // 天上的名字照造出来的先后一个个亮：日 → 环 → 鲸 → 器 → 轨道（= 千手院 → 法典），每个隔这么久
 const stagger = NAMES.stagger;
-const units = SCROLL.hold + SCROLL.acts.reduce((a, b) => a + b, 0) + SCROLL.tail + 1;
+// v3.7：页面长度 = 首屏那段 + 六幕 + 一屏；「开天」再往下那一截是片尾字幕的高（--cred-h，home.ts 量好写进来；没量到之前按 SCROLL.tail 屏）
+const units = SCROLL.hold + SCROLL.acts.reduce((a, b) => a + b, 0) + 1;
 const chars = (s: string) => [...s].map((c, i) => ({ c, i }));
 const mail = ['oilsongchengmin', 'gmail.com'].join('@');
 const SEVEN = [1, 2, 3, 4, 5, 6, 7];
@@ -30,8 +34,29 @@ const nm = (l: 'en' | 'zh', key: string) => t(l, `entry.${key}.name`);
 // 那句话拆成两半（各自不断行）：屏宽放得下就一行，放不下就从句号 / 逗号那儿换行，不会断在「把肉身」后面
 const motto = { en: t('en', 'company.motto').replace(/^—\s*/, ''), zh: t('zh', 'company.motto').replace(/^——/, '') };
 const halves = (s: string) => { const m = /^(.+?[.，])\s*(.+)$/.exec(s); return m ? [m[1], m[2]] : [s]; };
-// 地址拆成几段（片尾字幕一段一行，段与段之间的「 · 」照旧留着）
-const addrParts = (l: 'en' | 'zh') => t(l, 'company.addr').split(' · ');
+// v3.7 片尾字幕（单子第 6 节，Song 00:07 选 A）：一行一句。地址按「·」拆开、一段一行；第一段在冒号那儿、最后一段在括号（英文：句号）那儿再拆开。
+// 字以 i18n/ui.ts 的为准，只改排法不改字。每一行再按自然停顿分成几小段（.cc）：最窄的手机上万一放不下，只会在这些地方断开，不断在词中间
+const cred = (l: 'en' | 'zh') => {
+  const parts = t(l, 'company.addr').split(' · ');
+  const first = parts[0].split(/[：:]\s*/);
+  const last = parts[parts.length - 1];
+  const tail = l === 'zh' ? last.split(/(?=（)/) : last.split(/(?<=\.)\s+/);
+  return {
+    co: l === 'en' ? t(l, 'company.p1').split(/(?<=\.)\s+/) : [t(l, 'company.p1')],
+    addr: [...first, ...parts.slice(1, -1), ...tail].map((x) => x.trim()).filter(Boolean),
+  };
+};
+/** 一行字在哪些地方可以断（自然停顿）：中文在最后一个「的」后面；英文在逗号、括号前、或者正中那个空格 */
+const chunks = (line: string, l: 'en' | 'zh'): string[] => {
+  if (l === 'zh') { const i = line.lastIndexOf('的'); return i > 2 && i < line.length - 2 ? [line.slice(0, i + 1), line.slice(i + 1)] : [line]; }
+  if (line.length < 30) return [line];
+  const m = /^(.+?,)\s(.+)$/.exec(line) ?? /^(.+?)\s(\(.+)$/.exec(line);
+  if (m) return [m[1], m[2]];
+  const sp = [...line.matchAll(/\s/g)].map((x) => x.index!);
+  const mid = sp.reduce((b, i) => (Math.abs(i - line.length / 2) < Math.abs(b - line.length / 2) ? i : b), sp[0] ?? -1);
+  return mid > 0 ? [line.slice(0, mid), line.slice(mid + 1)] : [line];
+};
+const brandH = t('en', 'company.h').split(/\s*\|\s*/);
 // 右边七个刻度没有字；读屏念的是它通到哪：首屏念 wordmark，第二到第六幕念栏目名，第七幕念「五个入口」
 const tickName = (l: 'en' | 'zh', k: number) => (k === 1 ? (l === 'en' ? 'Zero-Flesh Creation' : '零肉身造物') : k === 7 ? t(l, 'acts.doors') : nm(l, ENTRIES[k - 2].key));
 ---
@@ -85,16 +110,21 @@ const tickName = (l: 'en' | 'zh', k: number) => (k === 1 ? (l === 'en' ? 'Zero-F
           <a class="nm" href={e.href} data-sky-go={i} style={`--i:${i}`}><T k={`entry.${e.key}.name`} /></a>
         ))}
       </nav>
-      {/* 页脚：片尾字幕（细、小、居中、行距松、灰一点，一行行淡进来；字一个不改） */}
-      <div class="foot" data-foot>
-        <p class="co cr" style="--r:0"><span class="co-nm" lang="zh-CN">零肉身造物 | Zero-Flesh Creation</span> <T k="company.p1" /></p>
-        <p class="addr cr" style="--r:1">
-          <span data-l="en" lang="en">{addrParts('en').map((x, i, a) => <span class="al">{x}{i < a.length - 1 ? ' · ' : ''}</span>)}</span>
-          <span data-l="zh" lang="zh-CN">{addrParts('zh').map((x, i, a) => <span class="al">{x}{i < a.length - 1 ? ' · ' : ''}</span>)}</span>
-        </p>
-        <p class="mail cr" style="--r:2"><a href={`mailto:${mail}?subject=${encodeURIComponent('零肉身造物 · Zero-Flesh Creation')}`} title={mail}><T k="foot.mail" /></a></p>
-      </div>
     </section>
+
+    {/* v3.7 片尾字幕：在画面底边下面（停在「开天」时看不见），往下滑，画面往上走，字幕紧跟着出来。居中、一行一句、同一个靛蓝分三档深浅、不发光 */}
+    <footer class="credits" data-credits style={`--water:${INK.water}`}>
+      <p class="cl c1"><span class="cc" lang="zh-CN">{brandH[0]}</span><span class="bar" aria-hidden="true">|</span><span class="cc" lang="en">{brandH[1]}</span></p>
+      {(['en', 'zh'] as const).map((l) => (
+        <div class="cr-l" data-l={l} lang={l === 'zh' ? 'zh-CN' : 'en'}>
+          {cred(l).co.map((x) => <p class="cl c2">{chunks(x, l).map((c, i) => <>{i > 0 && (l === 'en' ? ' ' : '')}<span class="cc">{c}</span></>)}</p>)}
+          <div class="cr-addr">
+            {cred(l).addr.map((x) => <p class="cl c3">{chunks(x, l).map((c, i) => <>{i > 0 && (l === 'en' ? ' ' : '')}<span class="cc">{c}</span></>)}</p>)}
+          </div>
+        </div>
+      ))}
+      <p class="cl c2 cr-mail"><a href={`mailto:${mail}?subject=${encodeURIComponent('零肉身造物 · Zero-Flesh Creation')}`} title={mail}><T k="foot.mail" /></a></p>
+    </footer>
   </div>
 
   <nav class="ticks" aria-label={t('en', 'acts.label')} data-aria-en={t('en', 'acts.label')} data-aria-zh={t('zh', 'acts.label')} data-ticks>
@@ -125,7 +155,7 @@ const tickName = (l: 'en' | 'zh', k: number) => (k === 1 ? (l === 'en' ? 'Zero-F
   :global(html[data-gl="no"]) .still, .still:global(.on) { display: block; }
   .gl-host::after { content: ""; position: absolute; inset: 0; pointer-events: none; background-image: var(--grain); background-size: 160px 160px; opacity: var(--grain-o); mix-blend-mode: screen; }
   .ui { z-index: 5; pointer-events: none; }
-  .track { position: relative; height: calc(var(--units) * 100vh); height: calc(var(--units) * 100lvh); }
+  .track { position: relative; height: calc(var(--units) * 100vh + var(--cred-h, 45vh)); height: calc(var(--units) * 100lvh + var(--cred-h, 45lvh)); }
   :global(.is-home) :global(.hd) { position: fixed; top: 0; left: 0; right: 0; z-index: 30; transition: opacity .5s var(--ease); }
   :global(html[data-scrolled]) :global(.is-home) :global(.hd) { opacity: .72; }
   :global(html[data-sky]) :global(.is-home) :global(.hd) { opacity: .95; }
@@ -153,11 +183,12 @@ const tickName = (l: 'en' | 'zh', k: number) => (k === 1 ? (l === 'en' ? 'Zero-F
   .wm { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; font-weight: 300; }
   .wm-a { font: 300 clamp(21px, 2.1vw, 30px)/1 var(--display); letter-spacing: .46em; padding-left: .46em; color: #f2f2f2; white-space: nowrap; }
   .wm-b { font: 300 12px/1 var(--display-zh); letter-spacing: 1.1em; padding-left: 1.1em; color: #b9b9b9; }
-  :global(html[data-lang="zh"]) .wm-a { font: 300 clamp(24px, 2.4vw, 32px)/1 var(--display-zh); letter-spacing: .72em; padding-left: .72em; }
+  /* v3.7：中文 wordmark 是楷书光书（画在 3D 里，这份看不见、只管大小和位置）：字距不超过 .08em，字号大一点撑住门顶那块天 */
+  :global(html[data-lang="zh"]) .wm-a { font: 300 clamp(32px, 3.1vw, 44px)/1 var(--display-zh); letter-spacing: .08em; padding-left: .08em; }
   :global(html[data-lang="zh"]) .wm-b { font: 300 11px/1 var(--display); letter-spacing: .5em; padding-left: .5em; }
   .hint { position: absolute; left: 0; right: 0; bottom: 26px; margin: 0; display: flex; flex-direction: column; align-items: center; gap: 9px;
     font: 300 9.5px/1 var(--display); letter-spacing: .34em; padding-left: .34em; text-transform: uppercase; color: #a8adb7; text-shadow: 0 0 6px var(--bg), 0 0 2px var(--bg); }
-  :global(html[data-lang="zh"]) .hint { font: 300 10px/1 var(--display-zh); letter-spacing: .5em; padding-left: .5em; }
+  :global(html[data-lang="zh"]) .hint { font: 400 10px/1 var(--display-zh); letter-spacing: .08em; padding-left: .08em; }
   /* 提示正压在门的那条光路上：底下垫一小团暗，字才看得清 */
   .hint::before { content: ""; position: absolute; left: 50%; top: -16px; width: 150px; height: 64px; transform: translateX(-50%); z-index: -1;
     background: radial-gradient(closest-side, rgba(var(--night-rgb), .9), rgba(var(--night-rgb), 0)); }
@@ -174,10 +205,10 @@ const tickName = (l: 'en' | 'zh', k: number) => (k === 1 ? (l === 'en' ? 'Zero-F
   .act:not(:global(.on)) .card { opacity: 0; }
   .act:not(:global(.on)) .card .go { pointer-events: none; }
   .act-name { margin: 0 0 22px; font: 300 clamp(30px, 3.4vw, 44px)/1.1 var(--display); letter-spacing: .28em; color: #f4f4f4; text-shadow: 0 0 24px rgba(var(--night-rgb), .7); }
-  :global(html[data-lang="zh"]) .act-name { font-family: var(--display-zh); letter-spacing: .48em; }
+  :global(html[data-lang="zh"]) .act-name { font-family: var(--display-zh); letter-spacing: .08em; }
   .go { pointer-events: auto; display: inline-flex; align-items: center; justify-content: center; gap: 12px; padding: 10px 0; min-height: 44px; box-sizing: border-box;
     font: 300 11.5px/1 var(--display); letter-spacing: .26em; text-transform: uppercase; color: #fff; border-bottom: 1px solid rgba(255, 255, 255, .35); transition: border-color .3s var(--ease), gap .3s var(--ease); }
-  :global(html[data-lang="zh"]) .go { font: 300 14px/1 var(--display-zh); letter-spacing: .4em; }
+  :global(html[data-lang="zh"]) .go { font: 400 14px/1 var(--display-zh); letter-spacing: .08em; }
   .go:focus-visible { border-color: #fff; gap: 18px; }
   @media (hover: hover) { .go:hover { border-color: #fff; gap: 18px; } }
   .go .arr { font-family: var(--display-zh); letter-spacing: 0; }
@@ -187,8 +218,11 @@ const tickName = (l: 'en' | 'zh', k: number) => (k === 1 ? (l === 'en' ? 'Zero-F
   :global(html[data-gl="yes"][data-dust="yes"]) .act-name { margin: 0; overflow: hidden; white-space: nowrap; font-size: 1px; line-height: 1; }
   :global(html[data-gl="yes"][data-dust="yes"]) .act-name .chs { display: none; }
   :global(html[data-gl="yes"][data-dust="yes"]) .act-name :global(.sr) { position: static !important; width: auto; height: auto; clip: auto; margin: 0; }
-  :global(html[data-gl="yes"][data-dust="yes"]) .go { position: absolute; left: 50%; top: calc(100% + 4px); transform: translateX(-50%); white-space: nowrap; padding: 10px 6px;
-    text-shadow: 0 0 10px rgba(var(--night-rgb), .9), 0 0 3px rgba(var(--night-rgb), .8); }
+  /* v3.7「进去」画在 3D 里（名字的落款，跟名字同一束光）：这里只留点得到的框（照 3D 那份的宽，不小于 44 × 44），读屏照旧念它 */
+  :global(html[data-gl="yes"][data-dust="yes"]) .go { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); white-space: nowrap; padding: 0;
+    width: max(44px, calc(var(--gw, 80px) + 20px)); height: 44px; min-height: 44px; overflow: hidden; color: transparent; border-bottom-color: transparent; text-shadow: none; }
+  :global(html[data-gl="yes"][data-dust="yes"]) .go * { color: transparent !important; }
+  :global(html[data-gl="yes"][data-dust="yes"]) .go:focus-visible { outline: 1px solid rgba(255, 255, 255, .55); outline-offset: -2px; }
 
   /* —— 第七幕「开天」：那句话在星空里聚出来（有 3D 时是星聚的，水里有倒影），天上挂着五个名字；页脚是片尾字幕。
      位置跟画面对好了：字压在星云中间那块相对暗的地方（genesis.ts 读 .motto 的位置，把那一块天留暗），页脚落在水面那面镜子上 —— */
@@ -200,37 +234,42 @@ const tickName = (l: 'en' | 'zh', k: number) => (k === 1 ? (l === 'en' ? 'Zero-F
   .motto { margin: 0 0 30px; font: 300 clamp(20px, 2.15vw, 30px)/1.5 var(--display); letter-spacing: .06em; color: #fff;
     text-shadow: 0 0 2px rgba(var(--night-rgb), .5), 0 0 26px rgba(var(--night-rgb), .75), 0 0 60px rgba(var(--night-rgb), .5);
     opacity: 0; filter: blur(6px); transition: opacity 2.4s var(--slow), filter 2.4s var(--slow); }
-  :global(html[data-lang="zh"]) .motto { font-family: var(--display-zh); letter-spacing: .2em; }
+  :global(html[data-lang="zh"]) .motto { font-family: var(--display-zh); letter-spacing: .08em; }
   /* 两半各占一行（3D 里那份也是两行，两份对得上） */
   .mh { display: block; }
   .links { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 34px; margin: 0; opacity: 0; transform: translateY(6px); transition: opacity 1.2s var(--ease) .9s, transform 1.2s var(--ease) .9s; }
   .links a { pointer-events: auto; font: 300 13.5px/1 var(--display); letter-spacing: .24em; padding: 9px 0 9px .24em; color: #e2e2e2; border-bottom: 1px solid transparent;
     text-shadow: 0 0 14px rgba(var(--night-rgb), .85), 0 0 3px rgba(var(--night-rgb), .6); transition: color .3s var(--ease), border-color .3s var(--ease); }
-  :global(html[data-lang="zh"]) .links a { font: 300 14px/1 var(--display-zh); letter-spacing: .36em; padding-left: .36em; }
+  :global(html[data-lang="zh"]) .links a { font: 400 14px/1 var(--display-zh); letter-spacing: .08em; padding-left: .08em; }
   .links a:focus-visible { color: #fff; border-color: var(--c); }
   @media (hover: hover) { .links a:hover { color: #fff; border-color: var(--c); } }
-  /* 页脚：片尾字幕——细、小、居中、行距松、灰一点，一行行淡进来；链接照旧 */
-  .act7 .foot { position: absolute; left: 50%; bottom: max(4vh, 22px); transform: translateX(-50%); width: min(760px, calc(100% - 40px)); text-align: center; }
-  .act7 .foot::before { content: ""; position: absolute; left: -10%; right: -10%; top: -40%; bottom: -30%; z-index: -1; pointer-events: none;
-    background: radial-gradient(closest-side, rgba(var(--night-rgb), .5), rgba(var(--night-rgb), 0)); opacity: 0; transition: opacity 1.4s var(--ease) 1s; }
-  .cr { opacity: 0; transform: translateY(5px); transition: opacity .5s var(--ease), transform .5s var(--ease); }
   .act7:global(.on) .end::before { opacity: 1; }
   .act7:global(.on) .motto { opacity: 1; filter: none; }
   .act7:global(.on) .links { opacity: 1; transform: none; }
-  .act7:global(.on) .foot::before { opacity: 1; }
-  .act7:global(.on) .cr { opacity: 1; transform: none; transition: opacity 1.4s var(--ease) calc(1.3s + var(--r) * .55s), transform 1.4s var(--ease) calc(1.3s + var(--r) * .55s); }
   .act7:not(:global(.on)) a { pointer-events: none; }
   .act7:not(:global(.on)) .links, .act7:not(:global(.on)) .end::before { transition-delay: 0s; transition-duration: .5s; }
   .act7:not(:global(.on)) .motto { transition-duration: .7s; }
-  .co { margin: 0 0 8px; font: 300 12px/1.9 var(--display); letter-spacing: .06em; color: #a3a8b3; text-shadow: 0 0 10px rgba(var(--night-rgb), .9); }
-  :global(html[data-lang="zh"]) .co { font-family: var(--display-zh); }
-  .co-nm { display: block; font: 300 12.5px/1.9 var(--display); letter-spacing: .2em; color: #d3d7df; white-space: nowrap; }
-  .act7 .foot :global(.addr) { margin: 0 auto 12px; max-width: 660px; font: 300 10.5px/1.95 var(--display); letter-spacing: .05em; color: #8e94a0; text-shadow: 0 0 8px rgba(var(--night-rgb), .95); }
-  :global(html[data-lang="zh"]) .act7 .foot :global(.addr) { font-family: var(--display-zh); letter-spacing: .08em; }
-  .al { display: inline-block; white-space: nowrap; }
-  .mail { margin: 0; font: 300 11px/1 var(--display); letter-spacing: .16em; }
-  :global(html[data-lang="zh"]) .mail { font-family: var(--display-zh); }
-  .mail a { pointer-events: auto; display: inline-block; padding: 8px 2px; color: #c4c8d0; border-bottom: 1px solid rgba(255, 255, 255, .3); }
+
+  /* —— v3.7 片尾字幕（单子第 6 节，Song 11:30「不用那么显眼，同色不同调就行」）：在画面底边下面，地平线下面那片暗水接着往下；
+     往下滑，画面往上走，字幕紧跟着出来（home.ts 的 shiftLayers）。居中、一行一句、每行不折；同一个靛蓝分三档深浅：
+     「零肉身造物」那行最亮、公司那句中等、地址最小最暗，最亮的一档也比天上的名字暗一截，不发光晕。中文思源黑体常规（400），字距不超过 .08em。
+     底下留出 iPhone Safari 浮动工具栏、安全区那一截：滑到底最后一行完整露在工具栏上面 —— */
+  .credits { position: absolute; left: 0; right: 0; top: 100%; margin: 0; padding: 30px 16px calc(env(safe-area-inset-bottom, 0px) + 64px); text-align: center;
+    background: var(--water, #04060B); --t1: 158, 164, 214; --t2: 122, 128, 182; --t3: 94, 100, 152; }
+  .credits::after { content: ""; position: absolute; inset: 0; pointer-events: none; background-image: var(--grain); background-size: 160px 160px; opacity: var(--grain-o); mix-blend-mode: screen; }
+  .cl { margin: 0; white-space: normal; }
+  .cc { display: inline-block; white-space: nowrap; }
+  .c1 { font: 300 13px/1.9 var(--display); letter-spacing: .12em; color: rgb(var(--t1)); }
+  .c1 .cc[lang="zh-CN"] { font-family: var(--display-zh); font-weight: 400; letter-spacing: .06em; }
+  .c1 .bar { margin: 0 .7em; color: rgb(var(--t3)); }
+  .c2 { font: 300 12px/1.9 var(--display); letter-spacing: .05em; color: rgb(var(--t2)); }
+  .cr-addr { margin: 18px 0 16px; }
+  .c3 { font: 300 11px/1.85 var(--display); letter-spacing: .04em; color: rgb(var(--t3)); }
+  :global(html[data-lang="zh"]) .c2, :global(html[data-lang="zh"]) .c3 { font-family: var(--display-zh); font-weight: 400; letter-spacing: .06em; }
+  .cr-mail { margin-top: 4px; }
+  .cr-mail a { pointer-events: auto; display: inline-block; padding: 12px 4px; min-height: 44px; box-sizing: border-box; color: rgb(var(--t2)); }
+  .cr-mail a :global(span) { border-bottom: 1px solid rgba(var(--t3), .9); padding-bottom: 2px; }
+  @media (hover: hover) { .cr-mail a:hover { color: rgb(var(--t1)); } }
 
   /* —— v3.2 天上的五个名字（目录）：挂在五样造物旁边，home.ts 每帧摆位置（transform），造物在转、镜头在动，名字跟着走。
      v3.3：有 3D 的时候字是从那样造物身上聚出来的星尘（画在画面里），这里只剩看不见的真字和点得到的框（大小照 3D 那份字：--tw、--th）。
@@ -242,7 +281,7 @@ const tickName = (l: 'en' | 'zh', k: number) => (k === 1 ? (l === 'en' ? 'Zero-F
     font: 300 var(--nm-fs, 18px)/1 var(--display); letter-spacing: .26em; padding: 14px 12px 14px calc(12px + .26em);
     color: #e9e9e9; text-shadow: 0 0 12px rgba(var(--night-rgb), .95), 0 0 3px rgba(var(--night-rgb), .85);
     opacity: 0; transition: opacity .3s var(--ease), color .3s var(--ease); will-change: transform, opacity; }
-  :global(html[data-lang="zh"]) .sky .nm { font-family: var(--display-zh); letter-spacing: .42em; padding-left: calc(12px + .42em); }
+  :global(html[data-lang="zh"]) .sky .nm { font-family: var(--display-zh); letter-spacing: .08em; padding-left: calc(12px + .08em); }
   :global(html[data-gl="yes"][data-dust="yes"]:not([data-bmode])) .sky .nm { width: calc(var(--tw, 80px) + 24px); height: calc(var(--th, 18px) + 28px); padding: 14px 12px; overflow: hidden; }
   .sky .nm::before { content: ""; position: absolute; inset: -6px -22px; z-index: -1; pointer-events: none;
     background: radial-gradient(closest-side, rgba(var(--night-rgb), .58), rgba(var(--night-rgb), .3) 52%, rgba(var(--night-rgb), .08) 80%, rgba(var(--night-rgb), 0)); }
@@ -288,30 +327,29 @@ const tickName = (l: 'en' | 'zh', k: number) => (k === 1 ? (l === 'en' ? 'Zero-F
   @media (max-width: 760px) {
     .wm { gap: 10px; }
     .wm-a { font-size: 18px; letter-spacing: .34em; padding-left: .34em; }
-    :global(html[data-lang="zh"]) .wm-a { font-size: 24px; letter-spacing: .6em; padding-left: .6em; }
+    :global(html[data-lang="zh"]) .wm-a { font-size: 30px; letter-spacing: .08em; padding-left: .08em; }
     .hint { bottom: calc(env(safe-area-inset-bottom, 0px) + 100px); }
     .card { left: 22px; right: 22px; width: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
     .act-name { font-size: 30px; margin-bottom: 16px; letter-spacing: .2em; }
-    :global(html[data-lang="zh"]) .act-name { letter-spacing: .4em; }
+    :global(html[data-lang="zh"]) .act-name { letter-spacing: .08em; }
     .act7 { --end-y: 60%; }
     .act7 .end { width: calc(100% - 64px); }
     .motto { font-size: 19px; margin-bottom: 20px; }
-    :global(html[data-lang="zh"]) .motto { font-size: 18px; letter-spacing: .16em; }
+    :global(html[data-lang="zh"]) .motto { font-size: 18px; letter-spacing: .08em; }
     .links { gap: 0 22px; max-width: 330px; margin: 0 auto; }
     .links a { font-size: 12px; padding: 8px 0 8px .24em; }
     /* 中文五个名字一排放得下（「下面一排五个栏目名」）；英文太长，手机上只能两排 */
     :global(html[data-lang="zh"]) .links { gap: 0 15px; max-width: none; }
-    :global(html[data-lang="zh"]) .links a { font-size: 13px; letter-spacing: .2em; padding-left: .2em; }
-    /* 手机上片尾字幕收紧一点：那句话下面、页脚上面那截天要留够（够摆浑天仪，名字才挂得在天上），高度跟 v3.2 的页脚差不多 */
-    .act7 .foot { bottom: calc(env(safe-area-inset-bottom, 0px) + 92px); width: calc(100% - 32px); }
-    .co { font-size: 10.5px; line-height: 1.6; margin-bottom: 5px; }
-    .co-nm { display: inline; font-size: 11px; line-height: 1.6; margin-right: 6px; }
-    .act7 .foot :global(.addr) { font-size: 9.2px; line-height: 1.6; margin-bottom: 6px; }
-    .al { display: inline; white-space: normal; }
-    .mail a { padding: 3px 2px; }
+    :global(html[data-lang="zh"]) .links a { font-size: 13px; letter-spacing: .08em; padding-left: .08em; }
+    /* v3.7 手机上的片尾字幕：字小一点；最底下留出 iOS 26 浮动工具栏那一截（约 90 像素） */
+    .credits { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 96px); }
+    .c1 { font-size: 12px; }
+    .c2 { font-size: 11px; }
+    .c3 { font-size: 10px; }
+    .cr-addr { margin: 14px 0 12px; }
     .sky { --nm-fs: 14px; }
     .sky .nm { letter-spacing: .2em; padding-left: calc(12px + .2em); }
-    :global(html[data-lang="zh"]) .sky .nm { --nm-fs: 15px; letter-spacing: .34em; padding-left: calc(12px + .34em); }
+    :global(html[data-lang="zh"]) .sky .nm { --nm-fs: 15px; letter-spacing: .08em; padding-left: calc(12px + .08em); }
     .ticks { right: 6px; gap: 0; }
     .ticks button { padding: 5px 2px 5px 8px; }
     .tk-m { width: 8px; }
@@ -322,8 +360,6 @@ const tickName = (l: 'en' | 'zh', k: number) => (k === 1 ? (l === 'en' ? 'Zero-F
     .act-name { font-size: 24px; margin-bottom: 8px; }
     .card { bottom: 20px; }
     .act7 { --end-y: 57%; }
-    .act7 .foot :global(.addr), .co { display: none; }
-    .act7 .foot { bottom: 12px; }
     .motto { margin-bottom: 10px; }
     .hint { bottom: 14px; }
   }
@@ -337,12 +373,13 @@ const tickName = (l: 'en' | 'zh', k: number) => (k === 1 ? (l === 'en' ? 'Zero-F
   :global(html[data-bmode][data-list]) .sky { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity .3s var(--ease); }
   :global(html[data-bmode]) .sky .nm { position: relative; transform: none !important; opacity: 1; visibility: inherit; pointer-events: auto;
     font-size: 19px; letter-spacing: .3em; padding: 13px 24px 13px calc(24px + .3em); transition: color .3s var(--ease); }
-  :global(html[data-bmode][data-lang="zh"]) .sky .nm { font-size: 20px; letter-spacing: .5em; padding-left: calc(24px + .5em); }
+  :global(html[data-bmode][data-lang="zh"]) .sky .nm { font-size: 20px; letter-spacing: .08em; padding-left: calc(24px + .08em); }
   :global(html[data-bmode]) .sky .nm::before, :global(html[data-bmode]) .sky .lead { display: none; }
 
   /* —— 没开 JS：一屏「开天」的静态图 + 那句话 + 那一排五个名字 + 页脚（兜底）；用不了的「目录」、刻度不露 —— */
   :global(html:not(.js)) .track, :global(html:not(.js)) .ticks, :global(html:not(.js)) .hero, :global(html:not(.js)) .act:not(.act7) { display: none; }
-  :global(html:not(.js)) .act7 .end::before, :global(html:not(.js)) .act7 .motto, :global(html:not(.js)) .act7 .links, :global(html:not(.js)) .act7 .cr, :global(html:not(.js)) .act7 .foot::before, :global(html:not(.js)) .ui::before { opacity: 1; filter: none; transform: none; }
+  :global(html:not(.js)) .act7 .end::before, :global(html:not(.js)) .act7 .motto, :global(html:not(.js)) .act7 .links, :global(html:not(.js)) .ui::before { opacity: 1; filter: none; transform: none; }
+  :global(html:not(.js)) .credits { top: auto; bottom: 0; background: transparent; padding-bottom: 16px; }
   :global(html:not(.js)) .act7 .links { transform: none; }
   :global(html:not(.js)) .act7 a { pointer-events: auto; }
   :global(html:not(.js)) :global(.idx) { visibility: hidden; }
@@ -351,7 +388,7 @@ const tickName = (l: 'en' | 'zh', k: number) => (k === 1 ? (l === 'en' ? 'Zero-F
   :global(html[data-still]) .ui, :global(html[data-still]) .ticks, :global(html[data-still]) :global(.hd) { visibility: hidden; }
   @media (prefers-reduced-motion: reduce) {
     .chs :global(.ch) { transition: none !important; }
-    .motto, .links, .cr, .act7 .foot::before, .act7 .end::before { transition: none !important; }
+    .motto, .links, .act7 .end::before { transition: none !important; }
     .sky .nm, .sky .lead { transition: none !important; animation: none !important; }
     .hint-line { animation: none; opacity: .4; }
   }

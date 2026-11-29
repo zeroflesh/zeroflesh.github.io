@@ -3,11 +3,12 @@
 // 水里另画一遍倒影）、从造物身上掉下来聚成字的碎块（颜色、材质跟那样东西一样）。字放在哪、聚到哪了，由 ./words.ts 每帧定好写进来。
 import {
   BoxGeometry, CustomBlending, DataTexture, DoubleSide, InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter,
-  LinearMipmapLinearFilter, Matrix3, Mesh, OneFactor, OneMinusSrcAlphaFactor, RedFormat, Scene, ShaderMaterial, UnsignedByteType,
+  LinearMipmapLinearFilter, Matrix3, Mesh, NearestFilter, OneFactor, OneMinusSrcAlphaFactor, RedFormat, RGFormat, Scene, ShaderMaterial, UnsignedByteType,
   Vector2, Vector3, Vector4, Float32BufferAttribute, ZeroFactor, type Texture, type Object3D,
 } from 'three';
+import { KAI } from 'virtual:guangshu';
 import * as G from './glsl';
-import { Atlas, SDF, famOf } from './sdf';
+import { Atlas, SDF, famOf, KAI_FAM, type KaiInfo } from './sdf';
 
 export type Lang = 'en' | 'zh';
 export const FAM = { latin: 'Zero Display', cjk: 'Zero Hei SC' };
@@ -24,15 +25,25 @@ export interface ItemDef {
   glow: [number, number, number];      // 碎块的光（线性）：那样东西自己的颜色
   hot: boolean;          // 烧红的石块（日、器）
   emit: number;          // 每块石头自己发多少光（环、轨道）
+  /** v3.7 光书：中文这份写成楷书（一颗彗星照笔顺写出来）。seq：一个字接一个字起笔、错开这么多（写字时间）；0 = 几个字一起写 */
+  kai?: { seq: number };
+  /** v3.7「进去」：字下面一道同色的细光线（底线） */
+  line?: boolean;
 }
+/** v3.7 光书：排好的每个楷书字（笔头怎么走）：笔尖原点在字块里哪（em，字块正中是原点、y 朝上）、多大、在整份写字时间里什么时候写 */
+export interface KaiGlyph { ch: string; info: KaiInfo; x: number; y: number; sc: number; t0: number; t1: number }
 export interface Layout {
   n: number;             // 几个字（不含垫的那一块暗）
   box: Float32Array;     // 每格（含第 0 格：垫的暗）左、下、宽、高（em，字块正中是原点）
   uv: Float32Array;
   g: Float32Array;       // 什么时候亮、哪种
+  k: Float32Array;       // v3.7：种类（0 细黑 1 垫的暗 2 光书 3 底线）、这个字什么时候起笔、写完、尾巴多长
   w: number; h: number;  // 字块多宽多高（em）
   pts: Float32Array;     // 碎块的落点：x、y（em）、那个字什么时候亮（三个一组）
+  kai: KaiGlyph[];       // v3.7：光书的字（没有就是空的）
 }
+/** v3.7 光书：每个字写字时间的头这么多，是笔头从造物身上飞过来（还没落笔） */
+export const KAI_FLY = 0.2;
 
 const rng = (seed: number) => {
   let s = seed >>> 0;
@@ -55,6 +66,9 @@ export interface ItemRt {
   u: Record<string, { value: any }>;           // 几样共用的 uniform（位置、聚到哪、颜色……）
   alpha: Record<Lang, { value: number }>;
   swarmU: Record<string, { value: any }> | null;
+  /** v3.7：中文那份自己的「聚到哪 / 写到哪」（光书照 P 算，不跟英文的星尘一起追）、加不加粗（楷书笔画本来就粗，不加） */
+  uz: { value: number };
+  kaiZh: boolean;
   // —— 每帧由 words.ts 定 ——
   vis: boolean;
 }
@@ -75,6 +89,13 @@ export function createStardust(o: {
   tex.generateMipmaps = true;
   tex.flipY = false;
   tex.needsUpdate = true;
+  // v3.7 光书：每个像素什么时候被写到（两个字节，取最近的那个像素，不插值、不做 mipmap）。还没烤楷书的时候先给一张 1×1
+  const auxTex = (data: Uint8Array, w: number, h: number) => {
+    const t = new DataTexture(data, w, h, RGFormat, UnsignedByteType);
+    t.magFilter = NearestFilter; t.minFilter = NearestFilter; t.generateMipmaps = false; t.flipY = false; t.needsUpdate = true;
+    return t;
+  };
+  const auxU = { value: auxTex(new Uint8Array(2), 1, 1) };
   let texVer = -1, texAt = -1e9, texH = atlas.H;
   const atlasSize = new Vector2(atlas.W, atlas.H);
   const canvasSize = new Vector2(1, 1);
@@ -103,6 +124,59 @@ export function createStardust(o: {
     o.textScene.add(mesh);
     return mesh;
   })();
+  // v3.7 光书的笔头：一颗彗星一个字（飞出来、照笔顺写），每帧 words.ts 算好位置写进来。主画面那遍画在字那一层（加法、发光）；
+  // 水里的倒影另画一遍（跟字一样，只在倒影那遍打开）。最多 MAXC 颗（「开天」那句话十八个字 + 天上五个名字也够）
+  const MAXC = 64;
+  const comet = (() => {
+    const g = new InstancedBufferGeometry();
+    g.setAttribute('position', new Float32BufferAttribute([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0], 3));
+    g.setIndex([0, 1, 2, 2, 1, 3]);
+    const P = new Float32Array(MAXC * 4), C = new Float32Array(MAXC * 4);
+    const aP = new InstancedBufferAttribute(P, 4), aC = new InstancedBufferAttribute(C, 4);
+    g.setAttribute('aCP', aP);
+    g.setAttribute('aCC', aC);
+    g.instanceCount = 1;   // 一颗看不见的（亮度 0）：热身那一下也把显卡程序编好
+    const mk = (mirror: boolean) => {
+      const m = new ShaderMaterial({
+        uniforms: { ...o.U },
+        vertexShader: G.COMMON + G.COMET_VERT,
+        fragmentShader: G.COMMON + G.FRAG + G.COMET_FRAG,
+        transparent: true, depthWrite: false, depthTest: mirror || !!o.hwDepth,
+      });
+      m.forceSinglePass = true;
+      m.blending = CustomBlending;
+      m.blendSrc = OneFactor; m.blendDst = OneFactor; m.blendSrcAlpha = ZeroFactor; m.blendDstAlpha = OneFactor;
+      const mesh = new Mesh(g, m);
+      mesh.frustumCulled = false;
+      mesh.renderOrder = mirror ? 9 : 2;
+      mesh.visible = false;
+      return mesh;
+    };
+    const crisp = mk(false), refl = mk(true);
+    o.textScene.add(crisp);
+    o.scene.add(refl);
+    o.mirrorOnly.push(refl);
+    let n = 0;
+    return {
+      reset() { n = 0; },
+      add(x: number, y: number, z: number, size: number, r: number, gg: number, b: number, a: number) {
+        if (n >= MAXC || a <= 0.002) return;
+        P.set([x, y, z, size], n * 4);
+        C.set([r, gg, b, a], n * 4);
+        n++;
+      },
+      /** 这一帧的笔头都写好了：交给显卡、开关 */
+      commit(reflOn: boolean) {
+        g.instanceCount = Math.max(1, n);
+        if (!n) C.fill(0, 0, 4);
+        aP.needsUpdate = true; aC.needsUpdate = true;
+        crisp.visible = n > 0;
+        refl.userData.want = n > 0 && reflOn;
+      },
+      get n() { return n; },
+    };
+  })();
+
   const items = new Map<string, ItemRt>();
   const defs: ItemDef[] = [];
   let built = false;
@@ -110,19 +184,36 @@ export function createStardust(o: {
   function define(d: ItemDef) { defs.push(d); }
 
   // —— 排字：一行一行，字距、拉丁字母的字偶距；字块正中是原点（y 朝上）——
+  /** v3.7 光书：这一份（语言）写不写成楷书；写的话，这个字有没有烤好的笔画 */
+  const kaiOn = (d: ItemDef, lang: Lang) => lang === 'zh' && !!d.kai;
+  const isHan = (ch: string) => /\p{Script=Han}/u.test(ch);
+  function famFor(d: ItemDef, lang: Lang, ch: string) {
+    if (kaiOn(d, lang) && isHan(ch) && atlas.has(KAI_FAM, ch)) return KAI_FAM;
+    return famOf(ch, FAM.latin, FAM.cjk);
+  }
+  /** 楷书的字先烤进图集（字形图 + 每个像素什么时候写到）；数据里没有的字退回细黑 */
+  function bakeKai(ch: string) {
+    if (atlas.has(KAI_FAM, ch)) return true;
+    const k = KAI[ch];
+    if (!k) return false;
+    atlas.addKai(ch, k.s, k.m);
+    return true;
+  }
+
   function layout(d: ItemDef, lang: Lang, nPts: number): Layout {
     const lines = d.lines[lang];
     const ls = d.ls[lang];
     const E = SDF.em;
-    type Q = { x: number; y: number; w: number; h: number; u0: number; v0: number; u1: number; v1: number; line: number; xc: number; ink: Uint16Array; gw: number; gh: number; ox: number; oy: number };
+    type Q = { x: number; y: number; w: number; h: number; u0: number; v0: number; u1: number; v1: number; line: number; xc: number; ink: Uint16Array; gw: number; gh: number; ox: number; oy: number; kai: KaiInfo | null; px: number; py: number; ci: number; ch: string };
     const quads: Q[] = [];
     const widths: number[] = [];
+    let ci = 0;   // 第几个字（写字的先后：从左到右、一行接一行）
     lines.forEach((line, li) => {
       let pen = 0;
       const chars = [...line];
       const lq: Q[] = [];
       chars.forEach((ch, i) => {
-        const fam = famOf(ch, FAM.latin, FAM.cjk);
+        const fam = famFor(d, lang, ch);
         if (!atlas.has(fam, ch)) atlas.add(fam, ch);
         const g = atlas.glyphs.get(atlas.key(fam, ch))!;
         if (g.w > 0) {
@@ -130,6 +221,7 @@ export function createStardust(o: {
             x: pen + g.l, y: g.b, w: g.w / E, h: g.h / E,
             u0: g.x / atlas.W, u1: (g.x + g.w) / atlas.W, v0: (g.y + g.h) / atlas.H, v1: g.y / atlas.H,
             line: li, xc: pen + g.adv / 2, ink: g.ink, gw: g.w, gh: g.h, ox: pen + g.l, oy: g.b,
+            kai: g.kai ?? null, px: pen, py: 0, ci: g.kai ? ci++ : -1, ch,
           });
         }
         pen += g.adv;
@@ -149,26 +241,46 @@ export function createStardust(o: {
     for (const q of quads) {
       const dx = -widths[q.line] / 2;
       const by = ((nL - 1) / 2 - q.line) * d.lh - vis;
-      q.x += dx; q.y += by; q.xc += dx; q.ox += dx; q.oy += by;
+      q.x += dx; q.y += by; q.xc += dx; q.ox += dx; q.oy += by; q.px += dx; q.py += by;
     }
     const sc = d.scale?.[lang] ?? 1;
-    if (sc !== 1) for (const q of quads) { q.x *= sc; q.y *= sc; q.w *= sc; q.h *= sc; q.xc *= sc; q.ox *= sc; q.oy *= sc; }
+    if (sc !== 1) for (const q of quads) { q.x *= sc; q.y *= sc; q.w *= sc; q.h *= sc; q.xc *= sc; q.ox *= sc; q.oy *= sc; q.px *= sc; q.py *= sc; }
     const w = w0 * sc;
-    const h = ((nL - 1) * d.lh + 0.92) * sc;
+    const lineH = d.line ? 0.62 : 0;   // 「进去」：底线那一截
+    const h = ((nL - 1) * d.lh + 0.92 + lineH) * sc;
     const r = rng(hashStr(d.id + lang));
     // 每个字什么时候亮：从左往右带一点乱（多行的往下一行稍晚一点）
     const g0s = quads.map((q) => 0.42 + 0.26 * (0.72 * ((q.xc + w / 2) / w) + 0.12 * (q.line / Math.max(1, nL - 1)) + 0.16 * r()));
-    const n = quads.length;
-    const box = new Float32Array((n + 1) * 4), uv = new Float32Array((n + 1) * 4), g = new Float32Array((n + 1) * 2);
+    // v3.7 光书：每个字在整份写字时间（0..1）里什么时候起笔、写完——几个字一起写（栏目名），或者一个字接一个字起笔、错开一点（「开天」那句话）
+    const nk = ci;
+    const seq = d.kai?.seq ?? 0;
+    const step = nk > 1 && seq > 0 ? Math.min(seq, 0.7 / (nk - 1)) : 0;
+    const durK = 1 - step * Math.max(0, nk - 1);
+    const kai: KaiGlyph[] = [];
+    const n = quads.length + (d.line ? 1 : 0);
+    const box = new Float32Array((n + 1) * 4), uv = new Float32Array((n + 1) * 4), g = new Float32Array((n + 1) * 2), kk = new Float32Array((n + 1) * 4);
     // 第 0 格：字底下垫的一小团暗（比字块大一圈）
     const px0 = 1.3, py0 = 1.05;
     box.set([-w / 2 - px0, -h / 2 - py0, w + px0 * 2, h + py0 * 2], 0);
     g.set([0.5, 1], 0);   // 垫的暗跟着字一起出来（字开始亮的时候才有）
+    kk.set([1, 0, 1, 0], 0);
     quads.forEach((q, i) => {
       box.set([q.x, q.y, q.w, q.h], (i + 1) * 4);
       uv.set([q.u0, q.v0, q.u1, q.v1], (i + 1) * 4);
       g.set([g0s[i], 0], (i + 1) * 2);
+      if (q.kai) {
+        const t0 = q.ci * step, t1 = t0 + durK;
+        kk.set([2, t0, t1, q.kai.tail], (i + 1) * 4);
+        kai.push({ ch: q.ch, info: q.kai, x: q.px, y: q.py, sc, t0, t1 });
+      } else kk.set([0, 0, 1, 0], (i + 1) * 4);
     });
+    if (d.line) {
+      // 底线：一道同色的细光线，在字下面，比字宽一点
+      const j = quads.length + 1;
+      box.set([-w / 2 - 0.15 * sc, (-vis - 0.62) * sc, w + 0.3 * sc, 0.5 * sc], j * 4);
+      g.set([0, 0], j * 2);
+      kk.set([3, 0, 1, 0], j * 4);
+    }
     // 碎块的落点：在所有笔画像素里均匀地挑
     const total = quads.reduce((s, q) => s + q.ink.length / 2, 0);
     const pts = new Float32Array(nPts * 3);
@@ -188,7 +300,7 @@ export function createStardust(o: {
         pts[i * 3 + 2] = g0s[qi];
       }
     }
-    return { n, box, uv, g, w, h, pts };
+    return { n, box, uv, g, k: kk, w, h, pts, kai };
   }
 
   const quadGeo = () => {
@@ -204,12 +316,14 @@ export function createStardust(o: {
     geo.setAttribute('aBox', new InstancedBufferAttribute(lay.box, 4));
     geo.setAttribute('aUV', new InstancedBufferAttribute(lay.uv, 4));
     geo.setAttribute('aG', new InstancedBufferAttribute(lay.g, 2));
+    geo.setAttribute('aK', new InstancedBufferAttribute(lay.k, 4));
     geo.instanceCount = lay.n + 1;
     const mat = new ShaderMaterial({
       uniforms: {
         ...o.U, ...u, uAlpha: alpha,
         uAtlas: { value: tex }, uAtlasSize: { value: atlasSize }, uSpread: { value: SDF.spread }, uInMax: { value: SDF.inMax },
         uDepth: depthU, uCanvas: { value: canvasSize }, uNF: { value: nf }, uUseDepth: useDepth,
+        uAux: auxU, uFly: { value: KAI_FLY },
       },
       vertexShader: G.COMMON + G.TEXT_VERT,
       fragmentShader: G.COMMON + G.FRAG + G.TEXT_FRAG,
@@ -272,14 +386,19 @@ export function createStardust(o: {
     // 先把要用到的字一个个画进图集（每段 ~6 毫秒）
     const want: [string, string][] = [];
     for (const d of sorted) for (const l of ['en', 'zh'] as Lang[]) for (const line of d.lines[l]) for (const ch of line) {
-      const fam = famOf(ch, FAM.latin, FAM.cjk);
+      // v3.7 光书：中文那份的汉字烤楷书（数据里有的），别的照旧画细黑
+      const fam = kaiOn(d, l) && isHan(ch) && KAI[ch] ? KAI_FAM : famOf(ch, FAM.latin, FAM.cjk);
       if (!want.some(([f, c]) => f === fam && c === ch)) want.push([fam, ch]);
     }
     let i = 0;
     while (i < want.length) {
       if (o.idle) await o.idle();
       const t0 = performance.now();
-      while (i < want.length && performance.now() - t0 < 6) { atlas.add(want[i][0], want[i][1]); i++; }
+      while (i < want.length && performance.now() - t0 < 6) {
+        const [f, c] = want[i];
+        if (f === KAI_FAM) bakeKai(c); else atlas.add(f, c);
+        i++;
+      }
       if (i < want.length) await new Promise((r) => setTimeout(r, 0));
     }
     for (const d of sorted) {
@@ -289,16 +408,22 @@ export function createStardust(o: {
         uF: { value: 0 }, uLang: { value: 0 }, uReveal: { value: 0 },
         uCore: { value: new Vector3(1, 1, 1) }, uCoreA: { value: 0.92 }, uGlow: { value: new Vector3(0.5, 0.5, 0.5) }, uShadow: { value: 0.5 }, uBold: { value: 0 },
         uMirInf: { value: d.id === 'motto' ? 1 : 0 },
+        uHot: { value: 0 }, uBreath: { value: 0 }, uKaiZh: { value: 0 },
       };
       const n = Math.max(1, d.count);
       const en = layout(d, 'en', n), zh = layout(d, 'zh', n);
       const alpha = { en: { value: 0 }, zh: { value: 0 } };
-      const it: ItemRt = { def: d, lay: { en, zh }, crisp: { en: null, zh: null }, refl: { en: null, zh: null }, swarm: null, u, alpha, swarmU: null, vis: false };
+      const kaiZh = zh.kai.length > 0;
+      // v3.7：中文那份写成光书的，「写到哪」照 P 算（不跟英文的星尘一起按时间追），楷书笔画也不用加粗——这两样给它单独一份
+      const uz = { value: 0 };
+      const uzh = kaiZh ? { ...u, uF: uz, uBold: { value: 0 } } : u;
+      const it: ItemRt = { def: d, lay: { en, zh }, crisp: { en: null, zh: null }, refl: { en: null, zh: null }, swarm: null, u, alpha, swarmU: null, uz, kaiZh, vis: false };
       for (const l of ['en', 'zh'] as Lang[]) {
-        const c = textMesh(it.lay[l]!, u, alpha[l], false);
+        const ul = l === 'zh' ? uzh : u;
+        const c = textMesh(it.lay[l]!, ul, alpha[l], false);
         o.textScene.add(c);
         it.crisp[l] = c;
-        const rf = textMesh(it.lay[l]!, u, alpha[l], true);
+        const rf = textMesh(it.lay[l]!, ul, alpha[l], true);
         o.scene.add(rf);
         o.mirrorOnly.push(rf);
         it.refl[l] = rf;
@@ -325,6 +450,12 @@ export function createStardust(o: {
     (tex.image as { data: Uint8Array; width: number; height: number }) = { data: atlas.data, width: atlas.W, height: atlas.H };
     atlasSize.set(atlas.W, atlas.H);
     tex.needsUpdate = true;
+    // v3.7 光书那一张：大小变了（头一回烤楷书、图集长高）就换一张新的，没变就整张重传
+    if (atlas.aux) {
+      const a = auxU.value;
+      if (a.image.width !== atlas.W || a.image.height !== atlas.H) { a.dispose(); auxU.value = auxTex(atlas.aux, atlas.W, atlas.H); }
+      else { (a.image as { data: Uint8Array }).data = atlas.aux; a.needsUpdate = true; }
+    }
   }
   /** 每帧：图集有新字就重传（搭字那一阵最多 4 回/秒，别每帧传几 MB）；画布、深度、远近平面 */
   function frame(canvasW: number, canvasH: number, depth: Texture | null, near: number, far: number) {
@@ -337,7 +468,7 @@ export function createStardust(o: {
   }
 
   return {
-    atlas, define, build, frame, items, syncAtlas,
+    atlas, define, build, frame, items, syncAtlas, comet,
     get built() { return built; },
     setVeil(a: number) { veilA.value = a; veil.visible = a > 0.002; },
     /** 档位：每个名字多少块碎块 */

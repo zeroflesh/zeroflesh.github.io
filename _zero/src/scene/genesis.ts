@@ -12,7 +12,7 @@ import {
 } from 'three';
 import * as G from './glsl';
 import { H, W, T, DIST, Z_FRONT, CELL, clusters, blocks } from './layout';
-import { TIERS, type Tier, EXPOSURE, OPENER_MS, FF_MS, SMOOTH_S, HITSTOP_MS, SECTION_HEX, NEB_I, INK, REST_PS, DUST, PHONE_GL, QUALITY, hexToLinear, hexToUnit } from './tune';
+import { TIERS, type Tier, EXPOSURE, OPENER_MS, FF_MS, SMOOTH_S, HITSTOP_MS, SECTION_HEX, NEB_I, INK, REST_PS, DUST, PHONE_GL, QUALITY, hexToLinear, hexToUnit, kaiOf, reflOf } from './tune';
 import { createStardust, type ItemDef, type Lang } from './stardust';
 import { createWords, type Box } from './words';
 import { computeState, type State, type V3, type Q, type Fin, EYE, DC, COL, WHALE_L, WHALE_R, qMat, qRot, cl, ss, mix, RING_R, BUILT } from './timeline';
@@ -156,6 +156,9 @@ export function createGenesis(opts: GenesisOpts) {
     uFin: { value: new Vector4(0.24, 0.5, 1.6, 0) },
     // v3.2：这个世界的暗（墨蓝）。门另给一档更暗的，在 doorMat 里盖掉
     uInk: { value: new Vector3(...inkSky) },
+    // v3.7「开天」压成一色靛蓝（glsl.ts 的 kaiGrade）走到哪了；千手院的太阳那几样另给 uGoldK = 1（留暖金）
+    uKai: { value: 0 },
+    uGoldK: { value: 0 },
   };
   const COMMON = G.COMMON, FRAGC = G.COMMON + G.FRAG;
   const additive = (m: ShaderMaterial) => {
@@ -182,7 +185,7 @@ export function createGenesis(opts: GenesisOpts) {
       uGridCol: { value: new Vector3(...COL.law) }, uGap: { value: 0 }, uFloodB: { value: 0 },
       uCalm: { value: 0 }, uNeb: { value: 0 }, uNebI: { value: 1 }, uNebQ: { value: 2 },
       uNebSrc: { value: [0, 1, 2, 3, 4].map(() => new Vector4()) }, uTextWin: { value: new Vector4(0, -0.2, 0.6, 0.15) },
-      uInkW: { value: new Vector3(...hexToUnit(INK.water)) },
+      uInkW: { value: new Vector3(...hexToUnit(INK.water)) }, uScreenH: { value: 1 },
     },
     vertexShader: G.WORLD_VERT,
     fragmentShader: FRAGC + G.WORLD_FRAG,
@@ -247,7 +250,8 @@ export function createGenesis(opts: GenesisOpts) {
     });
   }
   const NMAX = TIERS.high;
-  const sunMat = chipMat(G.SUN_CHIP, NMAX.sun, COL.sun, 1, { uShape: { value: new Vector3(1, 1, 1) }, uSpin: { value: 0 } });
+  const gold = () => ({ value: 1 });   // v3.7「开天」里留暖金（千手院的太阳）
+  const sunMat = chipMat(G.SUN_CHIP, NMAX.sun, COL.sun, 1, { uShape: { value: new Vector3(1, 1, 1) }, uSpin: { value: 0 }, uGoldK: gold() });
   const sunChips = new Mesh(chipGeo(NMAX.sun), sunMat);
   const ringMat = chipMat(G.RING_CHIP, NMAX.ring, COL.ring, 0, { uRot: { value: new Matrix3() }, uSpin: { value: 0 } });
   const ringChips = new Mesh(chipGeo(NMAX.ring), ringMat);
@@ -274,7 +278,7 @@ export function createGenesis(opts: GenesisOpts) {
   const moons = new Mesh(moonGeo, moonMat);
   // 太阳的芯子
   const coreMat = new ShaderMaterial({
-    uniforms: { ...U, uC: sunMat.uniforms.uC, uScale: sunMat.uniforms.uScale, uShape: sunMat.uniforms.uShape, uHeat: { value: 1 }, uGlowCol: { value: new Vector3(...COL.sun) }, uBright: sunMat.uniforms.uBright },
+    uniforms: { ...U, uC: sunMat.uniforms.uC, uScale: sunMat.uniforms.uScale, uShape: sunMat.uniforms.uShape, uHeat: { value: 1 }, uGlowCol: { value: new Vector3(...COL.sun) }, uBright: sunMat.uniforms.uBright, uGoldK: gold() },
     vertexShader: COMMON + G.CORE_VERT,
     fragmentShader: FRAGC + G.CORE_FRAG,
   });
@@ -302,7 +306,7 @@ export function createGenesis(opts: GenesisOpts) {
   const flareMat = additive(new ShaderMaterial({
     uniforms: {
       ...U, uN: { value: NMAX.flares }, uC: sunMat.uniforms.uC, uScale: sunMat.uniforms.uScale, uSpin: sunMat.uniforms.uSpin,
-      uIgnite: { value: 0 }, uFlare: { value: 0 }, uGlowCol: { value: new Vector3(...COL.sun) },
+      uIgnite: { value: 0 }, uFlare: { value: 0 }, uGlowCol: { value: new Vector3(...COL.sun) }, uGoldK: gold(),
     },
     vertexShader: COMMON + G.FLARE_VERT,
     fragmentShader: FRAGC + G.FLARE_FRAG,
@@ -531,6 +535,7 @@ export function createGenesis(opts: GenesisOpts) {
     // 字摆在哪只跟版面（CSS 像素）有关：只换分辨率（降档）不重排（重排一回手机上几十毫秒）
     if (resized) words.markDirty();
     worldMat.uniforms.uRes.value.set(bw, bh);
+    worldMat.uniforms.uScreenH.value = bh;
     res.set(bw, bh);
     const s = TIERS[tier].refl;
     reflRT.setSize(Math.max(2, Math.round(bw * s)), Math.max(2, Math.round(bh * s)));
@@ -817,7 +822,8 @@ export function createGenesis(opts: GenesisOpts) {
   }
 
   function apply(s: State, now: number, dt: number) {
-    const brk = breathT0 >= 0 && !opts.reduced ? 1 + 0.028 * Math.sin(((now - breathT0) / 7000) * Math.PI * 2) : 1;
+    // 门后那盏光轻轻呼吸（真实时间）。v3.7：网址带 ?t=（时钟定住，截图、验收比像素用）就不呼吸——同一个进度、同一个时钟，画面每一帧都一样
+    const brk = breathT0 >= 0 && !opts.reduced && opts.freezeT == null ? 1 + 0.028 * Math.sin(((now - breathT0) / 7000) * Math.PI * 2) : 1;
     // 指着的那样慢慢亮起来（约 0.2 秒），移开慢慢回去；只在天上（造物散到各自位置以后）才有
     for (let k = 0; k < 5; k++) {
       const goal = hotGoal === k && s.fam > 0.5 ? 1 : 0;
@@ -850,6 +856,10 @@ export function createGenesis(opts: GenesisOpts) {
     outTo[4].set(0, 60, Z_FRONT + 90);
     doorMat.uniforms.uSeam.value = s.slit;
     doorMat.uniforms.uSlitI.value = s.slitGlow * (s.a[1] < 1 ? 1 : 0.5);
+
+    // v3.7「开天」：从第六幕走进来那一段，颜色慢慢收成一色靛蓝（往回滑倒着放）；水里不再照出东西（倒影那一遍也不画了）
+    U.uKai.value = kaiOf(s.P);
+    worldMat.uniforms.uReflOn.value = reflOf(s.P);
 
     // 第七幕「开天」
     U.uRise.value = s.rise;
@@ -905,8 +915,10 @@ export function createGenesis(opts: GenesisOpts) {
       ringMat.uniforms.uScale.value = s.ring.scale;
       setM3(ringMat.uniforms.uRot.value, s.ring.rot);
       ringMat.uniforms.uSpin.value = s.ring.spin;
-      ringMat.uniforms.uGlow.value = 0.55 * s.ring.glow;
-      ringMat.uniforms.uEmit.value = 0.5 * s.ring.glow * lift(1, 1.1);
+      // v3.7「开天」一色靛蓝：星环原来是暗的碎石衬在亮的品红星云前面，星云压暗以后就看不见了——让它自己亮一点，靠深浅跟星云分开
+      const kr = U.uKai.value;
+      ringMat.uniforms.uGlow.value = 0.55 * s.ring.glow + 0.5 * kr;
+      ringMat.uniforms.uEmit.value = (0.5 * s.ring.glow + 1.4 * kr) * lift(1, 1.1);
       ringMat.uniforms.uBright.value = lift(1, 0.6);
       moonMat.uniforms.uGlow.value = 0.9 * s.ring.glow;
       moonMat.uniforms.uEmit.value = 0.35 * s.ring.glow;
@@ -1249,7 +1261,11 @@ export function createGenesis(opts: GenesisOpts) {
   }
   /** 倒影 + 正画（+ 字）：这一帧、试画都走这一套（试画不画字、不铺到画布上） */
   function drawScene(withText: boolean) {
-    // 倒影：门和造物沿水面翻过来再画一遍（低档只画门）
+    // 倒影：门和造物沿水面翻过来再画一遍（低档只画门）。v3.7「开天」不要倒影：水里什么都不照，这一遍整个不画
+    if (worldMat.uniforms.uReflOn.value > 0) drawRefl();
+    drawMain(withText);
+  }
+  function drawRefl() {
     const tierCfg = TIERS[tier];
     const vis0 = mainOnly.map((o) => o.visible);
     const savedChips = chipMeshes.map((o) => o.visible);
@@ -1274,6 +1290,8 @@ export function createGenesis(opts: GenesisOpts) {
     [...orbitLines, constLine].forEach((o, i) => (o.visible = lineVis[i]));
     mirrorOnly.forEach((o) => (o.visible = false));
     swarms.forEach((m, i) => (m.visible = swarmVis[i]));
+  }
+  function drawMain(withText: boolean) {
     if (sceneRT) {
       // 画面照档位的分辨率画进 sceneRT → 放大铺满画布 → 清楚的字按原生分辨率画在上面（造物在字前面就按深度挡住）
       renderer.setRenderTarget(sceneRT);
@@ -1398,7 +1416,8 @@ export function createGenesis(opts: GenesisOpts) {
     const mt = sd.items.get('motto');
     if (mt && textOn && textReady) {
       motU.uMotA.value.copy(mt.u.uAnchor.value); motU.uMotR.value.copy(mt.u.uRight.value); motU.uMotU.value.copy(mt.u.uUp.value);
-      motU.uMotN.value.copy(mt.u.uNorm.value); motU.uMotF.value = mt.vis ? mt.u.uF.value : 0; motU.uMotLang.value = words.lang;
+      // v3.7：中文那句话写成光书（一个字一颗彗星），天上的星不再聚成它：换到中文就散回天上
+      motU.uMotN.value.copy(mt.u.uNorm.value); motU.uMotF.value = mt.vis ? mt.u.uF.value * (mt.kaiZh ? 1 - words.lang : 1) : 0; motU.uMotLang.value = mt.kaiZh ? 0 : words.lang;
     } else motU.uMotF.value = 0;
     wordsMs += (performance.now() - w0 - wordsMs) * 0.05;
 

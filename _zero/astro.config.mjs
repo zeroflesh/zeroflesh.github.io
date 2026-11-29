@@ -3,6 +3,7 @@
 import { defineConfig } from 'astro/config';
 import mdx from '@astrojs/mdx';
 import tailwindcss from '@tailwindcss/vite';
+import guangshu from './scripts/guangshu/vite.mjs';
 
 export default defineConfig({
   site: 'https://zeroflesh.github.io',
@@ -15,7 +16,8 @@ export default defineConfig({
     inlineStylesheets: 'always',
   },
   integrations: [mdx()],
-  vite: { plugins: [tailwindcss()] },
+  // v3.7 光书：只把站上写成光书的那些字的笔画打进包里（virtual:guangshu，见 scripts/guangshu/vite.mjs）
+  vite: { plugins: [tailwindcss(), guangshu()] },
   devToolbar: { enabled: false },
   prefetch: false,
 });

@@ -6,7 +6,7 @@ const { compact = false } = Astro.props;
 const mail = ['oilsongchengmin', 'gmail.com'].join('@');
 ---
 <footer class={`ft ${compact ? 'ft-compact' : ''}`}>
-  <p class="ft-co"><span class="ft-name" lang="zh-CN">零肉身造物 | Zero-Flesh Creation</span> <T k="company.p1" /> <T k="company.motto" /></p>
+  <p class="ft-co"><span class="ft-name"><span lang="zh-CN">零肉身造物</span> | <span lang="en">Zero-Flesh Creation</span></span> <T k="company.p1" /> <T k="company.motto" /></p>
   <T as="p" class="ft-addr" k="company.addr" />
   {!compact && (
     <p class="ft-mail"><a href={`mailto:${mail}?subject=${encodeURIComponent('零肉身造物 · Zero-Flesh Creation')}`} title={mail}><T k="foot.mail" /></a></p>

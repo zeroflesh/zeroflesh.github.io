@@ -1,0 +1,19 @@
+---
+// v3.7 光书（静态那份）：一行楷书，用笔画轮廓直接画成 SVG（数据跟首页 3D 那份同一套：virtual:guangshu，文鼎 AR PL 楷体）。
+// 栏目页的中文大标题用它（单子第 3 节：栏目页 h1 不写，直接是写好的样子，淡进来就行）。读屏不念它（aria-hidden），真字另外放（.sr）。
+import { KAI } from 'virtual:guangshu';
+import { kaiLine } from '../../i18n/guangshu';
+
+interface Props { text: string; class?: string; ls?: number }
+const { text, class: cls, ls = 0.08 } = Astro.props;
+const chars = [...kaiLine(text)].filter((c) => KAI[c]);
+const adv = 1024 * (1 + ls);
+const W = Math.max(1024, chars.length * 1024 + Math.max(0, chars.length - 1) * 1024 * ls);
+---
+<svg class={cls} viewBox={`0 0 ${W.toFixed(0)} 1024`} aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+  {chars.map((c, i) => (
+    <g transform={`translate(${(i * adv).toFixed(1)} 900) scale(1 -1)`}>
+      {KAI[c].s.map((d) => <path d={d} />)}
+    </g>
+  ))}
+</svg>

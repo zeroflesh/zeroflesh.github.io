@@ -1,0 +1,10 @@
+---
+// v3.7：栏目页大标题——英文照旧是字；中文是光书（楷书 SVG，淡进来），真字留给读屏、搜索、复制（.sr）
+import Kai from './Kai.astro';
+import { t } from '../../i18n/ui';
+
+interface Props { k: string }
+const { k } = Astro.props;
+const en = t('en', k), zh = t('zh', k);
+---
+<span data-l="en" lang="en">{en}</span><span data-l="zh" lang="zh-CN"><span class="sr">{zh}</span><Kai text={zh} class="kai-h1" /></span>

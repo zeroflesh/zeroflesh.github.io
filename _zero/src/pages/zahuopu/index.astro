@@ -2,6 +2,7 @@
 // /zahuopu 赛博杂货铺（02）：大白话名字的小工具都摆在这儿。每张卡指向工具原来的网址，一个网址都不改。
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import T from '../../components/core/T.astro';
+import KaiTitle from '../../components/core/KaiTitle.astro';
 import { shop } from '../../data/tools';
 import { t } from '../../i18n/ui';
 import { QIANSHOU } from '../../data/sites';
@@ -9,7 +10,7 @@ import { QIANSHOU } from '../../data/sites';
 <BaseLayout current="zahuopu" title={{ en: t('en', 'zahuopu.h1'), zh: t('zh', 'zahuopu.h1') }} desc={{ en: t('en', 'zahuopu.lede'), zh: t('zh', 'zahuopu.lede') }}>
   <header class="wrap page-head">
     <p class="page-no">02 / 05</p>
-    <h1 class="page-h1"><T k="zahuopu.h1" /></h1>
+    <h1 class="page-h1"><KaiTitle k="zahuopu.h1" /></h1>
     <T as="p" class="page-lede" k="zahuopu.lede" />
     <p class="open label"><span class="lamp" aria-hidden="true"></span><T k="zahuopu.sign" /></p>
   </header>

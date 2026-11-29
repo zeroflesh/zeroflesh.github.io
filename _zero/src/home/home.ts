@@ -8,8 +8,12 @@
 //     点了「进去」一口气扎进去，中途滑、点、滚轮都不打断；从栏目页后退回来，直接就在离开时那一幕的展示位置。
 //   - 10:31 选的 A 星尘字：字也是造出来的（../scene/stardust.ts、words.ts）。页面里的文字和链接照旧在 DOM 里（读屏、Tab、搜索、翻译开关都靠它），
 //     只是看不见；画面上看到的是 3D 的那份，这里每帧把真字摆到 3D 那份在屏幕上的位置，两份对得上、点的位置也对得上。
+// v3.7（Song 11-28 23:35 – 11-29 11:30）：中文大字写成「光书」（textDefs 里标 kai：一颗彗星照笔顺写出来，画在 3D 里）；
+//   「进去」也画进 3D（名字正下方的落款，跟名字同一束光），页面里那个「进去」只留点得到的框；
+//   页尾改片尾字幕：挪到地平线下面那片暗水里，停在「开天」的展示位置时看不见，往下再滑一点（滑过「开天」以后），画面跟着往上走、字幕从下面出来。
 import * as sound from './sound';
-import { SCROLL, DIVE_MS, HITSTOP_MS, SECTION_HEX, NAMES, REST_PS, restP, DUST, type Tier } from '../scene/tune';
+import { SCROLL, DIVE_MS, HITSTOP_MS, SECTION_HEX, NAMES, REST_PS, restP, DUST, KAISHU, type Tier } from '../scene/tune';
+import { kaiLine } from '../i18n/guangshu';
 import { scrollToP, pToScroll, qRot, ss, type State, type V3 } from '../scene/timeline';
 import type { Genesis, Marks } from '../scene/genesis';
 import type { ItemDef } from '../scene/stardust';
@@ -27,7 +31,7 @@ const ticks = [...document.querySelectorAll<HTMLButtonElement>('[data-tick]')];
 const ticksNav = document.querySelector<HTMLElement>('[data-ticks]')!;
 const endBox = document.querySelector<HTMLElement>('[data-end]')!;
 const mottoEl = document.querySelector<HTMLElement>('.motto')!;
-const footEl = document.querySelector<HTMLElement>('[data-foot]')!;
+const footEl = document.querySelector<HTMLElement>('[data-credits]')!;   // v3.7 片尾字幕（地平线下面那片暗水里）
 const still = document.querySelector<HTMLImageElement>('.still')!;
 const stills: { l: string[]; p: string[] } = JSON.parse(still.dataset.stills || '{"l":[],"p":[]}');
 const nMoons = Number(stage.dataset.moons || 0);
@@ -228,6 +232,18 @@ window.addEventListener('pageshow', (e) => {
   if (rest >= 7) root.setAttribute('data-names-now', '');
 });
 const plain = (e: MouseEvent) => e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0;
+// v3.7「进去」画在 3D 里：页面里那个框指上去、按下去、Tab 到它，3D 那道底线亮一档
+document.querySelectorAll<HTMLAnchorElement>('[data-go]').forEach((a) => {
+  const k = Number(a.dataset.go);
+  const hot = (on: boolean) => g?.words.setGoHot(k, on);
+  a.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') hot(true); });
+  a.addEventListener('pointerleave', () => hot(false));
+  a.addEventListener('pointerdown', () => hot(true));
+  a.addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') hot(false); });
+  a.addEventListener('pointercancel', () => hot(false));
+  a.addEventListener('focus', () => hot(a.matches(':focus-visible')));
+  a.addEventListener('blur', () => hot(false));
+});
 document.querySelectorAll<HTMLAnchorElement>('[data-go]').forEach((a) => {
   a.addEventListener('click', (e) => {
     if (plain(e)) return;
@@ -288,8 +304,15 @@ function measureNames() {
     top: hd ? hd.getBoundingClientRect().bottom - ur.top - 4 : 56,
     ticks: rel(ticksNav.getBoundingClientRect()),
     motto: rel(mottoEl.getBoundingClientRect()),
-    foot: rel(footEl.getBoundingClientRect()),
+    // v3.7：页尾挪到地平线下面那片暗水里（片尾字幕，停在「开天」时不在画面里）：天上的名字照样不进水里——水面那一截当页尾那块不能压的地方
+    foot: waterBox(ur.width, ur.height),
   };
+}
+/** 「开天」那片天最后地平线以下那一截水（屏幕坐标，相对字那一层） */
+function waterBox(W: number, H: number): Box {
+  let hy = H * 0.745;
+  try { const m = g?.marksAt(7, 5); if (m && m.horizon > 0 && m.horizon < H) hy = m.horizon; } catch { /* 量不到就按 0.745 */ }
+  return { x: 0, y: hy, w: W, h: H - hy };
 }
 const grow = (b: Box, d: number): Box => ({ x: b.x - d, y: b.y - d, w: b.w + 2 * d, h: b.h + 2 * d });
 const inner = (b: Box): Box => ({ x: b.x + PAD_X, y: b.y + PAD_Y, w: Math.max(1, b.w - 2 * PAD_X), h: Math.max(1, b.h - 2 * PAD_Y) });
@@ -635,10 +658,10 @@ window.addEventListener('pointerup', (e) => {
   downAt = null;
   if (!d || d.id !== e.pointerId || going) return;
   if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 12 || performance.now() - d.t > 800 || (glide.userScrollT > d.t && Math.abs(window.scrollY - d.sy) > 6)) return;
-  const k = hitTest(e.clientX, e.clientY, e.pointerType !== 'mouse');
+  const k = hitTest(e.clientX, e.clientY + creditShift, e.pointerType !== 'mouse');
   if (k >= 0) diveSky(k);
 }, { passive: true });
-window.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') hoverXY = [e.clientX, e.clientY]; }, { passive: true });
+window.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') hoverXY = [e.clientX, e.clientY + creditShift]; }, { passive: true });
 document.addEventListener('mouseleave', () => { hoverXY = null; });
 
 /** 天上那片：名字什么时候亮、什么时候收；亮着就每帧跟着造物摆（3D 的星尘字按这些框放进去） */
@@ -781,18 +804,25 @@ function textDefs(): ItemDef[] {
   const wmEnA = document.querySelector('.wm-a[data-l="en"]'), wmZhA = document.querySelector('.wm-a[data-l="zh"]');
   const wmEnB = document.querySelector('.wm-b[data-l="en"]'), wmZhB = document.querySelector('.wm-b[data-l="zh"]');
   const t = (el: Element | null) => (el?.textContent ?? '').trim();
-  defs.push({ id: 'wmA', lines: { en: [t(wmEnA)], zh: [t(wmZhA)] }, ls: { en: 0.46, zh: 0.72 }, lh: 1, scale: { en: 1, zh: pxOf(wmZhA) / pxOf(wmEnA) }, src: -1, count: 0, glow: [1, 1, 1], hot: false, emit: 0 });
+  // v3.7 光书：中文这几份写成楷书（kai），字距一律不超过 .08em（KAISHU.ls）；画面上写的字不带标点（DOM 里的真字照原文）
+  const ks = KAISHU.ls;
+  defs.push({ id: 'wmA', lines: { en: [t(wmEnA)], zh: [kaiLine(t(wmZhA))] }, ls: { en: 0.46, zh: ks }, lh: 1, scale: { en: 1, zh: pxOf(wmZhA) / pxOf(wmEnA) }, src: -1, count: 0, glow: [1, 1, 1], hot: false, emit: 0, kai: { seq: 0 } });
   defs.push({ id: 'wmB', lines: { en: [t(wmEnB)], zh: [t(wmZhB)] }, ls: { en: 1.1, zh: 0.5 }, lh: 1, scale: { en: 1, zh: pxOf(wmZhB) / pxOf(wmEnB) }, src: -1, count: 0, glow: [1, 1, 1], hot: false, emit: 0 });
   for (let k = 2; k <= 6; k++) {
     const nm = names[k - 2];
-    defs.push({ id: `a${k}`, lines: { en: [nmText(nm, 'en')], zh: [nmText(nm, 'zh')] }, ls: { en: 0.28, zh: 0.48 }, lh: 1, src: k - 2, count: DUST.actN, glow: hexLin[k - 2], hot: k === 2 || k === 5, emit: k === 6 ? 1.1 : k === 3 ? 0.55 : 0.4 });
+    defs.push({ id: `a${k}`, lines: { en: [nmText(nm, 'en')], zh: [kaiLine(nmText(nm, 'zh'))] }, ls: { en: 0.28, zh: ks }, lh: 1, src: k - 2, count: DUST.actN, glow: hexLin[k - 2], hot: k === 2 || k === 5, emit: k === 6 ? 1.1 : k === 3 ? 0.55 : 0.4, kai: { seq: 0 } });
+    // v3.7「进去」：名字的落款（英文 ENTER、中文楷书「进去」，后面一笔细光的箭头，底下一道同色的细光线）
+    const go = cards.get(k)?.go;
+    const goT = (l: 'en' | 'zh') => (go?.querySelector(`[data-l="${l}"]`)?.textContent ?? (l === 'en' ? 'Enter' : '进去')).trim();
+    defs.push({ id: `g${k}`, lines: { en: [`${goT('en').toUpperCase()} →`], zh: [`${kaiLine(goT('zh'))} →`] }, ls: { en: 0.26, zh: ks }, lh: 1, src: -1, count: 0, glow: [1, 1, 1], hot: false, emit: 0, kai: { seq: 0 }, line: true });
   }
   for (let j = 0; j < 5; j++) {
     const nm = names[j];
-    defs.push({ id: `s${j}`, lines: { en: [nmText(nm, 'en')], zh: [nmText(nm, 'zh')] }, ls: { en: 0.26, zh: 0.42 }, lh: 1, scale: { en: 1, zh: skyPx('zh') / skyPx('en') }, src: j, count: DUST.skyN, glow: hexLin[j], hot: j === 0 || j === 3, emit: j === 4 ? 1.1 : j === 1 ? 0.55 : 0.4 });
+    defs.push({ id: `s${j}`, lines: { en: [nmText(nm, 'en')], zh: [kaiLine(nmText(nm, 'zh'))] }, ls: { en: 0.26, zh: ks }, lh: 1, scale: { en: 1, zh: skyPx('zh') / skyPx('en') }, src: j, count: DUST.skyN, glow: hexLin[j], hot: j === 0 || j === 3, emit: j === 4 ? 1.1 : j === 1 ? 0.55 : 0.4, kai: { seq: 0 } });
   }
   const halves = (l: 'en' | 'zh') => [...mottoEl.querySelectorAll(`[data-l="${l}"] .mh`)].map((e) => (e.textContent ?? '').trim()).filter(Boolean);
-  defs.push({ id: 'motto', lines: { en: halves('en'), zh: halves('zh') }, ls: { en: 0.06, zh: 0.2 }, lh: 1.5, scale: { en: 1, zh: mottoPx('zh') / mottoPx('en') }, src: 5, count: 2600, glow: [1, 1, 1], hot: false, emit: 0 });
+  // 「开天」那句话：中文两行、不带标点（「把折磨肉体的活交给代码」/「把肉身还给生活」），一个字接一个字起笔
+  defs.push({ id: 'motto', lines: { en: halves('en'), zh: halves('zh').map(kaiLine).filter(Boolean) }, ls: { en: 0.06, zh: ks }, lh: 1.5, scale: { en: 1, zh: mottoPx('zh') / mottoPx('en') }, src: 5, count: 2600, glow: [1, 1, 1], hot: false, emit: 0, kai: { seq: KAISHU.seq } });
   return defs;
 }
 /** 天上名字、那句话的字号（照 CSS 的；中英可能不一样） */
@@ -831,6 +861,13 @@ function relayoutText() {
   const phone = W < 600 && W < H;
   g.words.setObstacles({ top: hdr ? hdr.getBoundingClientRect().bottom - ur.top + 4 : 64, ticks: rel(ticksNav), bottom: phone ? 108 : 36 });
   g.words.setFixed({ wm: a && b ? { a, b } : null, wmPx: { a: pa, b: pb }, motto: motto ? { box: motto, lines: 2 } : null, mottoPx: mp, skyPx: sp, listPx: 19 });
+  // v3.7「进去」：页面里那个点得到的框照 3D 那份落款的宽（字本身看不见），不小于 44 × 44
+  const gp = g.words.goPx();
+  for (const [k, c] of cards) {
+    const it = g.stardust.items.get(`g${k}`);
+    if (!it?.lay[l]) continue;
+    c.go.style.setProperty('--gw', `${(it.lay[l]!.w * gp).toFixed(1)}px`);
+  }
   // 天上名字、退路列表：点得到的框照 3D 那份字的大小（字本身看不见）
   names.forEach((nm, j) => {
     const it = g!.stardust.items.get(`s${j}`);
@@ -888,6 +925,41 @@ async function startText() {
     g?.setTextOn(false);
   }
 }
+
+// ———————————— v3.7 片尾字幕：滑过「开天」以后，画面跟着往上走，字幕从下面那片暗水里出来 ————————————
+// 停在「开天」的展示位置（滚动 = P 7 那一格）时字幕整个在画面底下，看不见；再往下滑多少，画面（画布和上面那层字）就往上挪多少，
+// 字幕紧贴着画面底边跟上来——跟普通网页往下滚一样。页面总长 = 七幕 + 一屏 + 字幕那一截（--cred-h），滑到底最后一行正好在可见区域底边上面
+// （底下留出 iPhone Safari 浮动工具栏、安全区那一截，见 index.astro 的 .credits）。
+const track = document.querySelector<HTMLElement>('.track')!;
+let creditShift = 0, vvDy = 0;
+const restY7 = () => Math.ceil(scrollYFor(7));
+function shiftLayers() {
+  const d = Math.max(0, Math.round(window.scrollY - restY7()));
+  creditShift = d;
+  const y = vvDy - d;
+  const tf = y ? `translate3d(0, ${y}px, 0)` : '';
+  if (stage.style.transform !== tf) { stage.style.transform = tf; uiLayer.style.transform = tf; }
+  root.toggleAttribute('data-credits', d > 0);
+}
+/** 字幕每一行都不折：放不下就把那一行字号降一点（最多降到 0.8 倍）；还放不下才在那句话里自然停顿的地方断开（.cc 一段一段，不断在词中间） */
+function fitCredits() {
+  const lines = [...footEl.querySelectorAll<HTMLElement>('.cl')].filter((el) => el.offsetParent);
+  // 量法：先让这一行不许折（nowrap），字比这一行宽就是放不下
+  const over = (el: HTMLElement) => { el.style.whiteSpace = 'nowrap'; const o = el.scrollWidth > el.clientWidth + 0.5; el.style.whiteSpace = ''; return o; };
+  for (const el of lines) {
+    el.style.fontSize = '';
+    const fs = parseFloat(getComputedStyle(el).fontSize) || 11;
+    let k = 1;
+    while (over(el) && k > 0.8) { k -= 0.04; el.style.fontSize = `${(fs * k).toFixed(2)}px`; }
+  }
+  track.style.setProperty('--cred-h', `${Math.ceil(footEl.getBoundingClientRect().height)}px`);
+  shiftLayers();
+}
+window.addEventListener('scroll', shiftLayers, { passive: true });
+window.addEventListener('resize', () => { fitCredits(); });
+document.addEventListener('zero:lang', () => requestAnimationFrame(fitCredits));
+document.fonts?.ready.then(fitCredits).catch(() => { /* 字体没载到也照样 */ });
+fitCredits();
 
 // —— 没有 WebGL：每幕一张静态图，字和链接照常（新字体的普通文字）——
 function fallback() {
@@ -988,10 +1060,8 @@ async function boot() {
   const vv = window.visualViewport;
   if (vv) {
     const align = () => {
-      const dy = vv.scale > 1.01 ? 0 : Math.round(vv.offsetTop);
-      const tf = dy ? `translateY(${dy}px)` : '';
-      stage.style.transform = tf;
-      uiLayer.style.transform = tf;
+      vvDy = vv.scale > 1.01 ? 0 : Math.round(vv.offsetTop);
+      shiftLayers();   // v3.7：跟片尾字幕那一截一起摆
     };
     vv.addEventListener('resize', align);
     vv.addEventListener('scroll', align);
@@ -1017,6 +1087,13 @@ async function boot() {
     cost: () => ({ measure: g?.measureMs ?? 0, names: namesMs, words: g?.wordsMs ?? 0 }),
     // v3.5：一份星尘字聚到哪了（测速每帧看，比 dust() 轻）；开头定档定到哪了；照自动降档降一步（黑屏回归用）；帧数读数（?fps 那一份）
     f: (id: string) => g?.words.f(id) ?? 0,
+    // v3.7 光书：中文那份写到哪了；验收「一笔不少」：光书一律摆成写完的样子；片尾字幕：画面往上挪了多少、字幕每一行的框
+    w: (id: string) => g?.words.w(id) ?? 0,
+    kaiFull: (on: boolean) => g?.words.setKaiFull(on),
+    box: (id: string, l?: 'en' | 'zh') => (g ? g.words.screenBox(id, g.camera, l ?? lang()) : null),
+    kaiGlyphs: (id: string) => (g ? g.words.kaiScreen(id, g.camera) : []),
+    comets: () => g?.stardust.comet.n ?? 0,
+    credits: () => ({ shift: creditShift, restY: restY7(), maxY: document.documentElement.scrollHeight - innerHeight, box: footEl.getBoundingClientRect().toJSON(), lines: [...footEl.querySelectorAll<HTMLElement>('.cl')].filter((el) => el.offsetParent).map((el) => ({ text: el.textContent?.trim(), ...el.getBoundingClientRect().toJSON(), lh: parseFloat(getComputedStyle(el).lineHeight), fs: parseFloat(getComputedStyle(el).fontSize) })) }),
     q: () => g?.q() ?? null,
     drop: () => g?.drop() ?? false,
     fps: () => (g ? { ...g.fps(), walk: glide.walk } : null),
@@ -1024,7 +1101,7 @@ async function boot() {
     dust: () => ({
       on: dustOn, rt: g?.rt ?? false, lang: g?.words.lang ?? 0,
       f: Object.fromEntries(['wmA', 'wmB', 'a2', 'a3', 'a4', 'a5', 'a6', 'motto', 's0', 's1', 's2', 's3', 's4'].map((id) => [id, +(g?.words.f(id) ?? 0).toFixed(3)])),
-      boxes: Object.fromEntries(['wmA', 'wmB', 'a2', 'a3', 'a4', 'a5', 'a6', 'motto', 's0', 's1', 's2', 's3', 's4'].map((id) => [id, g ? g.words.screenBox(id, g.camera, lang()) : null])),
+      boxes: Object.fromEntries(['wmA', 'wmB', 'a2', 'a3', 'a4', 'a5', 'a6', 'g2', 'g3', 'g4', 'g5', 'g6', 'motto', 's0', 's1', 's2', 's3', 's4'].map((id) => [id, g ? g.words.screenBox(id, g.camera, lang()) : null])),
       glyphs: g?.stardust.atlas.glyphs.size ?? 0,
       place: g?.words.debug(),
       atlas: g ? [g.stardust.atlas.W, g.stardust.atlas.H] : null,

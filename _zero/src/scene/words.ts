@@ -6,9 +6,14 @@
 //   - 天上五个名字：摆法、避让照 v3.2（home.ts 每帧在屏幕上挑好位置），这里按那样造物的远近放进 3D，从各自那样造物身上聚出来。
 //     退路 B（矮的手机竖屏、手机横着）：点「目录」画面压暗，五个名字竖着一列，也用星尘聚，排在天上同一个深度上。
 //   - 首屏 wordmark：不飞、不聚；跟门一样早就在暗里（比墨蓝再暗一点的一块），门后的光升起来才把它照出来。
+// v3.7 光书（Song 11-28 23:55 选 B）：中文那份（栏目名、天上五个名字、那句话、首屏 wordmark、「进去」）是楷书，一颗彗星照笔顺写出来。
+//   写到哪是 P 的函数（tune.ts 的 KAISHU）：停在展示位置时一定写完，往回滑倒着擦掉；不另起计时器。笔头（stardust 的 comet）每帧在这里算：
+//   从那一幕的造物身上飞出来，落到第一笔的起笔处，照中线一笔一划走，提笔的时候在空中挪过去。英文照旧是星尘聚的。
+//   「进去」（g2–g6，单子第 5 节）：名字正下方的落款，跟名字同一个色、同样的光晕（每帧一起定），中文是楷书（名字写完那一刻淡进来）。
+//   「开天」（第 7 节）：天上五个名字、那句话用靛蓝的浅调（同色不同调），千手院带一点点金。
 import { Matrix3, PerspectiveCamera, Vector3 } from 'three';
-import type { Stardust, Lang, ItemRt } from './stardust';
-import { REST_PS, ACT_HEX, DUST, hexToUnit } from './tune';
+import { KAI_FLY, type Stardust, type Lang, type ItemRt, type KaiGlyph } from './stardust';
+import { REST_PS, ACT_HEX, DUST, KAISHU, KAITIAN, hexToUnit, kaiOf } from './tune';
 import { qMat, ss, mix, cl, WHALE_L, RING_R, ORBITS, type State, type V3 } from './timeline';
 import { H as DH, W as DW, Z_FRONT } from './layout';
 
@@ -17,6 +22,7 @@ interface Circle { x: number; y: number; r: number }
 interface Placed { anchor: Vector3; right: Vector3; up: Vector3; norm: Vector3; px: number; depth: number }
 
 const ACT_IDS = ['a2', 'a3', 'a4', 'a5', 'a6'];
+const GO_IDS = ['g2', 'g3', 'g4', 'g5', 'g6'];
 const SKY_IDS = ['s0', 's1', 's2', 's3', 's4'];
 const HEX = [ACT_HEX.sun, ACT_HEX.ring, ACT_HEX.life, ACT_HEX.fire, ACT_HEX.law];
 
@@ -40,6 +46,7 @@ export function createWords(o: {
   let hideAll = false;                   // 验收用：整页的星尘字先藏起来（量「开天」那句话的倒影：有字、没字各拍一张比亮度）
   const pdebug = new Map<string, unknown>();   // 验收看：每个栏目名在它那一幕的展示位置上挑在了哪、扣了多少分
   const f = new Map<string, number>();    // 显示出来的「聚到哪了」（按真实时间稍微追一下，倒着滑就倒放）
+  const kf = new Map<string, number>();   // v3.7 光书：中文那份写到哪了 × 看不看得见（照 P 算，不追）
   let obst = { top: 60, ticks: null as Box | null, bottom: 40 };
   let wmRects: { a: Box; b: Box } | null = null;
   let mottoRect: { box: Box; lines: number } | null = null;
@@ -53,6 +60,8 @@ export function createWords(o: {
   let snapNext = false;
   let dirty = true;
   let fast = false;                      // v3.5：自己走的时候几乎不追（DUST.smoothGlide）
+  const goHot = [0, 0, 0, 0, 0], goHotGoal = [0, 0, 0, 0, 0];   // v3.7「进去」：指着、按着的那个亮一档
+  const kaiFull = { on: false };         // 验收用：光书一律摆成写完的样子（量「一笔不少」：跟停稳以后的比）
 
   // —— 小工具：投影、按远近放回 3D ——
   function proj(cam: PerspectiveCamera, p: V3 | Vector3) {
@@ -95,6 +104,8 @@ export function createWords(o: {
     if (phone) return DUST.actPxPhone;
     return Math.max(DUST.actPx[0], Math.min(DUST.actPx[1], w * DUST.actPx[2]));
   }
+  /** v3.7「进去」的字号：名字的 0.4 倍（手机上不小于 9.5 像素） */
+  const goPx = () => Math.max(9.5, actPx() * 0.4);
 
   // —— 造物在屏幕上的样子（第 k 样：0 日 1 环 2 鲸 3 器 4 轨道），用一串小圆表示（量「压没压」）——
   function bodyCircles(cam: PerspectiveCamera, s: State, k: number): Circle[] {
@@ -160,8 +171,10 @@ export function createWords(o: {
     const portrait = W / H < 0.8;
     const px = actPx();
     const tw = Math.max(it.lay.en.w, it.lay.zh.w) * px, th = Math.max(it.lay.en.h, it.lay.zh.h) * px;
-    const goW = 120, goH = 44, gap2 = 6;
-    const bw = Math.max(tw, goW), bh = th + gap2 + goH;
+    // 名字下面那一行「进去」：v3.7 起是 3D 里的落款（名字的 0.4 倍，看得见的那一截比以前的「进去」还小一点）；
+    // 挑位置照旧按以前那一块（120 × 44、看得见的 100 × 20）算——英文界面的名字摆在哪一个像素都不变
+    const goWb = 120, goH = 44, gap2 = 6;
+    const bw = Math.max(tw, goWb), bh = th + gap2 + goH;
     const own = bodyCircles(pcam, s, k - 2);
     const others: Circle[] = [];
     for (let j = 0; j < 4; j++) if (j !== k - 2) others.push(...bodyCircles(pcam, s, j));
@@ -270,6 +283,14 @@ export function createWords(o: {
     unproject(pcam, bb.cx, bb.cy, d, p.anchor);
     basis(pcam, d, px, p);
     placed.set(it.def.id, p);
+    // v3.7「进去」：名字正下方，贴着自己的名字（字的正中在名字下沿往下 22 像素：页面里那块点得到的 44 高的框正中）
+    const gid = GO_IDS[k - 2];
+    if (D.items.get(gid)) {
+      const g = placed.get(gid) ?? newPlaced();
+      unproject(pcam, bb.cx, bb.cy + th / 2 + 22, d, g.anchor);
+      basis(pcam, d, goPx(), g);
+      placed.set(gid, g);
+    }
   }
 
   /** 首屏 wordmark、那句话：照页面排版的那块位置，放进 3D（wordmark 跟门一样远，那句话放到星那么远） */
@@ -315,13 +336,23 @@ export function createWords(o: {
     return val;
   };
   const setV = (u: { value: Vector3 }, a: [number, number, number] | Vector3) => (Array.isArray(a) ? u.value.set(a[0], a[1], a[2]) : u.value.copy(a));
-  function apply(it: ItemRt, p: Placed | null, F: number, alpha: number, core: [number, number, number], coreA: number, glow: [number, number, number], shadow: number, reveal = 0) {
+  /** 一份字这一帧：放在哪、英文聚到哪（F）、透明度、颜色。kz：v3.7 中文写成光书的，写到哪（W，照 P 算）、中文那份另外淡进淡出（vis） */
+  function apply(it: ItemRt, p: Placed | null, F: number, alpha: number, core: [number, number, number], coreA: number, glow: [number, number, number], shadow: number, reveal = 0, kz?: { W: number; vis: number }) {
     const u = it.u;
-    const on = !hideAll && !!p && alpha > 0.002 && F > 0.002;
-    it.vis = on;
     const la = 1 - ss(0, 0.5, lang), lz = ss(0.5, 1, lang);
-    it.alpha.en.value = on ? alpha * la : 0;
-    it.alpha.zh.value = on ? alpha * lz : 0;
+    const kai = it.kaiZh && !!kz;
+    // 验收「一笔不少」：已经起了笔的一律摆成写完的样子（没起笔的照旧不出来）
+    const W = kai ? (kaiFull.on && kz!.W > 0.002 ? 1 : kz!.W) : F;
+    const zhOn = kai ? W > 0.002 && kz!.vis > 0.002 : F > 0.002;
+    const base = !hideAll && !!p && alpha > 0.002;
+    const aEn = base && F > 0.002 ? alpha * la : 0;
+    const aZh = base && zhOn ? alpha * lz * (kai ? kz!.vis : 1) : 0;
+    const on = aEn > 0.002 || aZh > 0.002;
+    it.vis = on;
+    it.alpha.en.value = on ? aEn : 0;
+    it.alpha.zh.value = on ? aZh : 0;
+    it.uz.value = W;
+    u.uBreath.value = kai ? 1 : 0;
     for (const l of ['en', 'zh'] as Lang[]) {
       const a = it.alpha[l].value > 0.002;
       if (it.crisp[l]) it.crisp[l]!.visible = a;
@@ -329,6 +360,7 @@ export function createWords(o: {
       if (it.refl[l]) it.refl[l]!.userData.want = a;
     }
     if (!on || !p) { if (it.swarm) it.swarm.visible = false; return; }
+    u.uKaiZh.value = it.kaiZh ? 1 : 0;
     u.uAnchor.value.copy(p.anchor);
     u.uRight.value.copy(p.right);
     u.uUp.value.copy(p.up);
@@ -345,6 +377,85 @@ export function createWords(o: {
     u.uBold.value = Math.max(0, Math.min(0.7, (1.25 - dev) * 0.5));
     if (it.swarm) it.swarm.visible = F > 0.002;
   }
+  // —— v3.7 光书的笔头 ——
+  const cv = new Vector3(), cv2 = new Vector3(), cv3 = new Vector3();
+  /** 第 i 样造物（0 日 1 环 2 鲸 3 器 4 轨道）现在的位置、大概多大（世界单位）：笔头从它身上朝着字那一边飞出来 */
+  function bodyAt(s: State, i: number): [V3, number] {
+    if (i === 0) return [s.sun.c, 46 * s.sun.scale];
+    if (i === 1) return [s.ring.c, RING_R * s.ring.scale * 0.9];
+    if (i === 2) return [s.whale.settle > 0.5 ? s.whale.c : s.whale.mid, WHALE_L * s.whale.scale * 0.25];
+    if (i === 3) return [s.arm.c, 66 * s.arm.scale];
+    return [s.orbits[2].c, s.orbits[2].R];
+  }
+  const hash = (n: number) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+  /** 笔头在这个字的写字时间 ww（0..1，已经落笔）那一刻在哪（字块里的 em）、亮几成（提笔在空中挪的时候暗一点） */
+  function penAt(kg: KaiGlyph, ww: number): [number, number, number] {
+    const f = kg.info;
+    const n = f.t0.length;
+    let j = 0;
+    while (j < n - 1 && ww >= f.t1[j] && ww >= f.t0[j + 1]) j++;
+    const at = (k: number, fr: number): [number, number] => {
+      const m = f.med[k], c = f.cum[k];
+      const np = m.length / 2;
+      if (np < 2) return [m[0], m[1]];
+      let q = 1;
+      while (q < np - 1 && c[q] < fr) q++;
+      const u = c[q] > c[q - 1] ? cl((fr - c[q - 1]) / (c[q] - c[q - 1])) : 0;
+      return [mix(m[(q - 1) * 2], m[q * 2], u), mix(m[(q - 1) * 2 + 1], m[q * 2 + 1], u)];
+    };
+    let x: number, y: number, b = 1;
+    if (ww < f.t0[j]) { [x, y] = at(j, 0); }
+    else if (ww <= f.t1[j]) { [x, y] = at(j, cl((ww - f.t0[j]) / Math.max(1e-5, f.t1[j] - f.t0[j]))); }
+    else if (j < n - 1) {
+      // 提笔：从这一笔的收笔处挪到下一笔的起笔处
+      const u = cl((ww - f.t1[j]) / Math.max(1e-5, f.t0[j + 1] - f.t1[j]));
+      const a = at(j, 1), c = at(j + 1, 0);
+      const e = u * u * (3 - 2 * u);
+      x = mix(a[0], c[0], e); y = mix(a[1], c[1], e); b = 0.55 + 0.45 * Math.abs(2 * u - 1);
+    } else { [x, y] = at(j, 1); }
+    return [kg.x + x * kg.sc, kg.y + y * kg.sc, b];
+  }
+  /** 一份光书正在写的那几个字：每个字一颗彗星。src(i)：第 i 个字的笔头从哪飞来（世界坐标；null = 不飞，直接在起笔处出来） */
+  function comets(it: ItemRt, p: Placed, W: number, a: number, col: [number, number, number], src: (i: number) => V3 | null) {
+    const lay = it.lay.zh;
+    if (!lay || !lay.kai.length || a < 0.01 || W <= 0 || W >= 1 || kaiFull.on) return;
+    const em = p.right.length();
+    lay.kai.forEach((kg, i) => {
+      const wc = cl((W - kg.t0) / Math.max(1e-5, kg.t1 - kg.t0));
+      if (wc <= 0 || wc >= 1) return;
+      let alpha: number;
+      const first = penAt(kg, 0);
+      cv.copy(p.anchor).addScaledVector(p.right, first[0]).addScaledVector(p.up, first[1]);   // 第一笔的起笔处（世界）
+      if (wc < KAI_FLY) {
+        // 飞过来：从造物身上（朝字那一边）弧着飞到起笔处，越近越亮
+        const u = wc / KAI_FLY, e = u * u * (3 - 2 * u);
+        const S = src(i);
+        if (S) {
+          cv2.set(S[0], S[1], S[2]);
+          cv3.copy(cv2).lerp(cv, 0.5).addScaledVector(p.norm, em * 2.2).addScaledVector(p.up, 0.8 + hash(i) * 1.2);
+          const k1 = 1 - e;
+          cv2.multiplyScalar(k1 * k1).addScaledVector(cv3, 2 * k1 * e).addScaledVector(cv, e * e);
+          cv.copy(cv2);
+        }
+        alpha = ss(0, 0.35, u) * (0.75 + 0.25 * e);
+      } else {
+        const ww = (wc - KAI_FLY) / (1 - KAI_FLY);
+        const [x, y, b] = penAt(kg, ww);
+        cv.copy(p.anchor).addScaledVector(p.right, x).addScaledVector(p.up, y);
+        alpha = b * (1 - ss(0.94, 1, ww));
+      }
+      const size = em * kg.sc * KAISHU.comet;
+      D.comet.add(cv.x, cv.y, cv.z, size, col[0], col[1], col[2], alpha * a);
+    });
+  }
+  /** 第 k 幕（2..6）名字写到哪了：照 P 算（这一幕走近展示位置的最后一段，KAISHU.act），停在展示位置时一定写完 */
+  const actW = (a: number) => (o.reduced ? (a >= KAISHU.act[0] ? 1 : 0) : cl((a - KAISHU.act[0]) / (KAISHU.act[1] - KAISHU.act[0])));
+  /** 光书的颜色：白光吃那一幕的光（Song 00:02「千手院那个字，它都带有那个整个页面的颜色」）；光晕就是那一幕的光。
+   *  笔画、光晕是同一个色相（白掺进去只变淡、不变色），名字、「进去」不管笔画粗细，看上去都是同一个色 */
+  const kaiCore = (hx: [number, number, number]): [number, number, number] => [mix(1, hx[0], KAISHU.tint), mix(1, hx[1], KAISHU.tint), mix(1, hx[2], KAISHU.tint)];
+  const kaiGlow = (hx: [number, number, number]): [number, number, number] => [hx[0] * 0.95, hx[1] * 0.95, hx[2] * 0.95];
+  const mixC = (a: [number, number, number], b: [number, number, number], t: number): [number, number, number] => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
+
   function srcFor(it: ItemRt, s: State, k: number) {
     const su = it.swarmU;
     if (!su) return;
@@ -381,22 +492,54 @@ export function createWords(o: {
     diving += (goalDive - diving) * (o.reduced ? 1 : 1 - Math.exp(-dt / 0.12));
     const dv = 1 - diving;
     const white: [number, number, number] = [0.97, 0.975, 0.985];
+    const lz = ss(0.5, 1, lang);
+    D.comet.reset();
     // —— 第二到第六幕 ——
     for (let k = 2; k <= 6; k++) {
       const id = ACT_IDS[k - 2];
       const it = D.items.get(id);
       if (!it) continue;
       const a = P - (k - 1);
-      let goal = ss(DUST.actF[0], DUST.actF[1], a) * (1 - ss(DUST.actOut[0], DUST.actOut[1], a));
-      if (pass && passK !== k) goal = 0;
+      const away = 1 - ss(DUST.actOut[0], DUST.actOut[1], a);
+      let goal = ss(DUST.actF[0], DUST.actF[1], a) * away;
+      const hide = pass && passK !== k;
+      if (hide) goal = 0;
       if (o.reduced) goal = goal > 0.5 ? 1 : 0;
       const F = smoothTo(id, goal, dt);
+      // v3.7 光书：写到哪照 P 算；往前走过这一幕淡掉（不倒着擦），一口气快进路过的不写
+      const W = hide ? 0 : actW(a);
+      const vis = hide ? 0 : away;
+      if (it.kaiZh) kf.set(id, W * vis);
       const hx = hexToUnit(HEX[k - 2]);
-      const core: [number, number, number] = [mix(white[0], hx[0], 0.14), mix(white[1], hx[1], 0.14), mix(white[2], hx[2], 0.14)];
+      const coreEn: [number, number, number] = [mix(white[0], hx[0], 0.14), mix(white[1], hx[1], 0.14), mix(white[2], hx[2], 0.14)];
+      const glowEn: [number, number, number] = [hx[0] * 0.95, hx[1] * 0.95, hx[2] * 0.95];
+      const core = it.kaiZh ? mixC(coreEn, kaiCore(hx), lz) : coreEn;
+      const glow = it.kaiZh ? mixC(glowEn, kaiGlow(hx), lz) : glowEn;
       srcFor(it, s, k - 2);
-      apply(it, placed.get(id) ?? null, F, dv, core, 0.92, [hx[0] * 0.95, hx[1] * 0.95, hx[2] * 0.95], 0.42, o.reduced ? 1 : 0);
+      const p = placed.get(id) ?? null;
+      apply(it, p, F, dv, core, 0.92, glow, 0.42, o.reduced ? 1 : 0, { W, vis });
+      if (p && it.kaiZh && lz > 0.01) {
+        const [c, r] = bodyAt(s, k - 2);
+        comets(it, p, W, dv * vis * lz, kaiGlow(hx), (i) => {
+          cv2.copy(p.anchor).sub(cv3.set(c[0], c[1], c[2])).normalize();
+          return [c[0] + cv2.x * r * 0.9 + (hash(i + k * 7) - 0.5) * r * 0.5, c[1] + cv2.y * r * 0.9 + (hash(i * 3 + k) - 0.5) * r * 0.5, c[2] + cv2.z * r * 0.9];
+        });
+      }
+      // —— v3.7「进去」：跟名字同一个色、同样的光晕；英文名字聚清楚了、中文名字写完那一刻淡进来，跟名字一起淡出 ——
+      const gi = D.items.get(GO_IDS[k - 2]);
+      if (gi) {
+        goHot[k - 2] += (goHotGoal[k - 2] - goHot[k - 2]) * (o.reduced ? 1 : 1 - Math.exp(-dt / 0.08));
+        gi.u.uHot.value = goHot[k - 2];
+        const fEn = ss(0.8, 1, F);
+        const wz = kaiFull.on && W > 0.002 ? 1 : W;
+        const gz = ss(KAISHU.goIn[0], KAISHU.goIn[1], wz) * vis;
+        const gp = placed.get(GO_IDS[k - 2]) ?? null;
+        // 英文跟着名字聚清楚一个字母一个字母亮（照星尘字的先后）；中文直接是写好的样子
+        apply(gi, gp, fEn, dv, core, 0.92, glow, 0.36, o.reduced ? 1 : 0, { W: 1, vis: gz });
+      }
     }
     // —— 那句话 ——
+    const kt = kaiOf(P);
     const mt = D.items.get('motto');
     if (mt) {
       let goal = ss(DUST.motto[0], DUST.motto[1], P);
@@ -404,10 +547,24 @@ export function createWords(o: {
       const F = smoothTo('motto', goal, dt, DUST.smooth * 1.3);
       const p = placed.get('motto') ?? null;
       const tint = p ? o.nebTint([p.anchor.x, p.anchor.y, p.anchor.z]) : white;
-      apply(mt, p, F, dv, [1, 0.985, 0.96], 0.92, [mix(0.75, tint[0], 0.6), mix(0.75, tint[1], 0.6), mix(0.78, tint[2], 0.6)], 0.38, o.reduced ? 1 : 0);
+      // v3.7「开天」：字用同一个靛蓝的浅调（同色不同调，不发五彩光晕）
+      const core = mixC([1, 0.985, 0.96], KAITIAN.core, kt);
+      const glow = mixC([mix(0.75, tint[0], 0.6), mix(0.75, tint[1], 0.6), mix(0.78, tint[2], 0.6)], KAITIAN.glow, kt);
+      const W = o.reduced ? (P >= KAISHU.motto[0] ? 1 : 0) : cl((P - KAISHU.motto[0]) / (KAISHU.motto[1] - KAISHU.motto[0]));
+      if (mt.kaiZh) kf.set('motto', W);
+      apply(mt, p, F, dv, core, 0.92, glow, 0.38, o.reduced ? 1 : 0, { W, vis: 1 });
+      if (p && mt.kaiZh && lz > 0.01) {
+        // 那句话的笔头：从天上（星那么远）一颗颗落下来
+        comets(mt, p, W, dv * lz, KAITIAN.glow, (i) => {
+          // p.right、p.up 一个 em 多长（世界单位），p.norm 是朝镜头的单位向量：往上 5–10 个字、左右散开、往天里退 30 个字那么远
+          cv2.copy(p.anchor).addScaledVector(p.up, 5 + hash(i) * 5).addScaledVector(p.right, (hash(i * 5 + 1) - 0.5) * 14).addScaledVector(p.norm, -p.right.length() * 30);
+          return [cv2.x, cv2.y, cv2.z];
+        });
+      }
     }
     // —— 天上五个名字 / 退路 B 的列表 ——
     const listMode = listRows.some((r) => r != null);
+    const b2 = (j: number) => !!skyBoxes[j];
     if (listMode) listK += ((listOpen ? 1 : 0) - listK) * (o.reduced ? 1 : 1 - Math.exp(-dt / 0.16));
     for (let j = 0; j < 5; j++) {
       const id = SKY_IDS[j];
@@ -441,7 +598,22 @@ export function createWords(o: {
       if (o.reduced) goal = goal > 0.5 ? 1 : 0;
       const F = smoothTo(id, goal, dt, listMode ? 0.16 : DUST.smooth);
       const tint = p && !listMode ? o.nebTint([p.anchor.x, p.anchor.y, p.anchor.z]) : hx;
-      apply(it, p, F, dv, white, 0.92, [mix(hx[0], tint[0], 0.5), mix(hx[1], tint[1], 0.5), mix(hx[2], tint[2], 0.5)], listMode ? 0.3 : 0.55, o.reduced ? 1 : 0);
+      // v3.7「开天」：五个名字用靛蓝的浅调（千手院带一点点金）；退路 B 的竖排名单也一样（不写，直接是写好的样子，淡进来）
+      const k7 = listMode ? 1 : kt;
+      const core = mixC(white, j === 0 ? KAITIAN.sunCore : KAITIAN.core, k7);
+      const glow = mixC([mix(hx[0], tint[0], 0.5), mix(hx[1], tint[1], 0.5), mix(hx[2], tint[2], 0.5)], j === 0 ? KAITIAN.sunGlow : KAITIAN.glow, k7);
+      const t0 = KAISHU.sky[0] + KAISHU.skyStagger * j;
+      const W = listMode ? 1 : o.reduced ? (P >= t0 ? 1 : 0) : cl((P - t0) / (KAISHU.sky[1] - KAISHU.sky[0]));
+      const vis = listMode ? F : skyOn && b2(j) ? 1 : 0;
+      if (it.kaiZh) kf.set(id, listMode ? F : W * vis);
+      apply(it, p, F, dv, core, 0.92, glow, listMode ? 0.3 : 0.55, o.reduced || listMode ? 1 : 0, { W, vis });
+      if (p && !listMode && it.kaiZh && lz > 0.01 && s.fam > 0.5) {
+        const [c, r] = bodyAt(s, j);
+        comets(it, p, W, dv * vis * lz, j === 0 ? KAITIAN.sunGlow : KAITIAN.glow, (i) => {
+          cv2.copy(p.anchor).sub(cv3.set(c[0], c[1], c[2])).normalize();
+          return [c[0] + cv2.x * r * 0.9 + (hash(i + j * 11) - 0.5) * r * 0.4, c[1] + cv2.y * r * 0.9, c[2] + cv2.z * r * 0.9];
+        });
+      }
     }
     // —— 首屏 wordmark：门后的光升起来才把它照出来；往下滑就淡掉 ——
     const lit = ss(0.04, 0.82, s.light);
@@ -450,8 +622,11 @@ export function createWords(o: {
       const it = D.items.get(id);
       if (!it) continue;
       const sec = id === 'wmB' ? 0.8 : 1;
-      apply(it, placed.get(id) ?? null, 1, fade * dv, [white[0] * lit * sec, white[1] * lit * sec, white[2] * lit * sec], mix(0.42, 0.92, lit), [0.62 * lit, 0.66 * lit, 0.74 * lit], 0.22 * lit, 1);
+      // v3.7：中文那一行是楷书（不飞、不聚、不写，门后的光升起来才照出来），颜色偏一点暖白（照小样 B）
+      const c0 = it.kaiZh ? mixC(white, KAISHU.warm, lz) : white;
+      apply(it, placed.get(id) ?? null, 1, fade * dv, [c0[0] * lit * sec, c0[1] * lit * sec, c0[2] * lit * sec], mix(0.42, 0.92, lit), [0.62 * lit, 0.66 * lit, 0.74 * lit], 0.22 * lit, 1, { W: 1, vis: 1 });
     }
+    D.comet.commit(true);
     snapNext = false;
   }
 
@@ -469,9 +644,33 @@ export function createWords(o: {
     return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
   }
 
+  /** 验收用（v3.7「一笔不少」）：这份字里每个楷书字的笔尖原点（基线左端）在屏幕上哪，往右一个 em、往下一个 em 在屏幕上是多少（CSS 像素） */
+  function kaiScreen(id: string, cam: PerspectiveCamera) {
+    const it = D.items.get(id), p = placed.get(id);
+    if (!it || !p || !it.lay.zh) return [];
+    const w = new Vector3(), q = new Vector3();
+    return it.lay.zh.kai.map((kg) => {
+      w.copy(p.anchor).addScaledVector(p.right, kg.x).addScaledVector(p.up, kg.y);
+      const o0 = proj(cam, w);
+      q.copy(w).addScaledVector(p.right, kg.sc);
+      const ox = proj(cam, q);
+      q.copy(w).addScaledVector(p.up, -kg.sc);
+      const oy = proj(cam, q);
+      return { ch: kg.ch, o: [o0.x, o0.y], ex: [ox.x - o0.x, ox.y - o0.y], ey: [oy.x - o0.x, oy.y - o0.y] };
+    });
+  }
+
   return {
-    frame, relayout, screenBox,
-    f: (id: string) => f.get(id) ?? 0,
+    frame, relayout, screenBox, kaiScreen,
+    /** 一份字现在聚到哪了（英文：星尘聚到哪；中文写成光书的：写到哪 × 看不看得见） */
+    f: (id: string) => (lang >= 0.5 && kf.has(id) ? kf.get(id)! : f.get(id) ?? 0),
+    /** v3.7：光书写到哪了（中文那份；没有就是 0） */
+    w: (id: string) => kf.get(id) ?? 0,
+    goPx,
+    /** v3.7「进去」：指着、按着（第 k 幕，2..6） */
+    setGoHot(k: number, on: boolean) { if (k >= 2 && k <= 6) goHotGoal[k - 2] = on ? 1 : 0; },
+    /** 验收用：光书一律摆成写完的样子 */
+    setKaiFull(on: boolean) { kaiFull.on = on; },
     get lang() { return lang; },
     setLang(l: Lang, animate: boolean) {
       const g = l === 'zh' ? 1 : 0;

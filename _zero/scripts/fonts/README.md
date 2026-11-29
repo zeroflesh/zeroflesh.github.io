@@ -2,6 +2,8 @@
 
 - `src/fonts/zero-display-{200,300}.woff2`：拉丁字母（wordmark、栏目名、那句话、天上五个名字、顶栏、「进去」、页脚、栏目页大标题）。**Montserrat**，SIL OFL（`LICENSE-Montserrat.txt`），只留基本拉丁、拉丁补充和几个排版标点，一个十来 KB。200 给 3D 里聚出来的大字和大标题，300 给小字。
 - `src/fonts/zero-hei-sc-{200,300}.woff2`：中文，同上那些地方。**思源黑体 Noto Sans SC**，SIL OFL（`LICENSE-Noto-Sans-SC.txt`），**只留页面上用到的那两百来个字**（`cjk-chars.txt`），一个三十 KB 上下。「进去 →」的箭头也从这里出。
+- `src/fonts/zero-hei-sc-400.woff2`（v3.7）：同一套字的常规粗细，中文小字（顶栏、片尾字幕、栏目页卡片标题）用它。只做这一份：`python3 scripts/fonts/subset.py <montserrat> <noto-sans-sc> src/fonts cjk400`。
+- 中文大字（栏目名、那句话、wordmark、「进去」、栏目页大标题）v3.7 起是「光书」：楷书笔画（`hanzi-writer-data`，文鼎 AR PL 楷体，Arphic Public License，`src/fonts/ARPHICPL.TXT`），构建时自己收字，见 `_zero/README.md` 的 v3.7 一节。
 - `src/fonts/ibm-plex-mono-400.woff2`：栏目页里的编号、小标签。IBM Plex Mono，SIL OFL。首页不用、不预载。
 - CSS 里走两个变量：`--display`（拉丁在前）、`--display-zh`（中文在前），兜底只有系统黑体（PingFang SC、Hiragino Sans GB、Noto Sans CJK SC、Source Han Sans SC、Microsoft YaHei UI、system-ui、sans-serif），没有一套宋体、衬线。老名字 `--serif`、`--serif-zh` 还在，指向同样两套（栏目页的样式不用跟着改）。
 

@@ -206,6 +206,45 @@ export const DUST = {
   listDepth: 1400,       // 退路 B 的列表排在天上这个深度
 };
 
+/**
+ * v3.7「开天」压暗（Song 11-29 10:06「这一整体太亮了……像超市打折海报」，11:28 选的 B：一色到底 + 一点金）。
+ * 整片天收成一个靛蓝，靠深浅分层；只有千手院的太阳留金色。从第六幕走进「开天」那一段，颜色从那一幕的光慢慢收成靛蓝（grade），
+ * 水里的倒影淡掉（refl，「开天」那页不要倒影）；往回滑倒着放。第二到第六幕各自的光、颜色不动（这两样在 6 以下都是「没开始」）。
+ * 字（天上五个名字、那句话、「进去」）用同一个靛蓝的浅调（同色不同调，不发五彩光晕）：core 笔画、glow 光晕；千手院的名字带一点点金（sunCore）。
+ */
+export const KAITIAN = {
+  grade: [6.06, 6.78] as [number, number],
+  refl: [6.1, 6.55] as [number, number],
+  core: [0.80, 0.82, 1.0] as [number, number, number],
+  glow: [0.42, 0.47, 0.95] as [number, number, number],
+  sunCore: [0.95, 0.88, 0.78] as [number, number, number],
+  sunGlow: [0.75, 0.6, 0.42] as [number, number, number],
+};
+const sst = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+/** 进度 P 那一刻「开天」压暗走到哪了（0..1） */
+export function kaiOf(P: number) { return sst(KAITIAN.grade[0], KAITIAN.grade[1], P); }
+/** 进度 P 那一刻水里的倒影还剩多少（0 = 这一遍整个不画） */
+export function reflOf(P: number) { const v = 1 - sst(KAITIAN.refl[0], KAITIAN.refl[1], P); return v < 0.02 ? 0 : v; }
+
+/**
+ * v3.7 光书（Song 11-28 23:55 选的 B）：中文大字一颗彗星照笔顺写出来。写字的进度是 P 的函数（不另起计时器）：
+ * 第 k 幕的名字在这一幕的 act[0]..act[1]（展示位置 0.88 之前写完）写；「开天」那句话 motto、天上五个名字 sky（每个晚 skyStagger）。
+ * 每个字写字时间的头 KAI_FLY（stardust.ts）是笔头从造物身上飞过来。字写完那一刻「进去」淡进来（goIn）。
+ * 颜色：白光吃那一幕的光（tint，笔画和光晕同一个色相）；首屏 wordmark 是小样 B 的暖白（warm）。
+ */
+export const KAISHU = {
+  act: [0.53, 0.872] as [number, number],
+  motto: [6.6, 6.975] as [number, number],
+  sky: [6.7, 6.93] as [number, number],
+  skyStagger: 0.01,
+  goIn: [0.86, 1] as [number, number],
+  warm: [1.0, 0.925, 0.8] as [number, number, number],   // 首屏 wordmark 的暖白（照小样 B）
+  tint: 0.24,            // 第二到第六幕：白光掺进那一幕的光多少
+  seq: 0.05,             // 那句话：一个字接一个字起笔，错开多少（写字时间）
+  ls: 0.08,              // 楷书的字距（em）：中文字距一律不超过 .08em
+  comet: 0.5,            // 笔头那一团光多大（em）
+};
+
 /** 开场（第一幕）自己放多久；同一次访问再回来快进多久 */
 export const OPENER_MS = 10000;
 export const FF_MS = 1500;
