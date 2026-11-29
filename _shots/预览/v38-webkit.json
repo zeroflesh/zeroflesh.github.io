@@ -1,0 +1,863 @@
+{
+ "engine": "webkit",
+ "base": "http://127.0.0.1:4321",
+ "before": "https://zeroflesh.github.io",
+ "at": "2026-11-29T18:02:36.694Z",
+ "foot": [
+  {
+   "lang": "zh",
+   "size": "390x844",
+   "rest": {
+    "top": 844,
+    "vh": 844,
+    "hidden": true,
+    "globeOn": false
+   },
+   "bottom": {
+    "lines": [
+     {
+      "t": "零肉身造物|Zero-Flesh Creation",
+      "cls": "cl c1",
+      "h": 27,
+      "fs": 13,
+      "k": 1,
+      "wrapped": false,
+      "over": false,
+      "caps": true
+     },
+     {
+      "t": "一家彻底摒弃了碳基雇员的纯硅基作坊",
+      "cls": "cl c2",
+      "h": 22,
+      "fs": 11,
+      "k": 1,
+      "wrapped": false,
+      "over": false,
+      "caps": false
+     },
+     {
+      "t": "飞鸽传书",
+      "cls": "cl c2 cr-mail",
+      "h": 44,
+      "fs": 9,
+      "k": 1,
+      "wrapped": false,
+      "over": false,
+      "caps": false
+     },
+     {
+      "t": "可观测宇宙 › 拉尼亚凯亚超星系团 › 银河系 郊区第三颗蓝色水球",
+      "cls": "cl c3 ad",
+      "h": 20,
+      "fs": 10,
+      "k": 1,
+      "wrapped": false,
+      "over": false,
+      "caps": false
+     }
+    ],
+    "addr": "可观测宇宙 › 拉尼亚凯亚超星系团 › 银河系 郊区第三颗蓝色水球",
+    "mail": {
+     "href": "mailto:oilsongchengmin@gmail.com?subject=%E9%9B%B6%E8%82%89%E8%BA%AB%E9%80%A0%E7%89%A9%20%C2%B7%20Zero-Flesh%20Creation",
+     "top": 553.296875,
+     "bottom": 597.296875,
+     "h": 44,
+     "hit": true
+    },
+    "globe": {
+     "d": 70,
+     "top": 677,
+     "bottom": 747,
+     "room": 97
+    },
+    "lastRoom": 194,
+    "globeStats": {
+     "draws": 2,
+     "ms": 1,
+     "maxMs": 6,
+     "warmMs": 10,
+     "ctxMs": 1,
+     "on": true,
+     "ready": true,
+     "failed": false,
+     "lost": false,
+     "tier": "mid",
+     "pts": 3524,
+     "land": 2455,
+     "sea": 1069,
+     "all": 4670,
+     "angle": -1.2915,
+     "lonFront": 74,
+     "w": 285,
+     "h": 285
+    }
+   },
+   "errs": []
+  },
+  {
+   "lang": "en",
+   "size": "390x844",
+   "rest": {
+    "top": 844,
+    "vh": 844,
+    "hidden": true,
+    "globeOn": false
+   },
+   "bottom": {
+    "lines": [
+     {
+      "t": "Zero-Flesh Creation",
+      "cls": "cl c1 caps",
+      "h": 23,
+      "fs": 11,
+      "k": 1,
+      "wrapped": false,
+      "over": false,
+      "caps": true
+     },
+     {
+      "t": "A workshop that let every carbon-based employee go.",
+      "cls": "cl c2 caps",
+      "h": 16,
+      "fs": 8,
+      "k": 1,
+      "wrapped": false,
+      "over": false,
+      "caps": true
+     },
+     {
+      "t": "Pure silicon.",
+      "cls": "cl c2 caps",
+      "h": 16,
+      "fs": 8,
+      "k": 1,
+      "wrapped": false,
+      "over": false,
+      "caps": true
+     },
+     {
+      "t": "Send a pigeon",
+      "cls": "cl c2 cr-mail",
+      "h": 44,
+      "fs": 9,
+      "k": 1,
+      "wrapped": false,
+      "over": false,
+      "caps": true
+     },
+     {
+      "t": "Observable Universe › Laniakea Supercluster ›",
+      "cls": "cl c3 ad caps",
+      "h": 16,
+      "fs": 8,
+      "k": 1,
+      "wrapped": false,
+      "over": false,
+      "caps": true
+     },
+     {
+      "t": "Milky Way, the quiet suburbs › the third blue marble",
+      "cls": "cl c3 ad caps ad2",
+      "h": 16,
+      "fs": 8,
+      "k": 1,
+      "wrapped": false,
+      "over": false,
+      "caps": true
+     }
+    ],
+    "addr": "Observable Universe › Laniakea Supercluster › Milky Way, the quiet suburbs › the third blue marble",
+    "mail": {
+     "href": "mailto:oilsongchengmin@gmail.com?subject=%E9%9B%B6%E8%82%89%E8%BA%AB%E9%80%A0%E7%89%A9%20%C2%B7%20Zero-Flesh%20Creation",
+     "top": 541.09375,
+     "bottom": 585.09375,
+     "h": 44,
+     "hit": true
+    },
+    "globe": {
+     "d": 70,
+     "top": 677,
+     "bottom": 747,
+     "room": 97
+    },
+    "lastRoom": 194,
+    "globeStats": {
+     "draws": 2,
+     "ms": 1,
+     "maxMs": 5,
+     "warmMs": 9,
+     "ctxMs": 1,
+     "on": true,
+     "ready": true,
+     "failed": false,
+     "lost": false,
+     "tier": "mid",
+     "pts": 3524,
+     "land": 2455,
+     "sea": 1069,
+     "all": 4670,
+     "angle": -1.2915,
+     "lonFront": 74,
+     "w": 285,
+     "h": 285
+    }
+   },
+   "errs": []
+  },
+  {
+   "lang": "zh",
+   "size": "375x667",
+   "rest": {
+    "top": 667,
+    "vh": 667,
+    "hidden": true,
+    "globeOn": false
+   },
+   "bottom": {
+    "lines": [
+     {
+      "t": "零肉身造物|Zero-Flesh Creation",
+      "cls": "cl c1",
+      "h": 27,
+      "fs": 13,
+      "k": 1,
+      "wrapped": false,
+      "over": false,
+      "caps": true
+     },
+     {
+      "t": "一家彻底摒弃了碳基雇员的纯硅基作坊",
+      "cls": "cl c2",
+      "h": 22,
+      "fs": 11,
+      "k": 1,
+      "wrapped": false,
+      "over": false,
+      "caps": false
+     },
+     {
+      "t": "飞鸽传书",
+      "cls": "cl c2 cr-mail",
+      "h": 44,
+      "fs": 9,
+      "k": 1,
+      "wrapped": false,
+      "over": false,
+      "caps": false
+     },
+     {
+      "t": "可观测宇宙 › 拉尼亚凯亚超星系团 › 银河系 郊区第三颗蓝色水球",
+      "cls": "cl c3 ad",
+      "h": 20,
+      "fs": 10,
+      "k": 1,
+      "wrapped": false,
+      "over": false,
+      "caps": false
+     }
+    ],
+    "addr": "可观测宇宙 › 拉尼亚凯亚超星系团 › 银河系 郊区第三颗蓝色水球",
+    "mail": {
+     "href": "mailto:oilsongchengmin@gmail.com?subject=%E9%9B%B6%E8%82%89%E8%BA%AB%E9%80%A0%E7%89%A9%20%C2%B7%20Zero-Flesh%20Creation",
+     "top": 377.296875,
+     "bottom": 421.296875,
+     "h": 44,
+     "hit": true
+    },
+    "globe": {
+     "d": 70,
+     "top": 501,
+     "bottom": 571,
+     "room": 96
+    },
+    "lastRoom": 193,
+    "globeStats": {
+     "draws": 2,
+     "ms": 1,
+     "maxMs": 5,
+     "warmMs": 9,
+     "ctxMs": 1,
+     "on": true,
+     "ready": true,
+     "failed": false,
+     "lost": false,
+     "tier": "mid",
+     "pts": 3524,
+     "land": 2455,
+     "sea": 1069,
+     "all": 4670,
+     "angle": -1.2915,
+     "lonFront": 74,
+     "w": 190,
+     "h": 190
+    }
+   },
+   "errs": []
+  },
+  {
+   "lang": "en",
+   "size": "375x667",
+   "rest": {
+    "top": 667,
+    "vh": 667,
+    "hidden": true,
+    "globeOn": false
+   },
+   "bottom": {
+    "lines": [
+     {
+      "t": "Zero-Flesh Creation",
+      "cls": "cl c1 caps",
+      "h": 23,
+      "fs": 11,
+      "k": 1,
+      "wrapped": false,
+      "over": false,
+      "caps": true
+     },
+     {
+      "t": "A workshop that let every carbon-based employee go.",
+      "cls": "cl c2 caps",
+      "h": 16,
+      "fs": 8,
+      "k": 1,
+      "wrapped": false,
+      "over": false,
+      "caps": true
+     },
+     {
+      "t": "Pure silicon.",
+      "cls": "cl c2 caps",
+      "h": 16,
+      "fs": 8,
+      "k": 1,
+      "wrapped": false,
+      "over": false,
+      "caps": true
+     },
+     {
+      "t": "Send a pigeon",
+      "cls": "cl c2 cr-mail",
+      "h": 44,
+      "fs": 9,
+      "k": 1,
+      "wrapped": false,
+      "over": false,
+      "caps": true
+     },
+     {
+      "t": "Observable Universe › Laniakea Supercluster ›",
+      "cls": "cl c3 ad caps",
+      "h": 16,
+      "fs": 8,
+      "k": 1,
+      "wrapped": false,
+      "over": false,
+      "caps": true
+     },
+     {
+      "t": "Milky Way, the quiet suburbs › the third blue marble",
+      "cls": "cl c3 ad caps ad2",
+      "h": 16,
+      "fs": 8,
+      "k": 1,
+      "wrapped": false,
+      "over": false,
+      "caps": true
+     }
+    ],
+    "addr": "Observable Universe › Laniakea Supercluster › Milky Way, the quiet suburbs › the third blue marble",
+    "mail": {
+     "href": "mailto:oilsongchengmin@gmail.com?subject=%E9%9B%B6%E8%82%89%E8%BA%AB%E9%80%A0%E7%89%A9%20%C2%B7%20Zero-Flesh%20Creation",
+     "top": 365.09375,
+     "bottom": 409.09375,
+     "h": 44,
+     "hit": true
+    },
+    "globe": {
+     "d": 70,
+     "top": 501,
+     "bottom": 571,
+     "room": 96
+    },
+    "lastRoom": 193,
+    "globeStats": {
+     "draws": 2,
+     "ms": 1,
+     "maxMs": 5,
+     "warmMs": 9,
+     "ctxMs": 1,
+     "on": true,
+     "ready": true,
+     "failed": false,
+     "lost": false,
+     "tier": "mid",
+     "pts": 3524,
+     "land": 2455,
+     "sea": 1069,
+     "all": 4670,
+     "angle": -1.2915,
+     "lonFront": 74,
+     "w": 190,
+     "h": 190
+    }
+   },
+   "errs": []
+  }
+ ],
+ "spin": [
+  {
+   "size": "390x844",
+   "visible": {
+    "draws": 8,
+    "secs": 2.08,
+    "turnDeg": 12.4,
+    "degPerS": 5.95,
+    "periodS": 60.5,
+    "lonFront": [
+     93.9,
+     81.5
+    ],
+    "diff": {
+     "n": 81225,
+     "mean": 12.687,
+     "big": 16082,
+     "bigFrac": 0.19799
+    },
+    "drawMs": 0,
+    "drawMaxMs": 6,
+    "frames": {
+     "n": 7,
+     "p50": 247,
+     "p95": 280,
+     "max": 280,
+     "long": 7,
+     "spike": 0,
+     "cbP50": 22,
+     "cbP95": 25,
+     "cbMax": 25,
+     "cbLong": 0
+    },
+    "pts": 3524,
+    "tier": "mid",
+    "warmMs": 11,
+    "ctxMs": 2
+   },
+   "hidden": {
+    "on": false,
+    "draws": 0,
+    "turnDeg": 0,
+    "frames": {
+     "n": 7,
+     "p50": 252,
+     "p95": 257,
+     "max": 257,
+     "long": 7,
+     "spike": 0,
+     "cbP50": 22,
+     "cbP95": 23,
+     "cbMax": 23,
+     "cbLong": 0
+    }
+   },
+   "errs": [],
+   "reduced": {
+    "draws": 2,
+    "more": 0,
+    "turnDeg": 0
+   }
+  }
+ ],
+ "frames": [
+  {
+   "label": "这一版",
+   "url": "http://127.0.0.1:4321/?dpr=0.3&lang=zh",
+   "atOpenerEnd": {
+    "q": {
+     "decided": true,
+     "steps": 0,
+     "log": [],
+     "adaptive": false,
+     "saved": false,
+     "direct": true,
+     "warmLeft": 0,
+     "warmed": 129,
+     "warmTotal": 129,
+     "probed": true,
+     "cost": null,
+     "flushes": 0,
+     "flushMs": 0,
+     "flushAt": -1,
+     "textReady": true
+    },
+    "globe": {
+     "draws": 1,
+     "ms": 8,
+     "maxMs": 8,
+     "warmMs": 14,
+     "ctxMs": 2,
+     "on": false,
+     "ready": true,
+     "failed": false,
+     "lost": false,
+     "tier": "mid",
+     "pts": 3524,
+     "land": 2455,
+     "sea": 1069,
+     "all": 4670,
+     "angle": -1.8151,
+     "lonFront": 104,
+     "w": 285,
+     "h": 285
+    }
+   },
+   "first": {
+    "n": 92,
+    "p50": 183,
+    "p95": 247,
+    "max": 254,
+    "long": 92,
+    "spike": 6,
+    "cbP50": 20,
+    "cbP95": 28,
+    "cbMax": 39,
+    "cbLong": 0,
+    "globe": {
+     "draws": 49,
+     "ms": 0,
+     "maxMs": 8,
+     "warmMs": 14,
+     "ctxMs": 2,
+     "on": false,
+     "ready": true,
+     "failed": false,
+     "lost": false,
+     "tier": "mid",
+     "pts": 3524,
+     "land": 2455,
+     "sea": 1069,
+     "all": 4670,
+     "angle": -0.9138,
+     "lonFront": 52.4,
+     "w": 285,
+     "h": 285,
+     "t": 32042
+    }
+   },
+   "second": {
+    "n": 92,
+    "p50": 189,
+    "p95": 238,
+    "max": 282,
+    "long": 92,
+    "spike": 10,
+    "cbP50": 20,
+    "cbP95": 26,
+    "cbMax": 38,
+    "cbLong": 0,
+    "globe": {
+     "draws": 97,
+     "ms": 1,
+     "maxMs": 8,
+     "warmMs": 14,
+     "ctxMs": 2,
+     "on": false,
+     "ready": true,
+     "failed": false,
+     "lost": false,
+     "tier": "mid",
+     "pts": 3524,
+     "land": 2455,
+     "sea": 1069,
+     "all": 4670,
+     "angle": 0.0233,
+     "lonFront": -1.3,
+     "w": 285,
+     "h": 285,
+     "t": 51238
+    }
+   },
+   "errs": []
+  },
+  {
+   "label": "这一版 ?noglobe",
+   "url": "http://127.0.0.1:4321/?dpr=0.3&lang=zh&noglobe",
+   "atOpenerEnd": {
+    "q": {
+     "decided": true,
+     "steps": 0,
+     "log": [],
+     "adaptive": false,
+     "saved": false,
+     "direct": true,
+     "warmLeft": 0,
+     "warmed": 128,
+     "warmTotal": 128,
+     "probed": true,
+     "cost": null,
+     "flushes": 0,
+     "flushMs": 0,
+     "flushAt": -1,
+     "textReady": true
+    },
+    "globe": null
+   },
+   "first": {
+    "n": 93,
+    "p50": 178,
+    "p95": 223,
+    "max": 246,
+    "long": 93,
+    "spike": 7,
+    "cbP50": 15,
+    "cbP95": 22,
+    "cbMax": 26,
+    "cbLong": 0,
+    "globe": null
+   },
+   "second": {
+    "n": 93,
+    "p50": 180,
+    "p95": 212,
+    "max": 228,
+    "long": 93,
+    "spike": 4,
+    "cbP50": 15,
+    "cbP95": 22,
+    "cbMax": 25,
+    "cbLong": 0,
+    "globe": null
+   },
+   "errs": []
+  },
+  {
+   "label": "改前",
+   "url": "https://zeroflesh.github.io/?dpr=0.3&lang=zh",
+   "atOpenerEnd": {
+    "q": {
+     "decided": true,
+     "steps": 0,
+     "log": [],
+     "adaptive": false,
+     "saved": false,
+     "direct": true,
+     "warmLeft": 0,
+     "warmed": 128,
+     "warmTotal": 128,
+     "probed": true,
+     "cost": null,
+     "flushes": 0,
+     "flushMs": 0,
+     "flushAt": -1,
+     "textReady": true
+    },
+    "globe": null
+   },
+   "first": {
+    "n": 93,
+    "p50": 171,
+    "p95": 188,
+    "max": 249,
+    "long": 93,
+    "spike": 2,
+    "cbP50": 15,
+    "cbP95": 20,
+    "cbMax": 24,
+    "cbLong": 0,
+    "globe": null
+   },
+   "second": {
+    "n": 93,
+    "p50": 174,
+    "p95": 195,
+    "max": 214,
+    "long": 93,
+    "spike": 2,
+    "cbP50": 15,
+    "cbP95": 19,
+    "cbMax": 25,
+    "cbLong": 0,
+    "globe": null
+   },
+   "errs": []
+  }
+ ],
+ "motto": [
+  {
+   "size": "390x844",
+   "after": {
+    "box": {
+     "x": 23,
+     "y": 448,
+     "w": 344,
+     "h": 39
+    },
+    "ink": [
+     {
+      "top": 448.7,
+      "bottom": 457.7,
+      "h": 9
+     },
+     {
+      "top": 477.3,
+      "bottom": 486.3,
+      "h": 9
+     },
+     {
+      "top": 500,
+      "bottom": 500.3,
+      "h": 0.3
+     }
+    ],
+    "lines": [
+     "GIVE THE GRIND TO THE CODE.",
+     "GIVE YOUR BODY BACK TO YOUR LIFE."
+    ],
+    "px": {
+     "en": 11.87918,
+     "zh": 18
+    },
+    "tt": [
+     "uppercase",
+     "uppercase"
+    ],
+    "fs": [
+     11.87918,
+     11.87918
+    ],
+    "ls": [
+     "3.563754px",
+     "3.563754px"
+    ]
+   },
+   "before": {
+    "box": {
+     "x": 30,
+     "y": 444,
+     "w": 329,
+     "h": 46
+    },
+    "ink": [
+     {
+      "top": 445.7,
+      "bottom": 464,
+      "h": 18.3
+     },
+     {
+      "top": 473.7,
+      "bottom": 492.3,
+      "h": 18.7
+     },
+     {
+      "top": 503.3,
+      "bottom": 503.7,
+      "h": 0.3
+     }
+    ],
+    "lines": null,
+    "px": null,
+    "tt": [
+     "none",
+     "none"
+    ],
+    "fs": [
+     19,
+     19
+    ],
+    "ls": [
+     "1.14px",
+     "1.14px"
+    ]
+   },
+   "hAfter": 6.1,
+   "hBefore": 12.4,
+   "ratio": 0.492
+  },
+  {
+   "size": "375x667",
+   "after": {
+    "box": {
+     "x": 23,
+     "y": 342,
+     "w": 329,
+     "h": 39
+    },
+    "ink": [
+     {
+      "top": 342.5,
+      "bottom": 351.5,
+      "h": 9
+     },
+     {
+      "top": 371,
+      "bottom": 380,
+      "h": 9
+     }
+    ],
+    "lines": [
+     "GIVE THE GRIND TO THE CODE.",
+     "GIVE YOUR BODY BACK TO YOUR LIFE."
+    ],
+    "px": {
+     "en": 11.375825,
+     "zh": 18
+    },
+    "tt": [
+     "uppercase",
+     "uppercase"
+    ],
+    "fs": [
+     11.375825,
+     11.375825
+    ],
+    "ls": [
+     "3.412747px",
+     "3.412747px"
+    ]
+   },
+   "before": {
+    "box": {
+     "x": 23,
+     "y": 338,
+     "w": 329,
+     "h": 46
+    },
+    "ink": [
+     {
+      "top": 339.5,
+      "bottom": 358,
+      "h": 18.5
+     },
+     {
+      "top": 368,
+      "bottom": 386.5,
+      "h": 18.5
+     }
+    ],
+    "lines": null,
+    "px": null,
+    "tt": [
+     "none",
+     "none"
+    ],
+    "fs": [
+     19,
+     19
+    ],
+    "ls": [
+     "1.14px",
+     "1.14px"
+    ]
+   },
+   "hAfter": 9,
+   "hBefore": 18.5,
+   "ratio": 0.486
+  }
+ ],
+ "fails": [
+  "英文那句 390x844：量出来 3 行（要两句各占一行）"
+ ],
+ "notes": [
+  "帧：有球 / 没球 两遍加起来 长帧 184 / 186、突出 16 / 11、主线程长帧 0 / 0"
+ ]
+}
