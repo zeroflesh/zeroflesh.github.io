@@ -1040,7 +1040,9 @@ export function createGenesis(opts: GenesisOpts) {
   type Warm = { obj: Object3D; to: 'refl' | 'main' | 'canvas' };
   const warmQ: Warm[] = [];
   let warmMs = 0, warmN = 0, warmTotal = 0;
-  // v3.8：不是 three 的东西也排进同一个队（页尾那颗小地球：建 WebGL、编显卡程序、传点、画一回），规矩一样：在动的时候不做，要走了一口气做完
+  // v3.8：不是 three 的东西也排进同一个队（页尾那颗小地球：建 WebGL、编显卡程序、传点、画一回）：开场那阵没人动的时候热，在动的时候不做。
+  // 不进「要走了一口气热完」那一下：走的路上用不着它（滑过「开天」才看得见），工作流 Chromium 上建它要几百毫秒，开场没放完点「目录」起步前多顿那么久（v3.8 线上 3.93 秒，过了 3.6）。
+  // 那条路上就落定以后、停下来再热；还没热就滑到了页尾，那一帧现建（globe.frame）
   const extraQ: (() => void)[] = [];
   const queueExtra = (f: () => void) => { extraQ.push(f); warmTotal++; };
   const extraOne = () => { const f = extraQ.shift(); try { f?.(); } catch (e) { console.warn(e); } warmN++; };
@@ -1124,7 +1126,8 @@ export function createGenesis(opts: GenesisOpts) {
     probe.timing = false;
     probe.samples = [];
   }
-  const warmLeft = () => warmQ.length + extraQ.length + (probe.done ? 0 : PROBE_PS.length - probe.i);
+  /** 要走之前得热完的还剩几样（three 那些、试画）；页尾小地球不算在里头（extraQ，停下来再热） */
+  const warmLeft = () => warmQ.length + (probe.done ? 0 : PROBE_PS.length - probe.i);
   function warmSome() {
     warmMs = 0;
     const left = warmLeft() > 0;
@@ -1133,7 +1136,6 @@ export function createGenesis(opts: GenesisOpts) {
       if (left) {
         const t0 = performance.now();
         while (warmQ.length) warmOne(warmQ.shift()!);
-        while (extraQ.length) extraOne();
         while (!probe.done) probeStep();
         gpuSync();   // 等显卡把这一口气的活真做完：让出来的时间连显卡那一截一起算（不然下一两帧还在等它，起步照样一顿）
         warmMs = performance.now() - t0;
@@ -1147,7 +1149,7 @@ export function createGenesis(opts: GenesisOpts) {
         return;
       }
     }
-    if (!left && !probe.timing) return;
+    if (!left && !extraQ.length && !probe.timing) return;
     if (isBusy()) return;   // 在动：不热（起步那一下已经一口气热完了，这里剩下的是走到一半才搭好的字，等停下来再热）
     // 开头定档那一阵隔一帧热一回：不热的那一帧量出来的才是干净的一帧（定档不用等热完，一秒上下就定）
     if (!Q.decided && frames & 1) return;
@@ -1251,7 +1253,7 @@ export function createGenesis(opts: GenesisOpts) {
     return {
       fps: n && sum ? +((1000 * n) / sum).toFixed(1) : 0, p50: +(s[n >> 1] ?? 0).toFixed(1), p95: +(s[Math.floor(n * 0.95)] ?? 0).toFixed(1),
       long: fpsBuf.filter((x) => x > 50).length, n, tier, dpr: +dpr.toFixed(2), textDpr: +(sceneRT ? textDpr : dpr).toFixed(2), direct, decided: Q.decided, steps: Q.steps + Q.idleDrops,
-      cost: lastCost(), warmLeft: warmLeft(), flushes,
+      cost: lastCost(), warmLeft: warmLeft() + extraQ.length, flushes,
     };
   }
   function fpsTick(now: number, dtMs: number) {
@@ -1437,8 +1439,9 @@ export function createGenesis(opts: GenesisOpts) {
     drawScene(true);
     frames++;
     onFrame?.(st, P);
-    // v3.8 页尾的小地球：在可见区域里才转、才画（home.ts 量好告诉它）；时钟定住（?t=）、减少动效时不转
-    globe?.frame(opts.freezeT != null || opts.reduced ? 0 : dt);
+    // v3.8 页尾的小地球：在可见区域里才转、才画（home.ts 量好告诉它）；时钟定住（?t=）、减少动效时不转。
+    // 按真实时间转（一帧最多算 2 秒，切回来的那一帧不猛跳）：画面那个钟一帧最多算 0.5 秒，一帧一秒多的机器上（工作流 Chromium 1440×900）照它走就成了 130 秒一圈
+    globe?.frame(opts.freezeT != null || opts.reduced ? 0 : clamp(dtMs / 1000, 0, 2));
 
   }
   let onHitstop: (() => void) | null = null;
@@ -1538,7 +1541,7 @@ export function createGenesis(opts: GenesisOpts) {
     setTextOn(on: boolean) { textOn = on; },
     /** v3.5：开头定档定到哪了（验收、?fps 看）；drop()：照自动降档那一步降一步（黑屏回归用：开头那一回量完以后不会再自己降） */
     q: () => ({
-      decided: Q.decided, steps: Q.steps + Q.idleDrops, log: [...Q.log], adaptive, saved: !!saved, direct, warmLeft: warmLeft(), warmed: warmN, warmTotal,
+      decided: Q.decided, steps: Q.steps + Q.idleDrops, log: [...Q.log], adaptive, saved: !!saved, direct, warmLeft: warmLeft(), extraLeft: extraQ.length, warmed: warmN, warmTotal,
       probed: probe.done, cost: lastCost(), flushes, flushMs: +flushMsSum.toFixed(1), flushAt, textReady,
     }),
     /** v3.6：要走了——还没热完就在下一帧一口气热完（返回 true = 要热，热完以后 onWarmFlush 告诉自己走让多久） */
@@ -1548,7 +1551,7 @@ export function createGenesis(opts: GenesisOpts) {
     marksFor,
     get textReady() { return textReady; },
     /** v3.6：显卡程序热完、试画完、开头定完档、字露面了（home.ts 这之后才空跑天上名字那段程序） */
-    get warmed() { return warmLeft() === 0 && Q.decided && textReady; },
+    get warmed() { return warmLeft() === 0 && extraQ.length === 0 && Q.decided && textReady; },
     drop: () => dropStep(),
     fps: () => fpsStat(),
     direct,
