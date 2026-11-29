@@ -2,7 +2,7 @@
  "engine": "webkit",
  "base": "http://127.0.0.1:4321",
  "before": "https://zeroflesh.github.io",
- "at": "2026-11-29T17:20:27.748Z",
+ "at": "2026-11-29T21:37:27.245Z",
  "scan": [
   {
    "size": "390x844",
@@ -25,7 +25,7 @@
    "worstAt": "P 6.5、时钟 72：ring–whale",
    "fails": 0,
    "failList": [],
-   "ms": 11241,
+   "ms": 10778,
    "errors": [],
    "spots": 0,
    "extra": false
@@ -51,7 +51,7 @@
    "worstAt": "P 6.5、时钟 72：ring–whale",
    "fails": 0,
    "failList": [],
-   "ms": 4981,
+   "ms": 4140,
    "errors": [],
    "spots": 0,
    "extra": false
@@ -77,7 +77,7 @@
    "worstAt": "P 6.5、时钟 72：ring–whale",
    "fails": 0,
    "failList": [],
-   "ms": 3604,
+   "ms": 2720,
    "errors": [],
    "spots": 0,
    "extra": false
@@ -103,7 +103,7 @@
    "worstAt": "P 6.5、时钟 72：ring–whale",
    "fails": 0,
    "failList": [],
-   "ms": 3075,
+   "ms": 2584,
    "errors": [],
    "spots": 0,
    "extra": false
@@ -550,7 +550,7 @@
      "gap": -59.5
     }
    ],
-   "ms": 3099,
+   "ms": 2473,
    "errors": [],
    "spots": 14,
    "extra": false
@@ -997,7 +997,7 @@
      "gap": -137.2
     }
    ],
-   "ms": 6019,
+   "ms": 4796,
    "errors": [],
    "spots": 14,
    "extra": false
@@ -2245,8 +2245,8 @@
   {
    "kind": "phone",
    "step": "横过来",
-   "mean": 81.6,
-   "bright": 0.492,
+   "mean": 83.3,
+   "bright": 0.496,
    "dpr": 1.6,
    "tier": "mid",
    "size": "844x390",

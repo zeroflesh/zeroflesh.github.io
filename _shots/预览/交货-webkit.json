@@ -14,7 +14,7 @@
    "errors": [],
    "overflow": false,
    "note": "",
-   "ms": 6906
+   "ms": 5174
   },
   {
    "engine": "webkit",
@@ -26,7 +26,7 @@
    "errors": [],
    "overflow": false,
    "note": "",
-   "ms": 7818
+   "ms": 5870
   },
   {
    "engine": "webkit",
@@ -38,7 +38,7 @@
    "errors": [],
    "overflow": false,
    "note": "",
-   "ms": 10199
+   "ms": 7373
   },
   {
    "engine": "webkit",
@@ -50,7 +50,7 @@
    "errors": [],
    "overflow": false,
    "note": "",
-   "ms": 10572
+   "ms": 7708
   },
   {
    "engine": "webkit",
@@ -62,7 +62,7 @@
    "errors": [],
    "overflow": false,
    "note": "",
-   "ms": 12001
+   "ms": 7476
   },
   {
    "engine": "webkit",
@@ -74,7 +74,7 @@
    "errors": [],
    "overflow": false,
    "note": "",
-   "ms": 11876
+   "ms": 8714
   },
   {
    "engine": "webkit",
@@ -86,7 +86,7 @@
    "errors": [],
    "overflow": false,
    "note": "",
-   "ms": 6087
+   "ms": 5041
   },
   {
    "engine": "webkit",
@@ -98,7 +98,7 @@
    "errors": [],
    "overflow": false,
    "note": "",
-   "ms": 7624
+   "ms": 5969
   },
   {
    "engine": "webkit",
@@ -110,7 +110,7 @@
    "errors": [],
    "overflow": false,
    "note": "",
-   "ms": 10882
+   "ms": 7364
   },
   {
    "engine": "webkit",
@@ -122,7 +122,7 @@
    "errors": [],
    "overflow": false,
    "note": "",
-   "ms": 11677
+   "ms": 7717
   },
   {
    "engine": "webkit",
@@ -134,7 +134,7 @@
    "errors": [],
    "overflow": false,
    "note": "",
-   "ms": 11612
+   "ms": 7917
   },
   {
    "engine": "webkit",
@@ -146,7 +146,7 @@
    "errors": [],
    "overflow": false,
    "note": "",
-   "ms": 11972
+   "ms": 8645
   },
   {
    "engine": "webkit",
@@ -184,7 +184,7 @@
    "errors": [],
    "overflow": false,
    "note": "",
-   "ms": 6462
+   "ms": 4898
   },
   {
    "engine": "webkit",
@@ -196,7 +196,7 @@
    "errors": [],
    "overflow": false,
    "note": "",
-   "ms": 7334
+   "ms": 6557
   },
   {
    "engine": "webkit",
@@ -208,7 +208,7 @@
    "errors": [],
    "overflow": false,
    "note": "",
-   "ms": 9816
+   "ms": 8482
   },
   {
    "engine": "webkit",
@@ -220,7 +220,7 @@
    "errors": [],
    "overflow": false,
    "note": "",
-   "ms": 10539
+   "ms": 7864
   },
   {
    "engine": "webkit",
@@ -232,7 +232,7 @@
    "errors": [],
    "overflow": false,
    "note": "",
-   "ms": 11826
+   "ms": 8277
   },
   {
    "engine": "webkit",
@@ -244,7 +244,7 @@
    "errors": [],
    "overflow": false,
    "note": "",
-   "ms": 10418
+   "ms": 8852
   },
   {
    "engine": "webkit",
@@ -256,7 +256,7 @@
    "errors": [],
    "overflow": false,
    "note": "",
-   "ms": 6782
+   "ms": 5219
   },
   {
    "engine": "webkit",
@@ -268,7 +268,7 @@
    "errors": [],
    "overflow": false,
    "note": "",
-   "ms": 7795
+   "ms": 5575
   },
   {
    "engine": "webkit",
@@ -280,7 +280,7 @@
    "errors": [],
    "overflow": false,
    "note": "",
-   "ms": 10126
+   "ms": 6786
   },
   {
    "engine": "webkit",
@@ -292,7 +292,7 @@
    "errors": [],
    "overflow": false,
    "note": "",
-   "ms": 10831
+   "ms": 7016
   },
   {
    "engine": "webkit",
@@ -304,7 +304,7 @@
    "errors": [],
    "overflow": false,
    "note": "",
-   "ms": 11455
+   "ms": 7598
   },
   {
    "engine": "webkit",
@@ -316,7 +316,7 @@
    "errors": [],
    "overflow": false,
    "note": "",
-   "ms": 10627
+   "ms": 8737
   },
   {
    "engine": "webkit",
@@ -328,7 +328,7 @@
    "errors": [],
    "overflow": false,
    "note": "",
-   "ms": 6851
+   "ms": 5393
   },
   {
    "engine": "webkit",
@@ -340,7 +340,7 @@
    "errors": [],
    "overflow": false,
    "note": "",
-   "ms": 7116
+   "ms": 5910
   },
   {
    "engine": "webkit",
@@ -352,7 +352,7 @@
    "errors": [],
    "overflow": false,
    "note": "",
-   "ms": 10078
+   "ms": 8040
   },
   {
    "engine": "webkit",
@@ -364,7 +364,7 @@
    "errors": [],
    "overflow": false,
    "note": "",
-   "ms": 11513
+   "ms": 8537
   },
   {
    "engine": "webkit",
@@ -376,7 +376,7 @@
    "errors": [],
    "overflow": false,
    "note": "",
-   "ms": 11961
+   "ms": 8511
   },
   {
    "engine": "webkit",
@@ -388,7 +388,7 @@
    "errors": [],
    "overflow": false,
    "note": "",
-   "ms": 11402
+   "ms": 8936
   }
  ]
 }

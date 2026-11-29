@@ -2,7 +2,7 @@
  "engine": "chromium",
  "base": "http://127.0.0.1:4321",
  "before": "https://zeroflesh.github.io",
- "at": "2026-11-29T17:20:07.399Z",
+ "at": "2026-11-29T21:37:19.283Z",
  "scan": [
   {
    "size": "390x844",
@@ -25,7 +25,7 @@
    "worstAt": "P 6.5、时钟 72：ring–whale",
    "fails": 0,
    "failList": [],
-   "ms": 6307,
+   "ms": 5900,
    "errors": [],
    "spots": 0,
    "extra": false
@@ -51,7 +51,7 @@
    "worstAt": "P 6.5、时钟 72：ring–whale",
    "fails": 0,
    "failList": [],
-   "ms": 6264,
+   "ms": 5260,
    "errors": [],
    "spots": 0,
    "extra": false
@@ -77,7 +77,7 @@
    "worstAt": "P 6.5、时钟 72：ring–whale",
    "fails": 0,
    "failList": [],
-   "ms": 6212,
+   "ms": 6402,
    "errors": [],
    "spots": 0,
    "extra": false
@@ -103,7 +103,7 @@
    "worstAt": "P 6.5、时钟 72：ring–whale",
    "fails": 0,
    "failList": [],
-   "ms": 5283,
+   "ms": 5349,
    "errors": [],
    "spots": 0,
    "extra": false
@@ -550,7 +550,7 @@
      "gap": -59.5
     }
    ],
-   "ms": 5497,
+   "ms": 5210,
    "errors": [],
    "spots": 14,
    "extra": false
@@ -997,7 +997,7 @@
      "gap": -137.2
     }
    ],
-   "ms": 10304,
+   "ms": 9831,
    "errors": [],
    "spots": 14,
    "extra": false
