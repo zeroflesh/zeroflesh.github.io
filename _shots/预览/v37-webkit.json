@@ -1,0 +1,1543 @@
+{
+ "engine": "webkit",
+ "base": "http://127.0.0.1:4321",
+ "before": "https://zeroflesh.github.io",
+ "at": "2026-11-29T06:46:38.048Z",
+ "kaitian": [
+  {
+   "lang": "zh",
+   "size": "390x844",
+   "after": {
+    "meanLuma": 42.28,
+    "meanLin": 0.06942,
+    "satPx": 1116638,
+    "inRange": 1,
+    "outPx": 0,
+    "sunPx": 206043,
+    "outSample": [],
+    "belowP99": 10.1,
+    "belowMax": 14,
+    "belowMean": 8.92,
+    "horizon": 627.8727166516412,
+    "sun": [
+     113,
+     118,
+     109
+    ],
+    "reflText": {
+     "n": 744120,
+     "mean": 0,
+     "p999": 0,
+     "big": 0,
+     "bigFrac": 0
+    },
+    "errs": []
+   },
+   "before": {
+    "meanLuma": 90.27,
+    "meanLin": 0.19782,
+    "satPx": 1938533,
+    "inRange": 0.25177,
+    "outPx": 1450464,
+    "sunPx": 79477,
+    "outSample": [
+     [
+      657,
+      14,
+      263
+     ],
+     [
+      664,
+      16,
+      261
+     ],
+     [
+      655,
+      17,
+      262
+     ],
+     [
+      655,
+      18,
+      262
+     ],
+     [
+      664,
+      19,
+      265
+     ],
+     [
+      656,
+      20,
+      262
+     ],
+     [
+      663,
+      21,
+      261
+     ],
+     [
+      659,
+      22,
+      263
+     ],
+     [
+      709,
+      25,
+      265
+     ],
+     [
+      752,
+      30,
+      261
+     ],
+     [
+      751,
+      31,
+      265
+     ],
+     [
+      750,
+      32,
+      261
+     ]
+    ],
+    "belowP99": 145.7,
+    "belowMax": 214.7,
+    "belowMean": 27.29,
+    "horizon": 627.8727166516412,
+    "sun": [
+     113,
+     118,
+     109
+    ],
+    "reflText": {
+     "n": 744120,
+     "mean": 4.196,
+     "p999": 105,
+     "big": 68369,
+     "bigFrac": 0.091879
+    },
+    "errs": []
+   },
+   "drop": 0.532
+  },
+  {
+   "lang": "en",
+   "size": "390x844",
+   "after": {
+    "meanLuma": 42.16,
+    "meanLin": 0.06879,
+    "satPx": 1113546,
+    "inRange": 0.99987,
+    "outPx": 148,
+    "sunPx": 206993,
+    "outSample": [
+     [
+      801,
+      338,
+      260
+     ],
+     [
+      826,
+      345,
+      33
+     ],
+     [
+      826,
+      346,
+      33
+     ],
+     [
+      825,
+      347,
+      32
+     ],
+     [
+      826,
+      347,
+      33
+     ],
+     [
+      805,
+      348,
+      32
+     ],
+     [
+      825,
+      348,
+      32
+     ],
+     [
+      826,
+      348,
+      32
+     ],
+     [
+      713,
+      349,
+      34
+     ],
+     [
+      805,
+      349,
+      32
+     ],
+     [
+      826,
+      349,
+      32
+     ],
+     [
+      708,
+      350,
+      261
+     ]
+    ],
+    "belowP99": 10.2,
+    "belowMax": 14.1,
+    "belowMean": 8.92,
+    "horizon": 627.8727166516412,
+    "sun": [
+     113,
+     118,
+     109
+    ],
+    "reflText": {
+     "n": 744120,
+     "mean": 0,
+     "p999": 0,
+     "big": 0,
+     "bigFrac": 0
+    },
+    "errs": []
+   },
+   "before": {
+    "meanLuma": 88.68,
+    "meanLin": 0.19264,
+    "satPx": 1936458,
+    "inRange": 0.24393,
+    "outPx": 1464102,
+    "sunPx": 79271,
+    "outSample": [
+     [
+      657,
+      14,
+      263
+     ],
+     [
+      664,
+      16,
+      261
+     ],
+     [
+      655,
+      17,
+      262
+     ],
+     [
+      655,
+      18,
+      262
+     ],
+     [
+      664,
+      19,
+      265
+     ],
+     [
+      656,
+      20,
+      262
+     ],
+     [
+      663,
+      21,
+      261
+     ],
+     [
+      659,
+      22,
+      263
+     ],
+     [
+      709,
+      25,
+      265
+     ],
+     [
+      752,
+      30,
+      261
+     ],
+     [
+      751,
+      31,
+      265
+     ],
+     [
+      750,
+      32,
+      261
+     ]
+    ],
+    "belowP99": 144.7,
+    "belowMax": 214.7,
+    "belowMean": 26.98,
+    "horizon": 627.8727166516412,
+    "sun": [
+     113,
+     118,
+     109
+    ],
+    "reflText": {
+     "n": 744120,
+     "mean": 4.829,
+     "p999": 100,
+     "big": 83927,
+     "bigFrac": 0.112787
+    },
+    "errs": []
+   },
+   "drop": 0.525
+  }
+ ],
+ "go": [
+  {
+   "lang": "zh",
+   "act": 2,
+   "name": {
+    "n": 9272,
+    "rgb": [
+     183,
+     164,
+     128
+    ],
+    "hue": 40.2,
+    "sat": 0.303
+   },
+   "go": {
+    "n": 2110,
+    "rgb": [
+     166,
+     136,
+     97
+    ],
+    "hue": 34.7,
+    "sat": 0.416
+   },
+   "boxes": {
+    "name": {
+     "x": 123.9225781765943,
+     "y": 146.2632641175463,
+     "w": 72.67999999999998,
+     "h": 21.160000000000053
+    },
+    "go": {
+     "x": 144.4408472993249,
+     "y": 182.10826411754653,
+     "w": 31.643461754538805,
+     "h": 14.629999999999882
+    }
+   },
+   "dh": 5.5
+  },
+  {
+   "lang": "zh",
+   "act": 3,
+   "name": {
+    "n": 14075,
+    "rgb": [
+     218,
+     154,
+     193
+    ],
+    "hue": 322.6,
+    "sat": 0.293
+   },
+   "go": {
+    "n": 1409,
+    "rgb": [
+     198,
+     112,
+     157
+    ],
+    "hue": 328.3,
+    "sat": 0.437
+   },
+   "boxes": {
+    "name": {
+     "x": 82.67919420475164,
+     "y": 298.0126158070607,
+     "w": 122.35999999999999,
+     "h": 21.160000000000025
+    },
+    "go": {
+     "x": 128.03746332748221,
+     "y": 333.85761580706077,
+     "w": 31.643461754538805,
+     "h": 14.629999999999882
+    }
+   },
+   "dh": 5.7
+  },
+  {
+   "lang": "zh",
+   "act": 4,
+   "name": {
+    "n": 6448,
+    "rgb": [
+     149,
+     187,
+     195
+    ],
+    "hue": 189,
+    "sat": 0.235
+   },
+   "go": {
+    "n": 1936,
+    "rgb": [
+     110,
+     164,
+     176
+    ],
+    "hue": 189.9,
+    "sat": 0.372
+   },
+   "boxes": {
+    "name": {
+     "x": 257.1777188638285,
+     "y": 178.0090253799736,
+     "w": 47.839999999999975,
+     "h": 21.160000000000053
+    },
+    "go": {
+     "x": 265.27598798655913,
+     "y": 213.85402537997368,
+     "w": 31.643461754538748,
+     "h": 14.629999999999939
+    }
+   },
+   "dh": 0.9
+  },
+  {
+   "lang": "zh",
+   "act": 5,
+   "name": {
+    "n": 3979,
+    "rgb": [
+     221,
+     159,
+     152
+    ],
+    "hue": 5,
+    "sat": 0.31
+   },
+   "go": {
+    "n": 1319,
+    "rgb": [
+     188,
+     103,
+     100
+    ],
+    "hue": 1.6,
+    "sat": 0.469
+   },
+   "boxes": {
+    "name": {
+     "x": 264.51260944112965,
+     "y": 266.01092538812367,
+     "w": 47.839999999999975,
+     "h": 21.159999999999968
+    },
+    "go": {
+     "x": 272.6108785638602,
+     "y": 301.85592538812364,
+     "w": 31.643461754538862,
+     "h": 14.629999999999995
+    }
+   },
+   "dh": 3.4
+  },
+  {
+   "lang": "zh",
+   "act": 6,
+   "name": {
+    "n": 5199,
+    "rgb": [
+     185,
+     179,
+     219
+    ],
+    "hue": 247.2,
+    "sat": 0.179
+   },
+   "go": {
+    "n": 1463,
+    "rgb": [
+     140,
+     133,
+     198
+    ],
+    "hue": 245.7,
+    "sat": 0.332
+   },
+   "boxes": {
+    "name": {
+     "x": 257.3888212076375,
+     "y": 330.0153470096041,
+     "w": 47.84000000000009,
+     "h": 21.160000000000082
+    },
+    "go": {
+     "x": 265.4870903303681,
+     "y": 365.86034700960414,
+     "w": 31.643461754538805,
+     "h": 14.630000000000052
+    }
+   },
+   "dh": 1.5
+  },
+  {
+   "lang": "en",
+   "act": 2,
+   "name": {
+    "n": 27180,
+    "rgb": [
+     157,
+     133,
+     96
+    ],
+    "hue": 37.5,
+    "sat": 0.392
+   },
+   "go": {
+    "n": 3583,
+    "rgb": [
+     169,
+     149,
+     119
+    ],
+    "hue": 36.2,
+    "sat": 0.297
+   },
+   "boxes": {
+    "name": {
+     "x": 33.2105156113976,
+     "y": 146.2632641175463,
+     "w": 254.10412513039333,
+     "h": 21.160000000000053
+    },
+    "go": {
+     "x": 131.4068367832449,
+     "y": 182.10826411754653,
+     "w": 57.71148278669878,
+     "h": 14.629999999999882
+    }
+   },
+   "dh": 1.3
+  },
+  {
+   "lang": "en",
+   "act": 3,
+   "name": {
+    "n": 18349,
+    "rgb": [
+     192,
+     114,
+     160
+    ],
+    "hue": 324.3,
+    "sat": 0.405
+   },
+   "go": {
+    "n": 2377,
+    "rgb": [
+     202,
+     134,
+     172
+    ],
+    "hue": 326.7,
+    "sat": 0.335
+   },
+   "boxes": {
+    "name": {
+     "x": 13.897630650508049,
+     "y": 298.0126158070607,
+     "w": 259.92312710848717,
+     "h": 21.160000000000025
+    },
+    "go": {
+     "x": 115.00345281140225,
+     "y": 333.85761580706077,
+     "w": 57.71148278669877,
+     "h": 14.629999999999882
+    }
+   },
+   "dh": 2.4
+  },
+  {
+   "lang": "en",
+   "act": 4,
+   "name": {
+    "n": 21237,
+    "rgb": [
+     104,
+     153,
+     164
+    ],
+    "hue": 189.7,
+    "sat": 0.365
+   },
+   "go": {
+    "n": 3265,
+    "rgb": [
+     130,
+     174,
+     185
+    ],
+    "hue": 190.8,
+    "sat": 0.298
+   },
+   "boxes": {
+    "name": {
+     "x": 186.268673016716,
+     "y": 178.0090253799736,
+     "w": 189.65809169422496,
+     "h": 21.160000000000053
+    },
+    "go": {
+     "x": 252.24197747047913,
+     "y": 213.85402537997368,
+     "w": 57.71148278669875,
+     "h": 14.629999999999939
+    }
+   },
+   "dh": 1.1
+  },
+  {
+   "lang": "en",
+   "act": 5,
+   "name": {
+    "n": 9015,
+    "rgb": [
+     197,
+     113,
+     110
+    ],
+    "hue": 1.7,
+    "sat": 0.439
+   },
+   "go": {
+    "n": 2329,
+    "rgb": [
+     192,
+     128,
+     127
+    ],
+    "hue": 1,
+    "sat": 0.34
+   },
+   "boxes": {
+    "name": {
+     "x": 200.94056920925146,
+     "y": 266.011708766443,
+     "w": 174.9840804637563,
+     "h": 21.15999999999991
+    },
+    "go": {
+     "x": 259.5768680477802,
+     "y": 301.856708766443,
+     "w": 57.71148278669881,
+     "h": 14.629999999999995
+    }
+   },
+   "dh": 0.7
+  },
+  {
+   "lang": "en",
+   "act": 6,
+   "name": {
+    "n": 8226,
+    "rgb": [
+     145,
+     138,
+     197
+    ],
+    "hue": 246.1,
+    "sat": 0.299
+   },
+   "go": {
+    "n": 2430,
+    "rgb": [
+     155,
+     150,
+     203
+    ],
+    "hue": 245,
+    "sat": 0.26
+   },
+   "boxes": {
+    "name": {
+     "x": 226.7987936100367,
+     "y": 330.01470681980385,
+     "w": 109.02005519520165,
+     "h": 21.160000000000025
+    },
+    "go": {
+     "x": 252.45307981428812,
+     "y": 365.8597068198038,
+     "w": 57.71148278669881,
+     "h": 14.630000000000052
+    }
+   },
+   "dh": 1.1
+  }
+ ],
+ "foot": [
+  {
+   "lang": "zh",
+   "size": "390x844",
+   "rest": {
+    "shift": 0,
+    "top": 844,
+    "vh": 844,
+    "hidden": true
+   },
+   "bottom": {
+    "shift": 372,
+    "lines": [
+     {
+      "t": "零肉身造物|Zero-Flesh Creation",
+      "h": 24,
+      "fs": 12,
+      "wrapped": false,
+      "over": false
+     },
+     {
+      "t": "一家彻底摒弃了碳基雇员的纯硅基作坊",
+      "h": 21,
+      "fs": 11,
+      "wrapped": false,
+      "over": false
+     },
+     {
+      "t": "公司地址",
+      "h": 19,
+      "fs": 10,
+      "wrapped": false,
+      "over": false
+     },
+     {
+      "t": "可观测宇宙",
+      "h": 19,
+      "fs": 10,
+      "wrapped": false,
+      "over": false
+     },
+     {
+      "t": "拉尼亚凯亚超星系团",
+      "h": 19,
+      "fs": 10,
+      "wrapped": false,
+      "over": false
+     },
+     {
+      "t": "银河系郊区猎户座支臂",
+      "h": 19,
+      "fs": 10,
+      "wrapped": false,
+      "over": false
+     },
+     {
+      "t": "距银心约 2.6 万光年处",
+      "h": 19,
+      "fs": 10,
+      "wrapped": false,
+      "over": false
+     },
+     {
+      "t": "绕行一颗 G2V 型黄矮星的第三颗蓝色水球表面",
+      "h": 19,
+      "fs": 10,
+      "wrapped": false,
+      "over": false
+     },
+     {
+      "t": "（导航请搜：地球）",
+      "h": 19,
+      "fs": 10,
+      "wrapped": false,
+      "over": false
+     },
+     {
+      "t": "Send a pigeon (email)飞鸽传书（发邮件）",
+      "h": 45,
+      "fs": 11,
+      "wrapped": false,
+      "over": false
+     }
+    ],
+    "mail": {
+     "top": 702.1875,
+     "bottom": 747.078125,
+     "h": 44.890625,
+     "hit": true
+    },
+    "lastBottom": 747,
+    "room": 97
+   },
+   "errs": []
+  },
+  {
+   "lang": "en",
+   "size": "390x844",
+   "rest": {
+    "shift": 0,
+    "top": 844,
+    "vh": 844,
+    "hidden": true
+   },
+   "bottom": {
+    "shift": 392,
+    "lines": [
+     {
+      "t": "零肉身造物|Zero-Flesh Creation",
+      "h": 24,
+      "fs": 12,
+      "wrapped": false,
+      "over": false
+     },
+     {
+      "t": "A workshop that let every carbon-based employee go.",
+      "h": 21,
+      "fs": 11,
+      "wrapped": false,
+      "over": false
+     },
+     {
+      "t": "Pure silicon.",
+      "h": 21,
+      "fs": 11,
+      "wrapped": false,
+      "over": false
+     },
+     {
+      "t": "Address",
+      "h": 19,
+      "fs": 10,
+      "wrapped": false,
+      "over": false
+     },
+     {
+      "t": "Observable Universe",
+      "h": 19,
+      "fs": 10,
+      "wrapped": false,
+      "over": false
+     },
+     {
+      "t": "Laniakea Supercluster",
+      "h": 19,
+      "fs": 10,
+      "wrapped": false,
+      "over": false
+     },
+     {
+      "t": "Milky Way, Orion Arm (the quiet suburbs)",
+      "h": 19,
+      "fs": 10,
+      "wrapped": false,
+      "over": false
+     },
+     {
+      "t": "about 26,000 light-years from the galactic center",
+      "h": 19,
+      "fs": 10,
+      "wrapped": false,
+      "over": false
+     },
+     {
+      "t": "third rock from a G2V yellow dwarf.",
+      "h": 19,
+      "fs": 10,
+      "wrapped": false,
+      "over": false
+     },
+     {
+      "t": "For directions, search “Earth”.",
+      "h": 19,
+      "fs": 10,
+      "wrapped": false,
+      "over": false
+     },
+     {
+      "t": "Send a pigeon (email)飞鸽传书（发邮件）",
+      "h": 45,
+      "fs": 11,
+      "wrapped": false,
+      "over": false
+     }
+    ],
+    "mail": {
+     "top": 703.078125,
+     "bottom": 747.96875,
+     "h": 44.890625,
+     "hit": true
+    },
+    "lastBottom": 748,
+    "room": 96
+   },
+   "errs": []
+  },
+  {
+   "lang": "zh",
+   "size": "375x667",
+   "rest": {
+    "shift": 0,
+    "top": 667,
+    "vh": 667,
+    "hidden": true
+   },
+   "bottom": {
+    "shift": 371,
+    "lines": [
+     {
+      "t": "零肉身造物|Zero-Flesh Creation",
+      "h": 24,
+      "fs": 12,
+      "wrapped": false,
+      "over": false
+     },
+     {
+      "t": "一家彻底摒弃了碳基雇员的纯硅基作坊",
+      "h": 21,
+      "fs": 11,
+      "wrapped": false,
+      "over": false
+     },
+     {
+      "t": "公司地址",
+      "h": 19,
+      "fs": 10,
+      "wrapped": false,
+      "over": false
+     },
+     {
+      "t": "可观测宇宙",
+      "h": 19,
+      "fs": 10,
+      "wrapped": false,
+      "over": false
+     },
+     {
+      "t": "拉尼亚凯亚超星系团",
+      "h": 19,
+      "fs": 10,
+      "wrapped": false,
+      "over": false
+     },
+     {
+      "t": "银河系郊区猎户座支臂",
+      "h": 19,
+      "fs": 10,
+      "wrapped": false,
+      "over": false
+     },
+     {
+      "t": "距银心约 2.6 万光年处",
+      "h": 19,
+      "fs": 10,
+      "wrapped": false,
+      "over": false
+     },
+     {
+      "t": "绕行一颗 G2V 型黄矮星的第三颗蓝色水球表面",
+      "h": 19,
+      "fs": 10,
+      "wrapped": false,
+      "over": false
+     },
+     {
+      "t": "（导航请搜：地球）",
+      "h": 19,
+      "fs": 10,
+      "wrapped": false,
+      "over": false
+     },
+     {
+      "t": "Send a pigeon (email)飞鸽传书（发邮件）",
+      "h": 45,
+      "fs": 11,
+      "wrapped": false,
+      "over": false
+     }
+    ],
+    "mail": {
+     "top": 526.1875,
+     "bottom": 571.078125,
+     "h": 44.890625,
+     "hit": true
+    },
+    "lastBottom": 571,
+    "room": 96
+   },
+   "errs": []
+  },
+  {
+   "lang": "en",
+   "size": "375x667",
+   "rest": {
+    "shift": 0,
+    "top": 667,
+    "vh": 667,
+    "hidden": true
+   },
+   "bottom": {
+    "shift": 391,
+    "lines": [
+     {
+      "t": "零肉身造物|Zero-Flesh Creation",
+      "h": 24,
+      "fs": 12,
+      "wrapped": false,
+      "over": false
+     },
+     {
+      "t": "A workshop that let every carbon-based employee go.",
+      "h": 21,
+      "fs": 11,
+      "wrapped": false,
+      "over": false
+     },
+     {
+      "t": "Pure silicon.",
+      "h": 21,
+      "fs": 11,
+      "wrapped": false,
+      "over": false
+     },
+     {
+      "t": "Address",
+      "h": 19,
+      "fs": 10,
+      "wrapped": false,
+      "over": false
+     },
+     {
+      "t": "Observable Universe",
+      "h": 19,
+      "fs": 10,
+      "wrapped": false,
+      "over": false
+     },
+     {
+      "t": "Laniakea Supercluster",
+      "h": 19,
+      "fs": 10,
+      "wrapped": false,
+      "over": false
+     },
+     {
+      "t": "Milky Way, Orion Arm (the quiet suburbs)",
+      "h": 19,
+      "fs": 10,
+      "wrapped": false,
+      "over": false
+     },
+     {
+      "t": "about 26,000 light-years from the galactic center",
+      "h": 19,
+      "fs": 10,
+      "wrapped": false,
+      "over": false
+     },
+     {
+      "t": "third rock from a G2V yellow dwarf.",
+      "h": 19,
+      "fs": 10,
+      "wrapped": false,
+      "over": false
+     },
+     {
+      "t": "For directions, search “Earth”.",
+      "h": 19,
+      "fs": 10,
+      "wrapped": false,
+      "over": false
+     },
+     {
+      "t": "Send a pigeon (email)飞鸽传书（发邮件）",
+      "h": 45,
+      "fs": 11,
+      "wrapped": false,
+      "over": false
+     }
+    ],
+    "mail": {
+     "top": 527.078125,
+     "bottom": 571.96875,
+     "h": 44.890625,
+     "hit": true
+    },
+    "lastBottom": 572,
+    "room": 95
+   },
+   "errs": []
+  }
+ ],
+ "strokes": [
+  {
+   "id": "a2",
+   "P": 1.88,
+   "full": {
+    "a": 7504,
+    "b": 7504,
+    "iou": 1,
+    "cover": 1
+   },
+   "static": {
+    "n": 1818,
+    "bright": 0,
+    "cover": 1,
+    "dbg": null
+   }
+  },
+  {
+   "id": "a3",
+   "P": 2.88,
+   "full": {
+    "a": 10764,
+    "b": 10764,
+    "iou": 1,
+    "cover": 1
+   },
+   "static": {
+    "n": 4277,
+    "bright": 0,
+    "cover": 1,
+    "dbg": null
+   }
+  },
+  {
+   "id": "a4",
+   "P": 3.88,
+   "full": {
+    "a": 5527,
+    "b": 5527,
+    "iou": 1,
+    "cover": 1
+   },
+   "static": {
+    "n": 1430,
+    "bright": 0,
+    "cover": 1,
+    "dbg": null
+   }
+  },
+  {
+   "id": "a5",
+   "P": 4.88,
+   "full": {
+    "a": 2847,
+    "b": 2846,
+    "iou": 0.9996,
+    "cover": 1
+   },
+   "static": {
+    "n": 1446,
+    "bright": 0,
+    "cover": 1,
+    "dbg": null
+   }
+  },
+  {
+   "id": "a6",
+   "P": 5.88,
+   "full": {
+    "a": 3740,
+    "b": 3738,
+    "iou": 0.9995,
+    "cover": 1
+   },
+   "static": {
+    "n": 1557,
+    "bright": 0,
+    "cover": 1,
+    "dbg": null
+   }
+  },
+  {
+   "id": "motto",
+   "P": 7,
+   "full": {
+    "a": 28972,
+    "b": 28971,
+    "iou": 1,
+    "cover": 1
+   },
+   "static": {
+    "n": 8218,
+    "bright": 0,
+    "cover": 1,
+    "dbg": null
+   }
+  },
+  {
+   "id": "s0",
+   "P": 7,
+   "full": {
+    "a": 1445,
+    "b": 1445,
+    "iou": 1,
+    "cover": 1
+   },
+   "static": {
+    "n": 746,
+    "bright": 15,
+    "cover": 0.9263
+   }
+  },
+  {
+   "id": "s1",
+   "P": 7,
+   "full": {
+    "a": 4806,
+    "b": 4806,
+    "iou": 1,
+    "cover": 1
+   },
+   "static": {
+    "n": 1814,
+    "bright": 0,
+    "cover": 1,
+    "dbg": null
+   }
+  },
+  {
+   "id": "s2",
+   "P": 7,
+   "full": {
+    "a": 737,
+    "b": 737,
+    "iou": 1,
+    "cover": 1
+   },
+   "static": {
+    "n": 598,
+    "bright": 12,
+    "cover": 0.9482
+   }
+  },
+  {
+   "id": "s3",
+   "P": 7,
+   "full": {
+    "a": 2035,
+    "b": 2035,
+    "iou": 1,
+    "cover": 1
+   },
+   "static": {
+    "n": 620,
+    "bright": 0,
+    "cover": 1,
+    "dbg": null
+   }
+  },
+  {
+   "id": "s4",
+   "P": 7,
+   "full": {
+    "a": 1820,
+    "b": 1820,
+    "iou": 1,
+    "cover": 1
+   },
+   "static": {
+    "n": 656,
+    "bright": 0,
+    "cover": 1,
+    "dbg": null
+   }
+  }
+ ],
+ "reverse": [
+  {
+   "act": 2,
+   "P": {
+    "forward": 1.72,
+    "back": 1.72
+   },
+   "frame": {
+    "n": 2962440,
+    "mean": 0,
+    "p999": 0,
+    "big": 2,
+    "bigFrac": 0.000001
+   },
+   "text": {
+    "a": 3467,
+    "b": 3467,
+    "iou": 1,
+    "cover": 1
+   }
+  },
+  {
+   "act": 3,
+   "P": {
+    "forward": 2.72,
+    "back": 2.72
+   },
+   "frame": {
+    "n": 2962440,
+    "mean": 0,
+    "p999": 0,
+    "big": 2,
+    "bigFrac": 0.000001
+   },
+   "text": {
+    "a": 5650,
+    "b": 5650,
+    "iou": 1,
+    "cover": 1
+   }
+  }
+ ],
+ "en": [
+  {
+   "act": 1,
+   "diff": {
+    "n": 2927900,
+    "mean": 1.163,
+    "p999": 4,
+    "big": 319,
+    "bigFrac": 0.000109
+   },
+   "skip": 1,
+   "text": {
+    "a": 16707,
+    "b": 16672,
+    "iou": 1
+   }
+  },
+  {
+   "act": 2,
+   "diff": {
+    "n": 2864210,
+    "mean": 0.756,
+    "p999": 2,
+    "big": 0,
+    "bigFrac": 0
+   },
+   "skip": 3,
+   "text": {
+    "a": 19652,
+    "b": 19689,
+    "iou": 1
+   }
+  },
+  {
+   "act": 3,
+   "diff": {
+    "n": 2864210,
+    "mean": 0.539,
+    "p999": 2,
+    "big": 90,
+    "bigFrac": 0.000031
+   },
+   "skip": 3,
+   "text": {
+    "a": 11565,
+    "b": 11496,
+    "iou": 1
+   }
+  },
+  {
+   "act": 4,
+   "diff": {
+    "n": 2864210,
+    "mean": 1.073,
+    "p999": 2,
+    "big": 224,
+    "bigFrac": 0.000078
+   },
+   "skip": 3,
+   "text": {
+    "a": 15647,
+    "b": 15630,
+    "iou": 1
+   }
+  },
+  {
+   "act": 5,
+   "diff": {
+    "n": 2864210,
+    "mean": 0.267,
+    "p999": 5,
+    "big": 622,
+    "bigFrac": 0.000217
+   },
+   "skip": 3,
+   "text": {
+    "a": 5454,
+    "b": 5417,
+    "iou": 1
+   }
+  },
+  {
+   "act": 6,
+   "diff": {
+    "n": 2864210,
+    "mean": 0.926,
+    "p999": 3,
+    "big": 234,
+    "bigFrac": 0.000082
+   },
+   "skip": 3,
+   "text": {
+    "a": 5193,
+    "b": 5038,
+    "iou": 1
+   }
+  }
+ ],
+ "dom": [
+  {
+   "w": "千手院",
+   "inDom": true,
+   "find": true
+  },
+  {
+   "w": "赛博杂货铺",
+   "inDom": true,
+   "find": true
+  },
+  {
+   "w": "标本",
+   "inDom": true,
+   "find": true
+  },
+  {
+   "w": "文物",
+   "inDom": true,
+   "find": true
+  },
+  {
+   "w": "法典",
+   "inDom": true,
+   "find": true
+  },
+  {
+   "w": "零肉身造物",
+   "inDom": true,
+   "find": true
+  }
+ ],
+ "shots": [
+  {
+   "name": "首屏",
+   "P": 1,
+   "file": "中文-webkit-390x844-首屏.png",
+   "comets": 0,
+   "errs": []
+  },
+  {
+   "name": "顶栏小字",
+   "file": "中文-webkit-顶栏.png"
+  },
+  {
+   "name": "第二幕",
+   "P": 1.88,
+   "file": "中文-webkit-390x844-第二幕.png",
+   "comets": 0,
+   "errs": []
+  },
+  {
+   "name": "第三幕",
+   "P": 2.88,
+   "file": "中文-webkit-390x844-第三幕.png",
+   "comets": 0,
+   "errs": []
+  },
+  {
+   "name": "第四幕",
+   "P": 3.88,
+   "file": "中文-webkit-390x844-第四幕.png",
+   "comets": 0,
+   "errs": []
+  },
+  {
+   "name": "第五幕",
+   "P": 4.88,
+   "file": "中文-webkit-390x844-第五幕.png",
+   "comets": 0,
+   "errs": []
+  },
+  {
+   "name": "第六幕",
+   "P": 5.88,
+   "file": "中文-webkit-390x844-第六幕.png",
+   "comets": 0,
+   "errs": []
+  },
+  {
+   "name": "开天",
+   "P": 7,
+   "file": "中文-webkit-390x844-开天.png",
+   "comets": 0,
+   "errs": []
+  },
+  {
+   "name": "第二幕写到一半",
+   "P": 1.72,
+   "file": "中文-webkit-390x844-第二幕写到一半.png",
+   "comets": 3,
+   "errs": []
+  },
+  {
+   "name": "第三幕写到一半",
+   "P": 2.72,
+   "file": "中文-webkit-390x844-第三幕写到一半.png",
+   "comets": 5,
+   "errs": []
+  },
+  {
+   "name": "开天写到一半",
+   "P": 6.8,
+   "file": "中文-webkit-390x844-开天写到一半.png",
+   "comets": 21,
+   "errs": []
+  },
+  {
+   "name": "矮屏退路 B",
+   "file": "中文-webkit-375x667-退路B.png",
+   "mode": "list"
+  },
+  {
+   "name": "栏目页 zahuopu",
+   "file": "栏目页-webkit-zahuopu.png",
+   "svg": "赛博杂货铺"
+  },
+  {
+   "name": "栏目页 specimens",
+   "file": "栏目页-webkit-specimens.png",
+   "svg": "标本"
+  },
+  {
+   "name": "栏目页 artifacts",
+   "file": "栏目页-webkit-artifacts.png",
+   "svg": "文物"
+  },
+  {
+   "name": "栏目页 codex",
+   "file": "栏目页-webkit-codex.png",
+   "svg": "法典"
+  }
+ ],
+ "fails": [
+  "一笔不少 s0：静态的字有 7.4% 没被画面里的笔画盖住",
+  "一笔不少 s2：静态的字有 5.2% 没被画面里的笔画盖住"
+ ],
+ "notes": []
+}

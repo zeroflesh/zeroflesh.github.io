@@ -2,7 +2,7 @@
  "engine": "chromium",
  "base": "http://127.0.0.1:4321",
  "before": "https://zeroflesh.github.io",
- "at": "2026-11-29T06:11:56.944Z",
+ "at": "2026-11-29T06:19:32.562Z",
  "scan": [
   {
    "size": "390x844",
@@ -25,7 +25,7 @@
    "worstAt": "P 6.5、时钟 72：ring–whale",
    "fails": 0,
    "failList": [],
-   "ms": 7469,
+   "ms": 5321,
    "errors": [],
    "spots": 0,
    "extra": false
@@ -51,7 +51,7 @@
    "worstAt": "P 6.5、时钟 72：ring–whale",
    "fails": 0,
    "failList": [],
-   "ms": 5881,
+   "ms": 5773,
    "errors": [],
    "spots": 0,
    "extra": false
@@ -77,7 +77,7 @@
    "worstAt": "P 6.5、时钟 72：ring–whale",
    "fails": 0,
    "failList": [],
-   "ms": 6739,
+   "ms": 5625,
    "errors": [],
    "spots": 0,
    "extra": false
@@ -103,7 +103,7 @@
    "worstAt": "P 6.5、时钟 72：ring–whale",
    "fails": 0,
    "failList": [],
-   "ms": 5910,
+   "ms": 4918,
    "errors": [],
    "spots": 0,
    "extra": false
@@ -550,7 +550,7 @@
      "gap": -59.5
     }
    ],
-   "ms": 5957,
+   "ms": 5073,
    "errors": [],
    "spots": 14,
    "extra": false
@@ -997,7 +997,7 @@
      "gap": -137.2
     }
    ],
-   "ms": 10864,
+   "ms": 8219,
    "errors": [],
    "spots": 14,
    "extra": false
@@ -2209,6 +2209,290 @@
    "bad": []
   }
  ],
- "black": [],
- "fails": []
+ "black": [
+  {
+   "kind": "phone",
+   "step": "刚画出来（开头定档：降了 0 步）",
+   "mean": 73.2,
+   "bright": 0.456,
+   "dpr": 1.6,
+   "tier": "mid",
+   "size": "390x844",
+   "door": {
+    "x": 129.67858253966028,
+    "y": 391.71201583586173,
+    "width": 130.64283492067943,
+    "height": 253.25218906498662
+   },
+   "rt": null,
+   "direct": true
+  },
+  {
+   "kind": "phone",
+   "step": "画布拉窄",
+   "mean": 72.6,
+   "bright": 0.461,
+   "dpr": 1.6,
+   "tier": "mid",
+   "size": "390x844",
+   "door": {
+    "x": 72.5316248094921,
+    "y": 486.80756435522164,
+    "width": 80.93675038101578,
+    "height": 156.89654332932798
+   },
+   "rt": null,
+   "direct": true
+  },
+  {
+   "kind": "phone",
+   "step": "画布拉回",
+   "mean": 73.2,
+   "bright": 0.456,
+   "dpr": 1.6,
+   "tier": "mid",
+   "size": "390x844",
+   "door": {
+    "x": 129.67858253966028,
+    "y": 391.71201583586173,
+    "width": 130.64283492067943,
+    "height": 253.25218906498662
+   },
+   "rt": null,
+   "direct": true
+  },
+  {
+   "kind": "phone",
+   "step": "横过来",
+   "mean": 81,
+   "bright": 0.488,
+   "dpr": 1.6,
+   "tier": "mid",
+   "size": "844x390",
+   "door": {
+    "x": 379.10306469106587,
+    "y": 116.88786966883583,
+    "width": 85.79387061786832,
+    "height": 166.31211007879102
+   },
+   "rt": null,
+   "direct": true
+  },
+  {
+   "kind": "phone",
+   "step": "竖回去",
+   "mean": 73.2,
+   "bright": 0.456,
+   "dpr": 1.6,
+   "tier": "mid",
+   "size": "390x844",
+   "door": {
+    "x": 129.67858253966028,
+    "y": 391.71201583586173,
+    "width": 130.64283492067943,
+    "height": 253.25218906498662
+   },
+   "rt": null,
+   "direct": true
+  },
+  {
+   "kind": "phone",
+   "step": "降档（1.6、mid 降一步）",
+   "mean": 81.9,
+   "bright": 0.494,
+   "dpr": 1.25,
+   "tier": "low",
+   "size": "390x844",
+   "door": {
+    "x": 129.67858253966028,
+    "y": 391.71201583586173,
+    "width": 130.64283492067943,
+    "height": 253.25218906498662
+   },
+   "rt": null,
+   "direct": true
+  },
+  {
+   "kind": "desk",
+   "step": "刚画出来（开头定档：降了 0 步）",
+   "mean": 82.8,
+   "bright": 0.481,
+   "dpr": 1,
+   "tier": "high",
+   "size": "1440x900",
+   "door": {
+    "x": 621.0070723639982,
+    "y": 269.74123769731347,
+    "width": 197.98585527200362,
+    "height": 383.79717710490235
+   },
+   "rt": {
+    "w": 1440,
+    "h": 900,
+    "id": 12,
+    "dpr": 1,
+    "cw": 1440,
+    "ch": 900
+   },
+   "direct": false,
+   "rtOk": true
+  },
+  {
+   "kind": "desk",
+   "step": "画布拉窄",
+   "mean": 80.5,
+   "bright": 0.475,
+   "dpr": 1,
+   "tier": "high",
+   "size": "1440x900",
+   "door": {
+    "x": 320.5810579550828,
+    "y": 282.48089362402993,
+    "width": 193.8378840898344,
+    "height": 375.75630151688654
+   },
+   "rt": {
+    "w": 835,
+    "h": 900,
+    "id": 16,
+    "dpr": 1,
+    "cw": 835,
+    "ch": 900
+   },
+   "direct": false,
+   "rtOk": true,
+   "rtNew": true
+  },
+  {
+   "kind": "desk",
+   "step": "画布拉回",
+   "mean": 82.8,
+   "bright": 0.481,
+   "dpr": 1,
+   "tier": "high",
+   "size": "1440x900",
+   "door": {
+    "x": 621.0070723639982,
+    "y": 269.74123769731347,
+    "width": 197.98585527200362,
+    "height": 383.79717710490235
+   },
+   "rt": {
+    "w": 1440,
+    "h": 900,
+    "id": 19,
+    "dpr": 1,
+    "cw": 1440,
+    "ch": 900
+   },
+   "direct": false,
+   "rtOk": true,
+   "rtNew": true
+  },
+  {
+   "kind": "desk",
+   "step": "窗口改竖",
+   "mean": 81.9,
+   "bright": 0.479,
+   "dpr": 1,
+   "tier": "high",
+   "size": "900x1440",
+   "door": {
+    "x": 333.70936079812844,
+    "y": 632.4454960738968,
+    "width": 232.58127840374317,
+    "height": 450.8606838411273
+   },
+   "rt": {
+    "w": 900,
+    "h": 1440,
+    "id": 21,
+    "dpr": 1,
+    "cw": 900,
+    "ch": 1440
+   },
+   "direct": false,
+   "rtOk": true,
+   "rtNew": true
+  },
+  {
+   "kind": "desk",
+   "step": "窗口改回",
+   "mean": 82.8,
+   "bright": 0.481,
+   "dpr": 1,
+   "tier": "high",
+   "size": "1440x900",
+   "door": {
+    "x": 621.0070723639982,
+    "y": 269.74123769731347,
+    "width": 197.98585527200362,
+    "height": 383.79717710490235
+   },
+   "rt": {
+    "w": 1440,
+    "h": 900,
+    "id": 23,
+    "dpr": 1,
+    "cw": 1440,
+    "ch": 900
+   },
+   "direct": false,
+   "rtOk": true,
+   "rtNew": true
+  },
+  {
+   "kind": "desk",
+   "step": "降档（1、high 降一步）",
+   "mean": 82.8,
+   "bright": 0.481,
+   "dpr": 1,
+   "tier": "mid",
+   "size": "1440x900",
+   "door": {
+    "x": 621.0070723639982,
+    "y": 269.74123769731347,
+    "width": 197.98585527200362,
+    "height": 383.79717710490235
+   },
+   "rt": {
+    "w": 1440,
+    "h": 900,
+    "id": 23,
+    "dpr": 1,
+    "cw": 1440,
+    "ch": 900
+   },
+   "direct": false,
+   "rtOk": true
+  },
+  {
+   "kind": "desk",
+   "step": "降档（1、mid 降一步）",
+   "mean": 83,
+   "bright": 0.481,
+   "dpr": 1,
+   "tier": "low",
+   "size": "1440x900",
+   "door": {
+    "x": 621.0070723639982,
+    "y": 269.74123769731347,
+    "width": 197.98585527200362,
+    "height": 383.79717710490235
+   },
+   "rt": {
+    "w": 1440,
+    "h": 900,
+    "id": 23,
+    "dpr": 1,
+    "cw": 1440,
+    "ch": 900
+   },
+   "direct": false,
+   "rtOk": true
+  }
+ ],
+ "fails": [],
+ "blackWebdriver": false,
+ "ok": true
 }
