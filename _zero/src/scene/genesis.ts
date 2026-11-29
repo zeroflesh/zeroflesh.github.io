@@ -28,6 +28,8 @@ export interface GenesisOpts {
   tier?: Tier | null;            // 调试 / 截图：力气定在这一档（?tier=）
   nMoons: number;                // 环上几颗小月（= 杂货铺货架上几样工具）
   onLost?: () => void;           // 3D 丢了、又建不回来
+  busy?: () => boolean;          // v3.6：用户在动（自己走、手势没完、手指按着）：这时候不预热、不量帧、不换档
+  fpsMore?: () => string;        // v3.6：?fps 读数多一行（home.ts 给：上一次自己走「离手 → 到位」几秒、中途被打断几回）
 }
 
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -82,9 +84,9 @@ export function createGenesis(opts: GenesisOpts) {
   host.prepend(canvas);
 
   const guessed = guessTier(renderer, phone);
-  // v3.5：开头定下来的档（同一次访问记住：再打开、从栏目页回来直接用这一档，不再量、不再变）
+  // v3.5：开头定下来的档（同一次访问记住：再打开、从栏目页回来直接用这一档，不再量、不再变）。v3.6 多记一个：试画最重那几幕要多少毫秒（?fps 看）
   const QKEY = 'zero.q';
-  let saved: { tier: Tier; dpr: number } | null = null;
+  let saved: { tier: Tier; dpr: number; cost?: number } | null = null;
   try { const v = JSON.parse(sessionStorage.getItem(QKEY) || 'null'); if (v && TIERS[v.tier as Tier] && v.dpr > 0.3 && v.dpr <= 3) saved = v; } catch { /* 存不了就每回量 */ }
   let tier: Tier = opts.tier ?? saved?.tier ?? guessed;
   // 验收用：?dpr=0.3 把画面分辨率压得很低（没有显卡的机器上一帧要几百毫秒，量「停手 200 毫秒」这种手感时先让帧快起来）
@@ -465,7 +467,9 @@ export function createGenesis(opts: GenesisOpts) {
   scene.add(dust);
 
   // —— v3.3 星尘字：清楚的字（原生分辨率那一遍）、水里的倒影（倒影那遍）、从造物身上掉下来聚成字的碎块（主场景）——
-  const sd = createStardust({ scene, textScene, U, depth: () => sceneRT?.depthTexture ?? null, mirrorOnly, hwDepth: direct });
+  // v3.6：搭字（算字形图集、搭网格）分段做，用户在动的时候先停（idleWait）：字反正要等停下来热完才露面，别在走的时候抢主线程
+  const idleWait = async () => { while (!!opts.busy?.()) await new Promise((r) => requestAnimationFrame(r)); };
+  const sd = createStardust({ scene, textScene, U, depth: () => sceneRT?.depthTexture ?? null, mirrorOnly, hwDepth: direct, idle: idleWait });
   const words = createWords({
     dust: sd,
     poseCam: (p, cam, dClock) => poseCam(p, cam, dClock),
@@ -554,7 +558,8 @@ export function createGenesis(opts: GenesisOpts) {
   const phoneLay = { tall: 1, band: -0.33 };
   function setPhone(tall: boolean, band: number) { phoneLay.tall = tall ? 1 : 0; phoneLay.band = band; }
   function setTarget(p: number) { target = clamp(p, 1, 7); if (opener < 1 && target > 1.02 && driven == null) fastForward(); }
-  function fastForward() { if (ff || opener >= 1) return; ff = { from: opener, t0: performance.now() }; }
+  // v3.6：开场快进是要看着走的：还没热完就先一口气热完再快进（warmNow）
+  function fastForward() { if (ff || opener >= 1) return; ff = { from: opener, t0: performance.now() }; warmNow(); }
   // v3.3：进度交给 ../home/glide.ts 逐帧推（停手以后自己走到展示位置、点刻度、「目录」快进……一套走法）。
   // drive(p)：这一帧起进度就是 p（不再平滑地追滚动；开场没走完就连开场一起）；drive(null)：还给滚动，从现在这里接着追，不跳。
   // jump(p)：一下子摆到 p（落定、减少动效、从栏目页后退回来）。
@@ -565,7 +570,7 @@ export function createGenesis(opts: GenesisOpts) {
       driven = null;
       ps = Math.max(1, P);
       // 开场还没走完就被叫停：开场接着从这里快进完（滚动位置还在最上面）
-      if (opener < 1) ff = { from: opener, t0: performance.now() };
+      if (opener < 1) { ff = { from: opener, t0: performance.now() }; warmNow(); }
       return;
     }
     if (opts.freezeP != null) return;
@@ -603,8 +608,8 @@ export function createGenesis(opts: GenesisOpts) {
 
   // （v3.1 首屏门上那五撮能指、能点的暗门，v3.2 连代码一起拿干净了：首屏只有门）
   const tmp = new Vector3();
-  function project(p: V3) {
-    tmp.set(p[0], p[1], p[2]).project(camera);
+  function project(p: V3, cam: PerspectiveCamera = camera) {
+    tmp.set(p[0], p[1], p[2]).project(cam);
     return { x: ((tmp.x + 1) / 2) * size.w, y: ((1 - tmp.y) / 2) * size.h, front: tmp.z < 1 && tmp.z > -1 };
   }
 
@@ -613,40 +618,40 @@ export function createGenesis(opts: GenesisOpts) {
   const marks: Marks = { ok: false, sun: blankMark(), ring: blankMark(), whale: blankMark(), arm: blankMark(), arcs: [] };
   const axV = new Vector3(), upV = new Vector3();
   /** 世界里半径 rw 的一个球，在屏幕上大概多大（按镜头朝右那个方向量） */
-  function screenR(c: V3, rw: number) {
-    const a = project(c);
-    axV.setFromMatrixColumn(camera.matrixWorld, 0).multiplyScalar(rw);
-    const b = project([c[0] + axV.x, c[1] + axV.y, c[2] + axV.z]);
+  function screenR(c: V3, rw: number, cam: PerspectiveCamera = camera) {
+    const a = project(c, cam);
+    axV.setFromMatrixColumn(cam.matrixWorld, 0).multiplyScalar(rw);
+    const b = project([c[0] + axV.x, c[1] + axV.y, c[2] + axV.z], cam);
     return Math.hypot(b.x - a.x, b.y - a.y);
   }
-  function setMark(m: Mark, c: V3, rw: number) {
-    const a = project(c);
-    m.x = a.x; m.y = a.y; m.front = a.front; m.r = screenR(c, rw);
+  function setMark(m: Mark, c: V3, rw: number, cam: PerspectiveCamera = camera) {
+    const a = project(c, cam);
+    m.x = a.x; m.y = a.y; m.front = a.front; m.r = screenR(c, rw, cam);
   }
   /** 第 j 道轨道上参数 u（0..1 一圈）那个点的世界坐标：跟画线的那个矩阵一样算 */
-  function orbitPoint(j: number, u: number): V3 {
-    const o = st.orbits[j];
+  function orbitPoint(j: number, u: number, s: State = st): V3 {
+    const o = s.orbits[j];
     const a = u * Math.PI * 2;
     const v = qRot(o.q, [o.R * Math.cos(a), 0, o.R * Math.sin(a)]);
     return [o.c[0] + v[0], o.c[1] + v[1], o.c[2] + v[2]];
   }
-  function measure(s: State) {
-    marks.ok = s.fam > 0.5;
-    if (!marks.ok) return;
+  function measure(s: State, cam: PerspectiveCamera = camera, out: Marks = marks) {
+    out.ok = s.fam > 0.5;
+    if (!out.ok) return;
     // 日：本体半径 46 × scale（火舌再往外甩一点，名字贴着火舌外沿）
-    setMark(marks.sun, s.sun.c, 46 * s.sun.scale * 1.25);
+    setMark(out.sun, s.sun.c, 46 * s.sun.scale * 1.25, cam);
     // 器（浑天仪）：最外那道环 66 × scale
-    setMark(marks.arm, s.arm.c, 66 * s.arm.scale * 1.08);
+    setMark(out.arm, s.arm.c, 66 * s.arm.scale * 1.08, cam);
     // 环：一圈 24 个点（斜着的椭圆），中心、外接半径
     {
-      const m = marks.ring;
-      setMark(m, s.ring.c, RING_R * s.ring.scale);
+      const m = out.ring;
+      setMark(m, s.ring.c, RING_R * s.ring.scale, cam);
       const pts: number[] = [];
       let rr = 0;
       for (let i = 0; i < 24; i++) {
         const a = (i / 24) * Math.PI * 2;
         const v = qRot(s.ring.rot, [RING_R * s.ring.scale * Math.cos(a), 0, RING_R * s.ring.scale * Math.sin(a)]);
-        const q = project([s.ring.c[0] + v[0], s.ring.c[1] + v[1], s.ring.c[2] + v[2]]);
+        const q = project([s.ring.c[0] + v[0], s.ring.c[1] + v[1], s.ring.c[2] + v[2]], cam);
         pts.push(q.x, q.y);
         rr = Math.max(rr, Math.hypot(q.x - m.x, q.y - m.y));
       }
@@ -655,30 +660,39 @@ export function createGenesis(opts: GenesisOpts) {
     }
     // 鲸：从头到尾一根轴（脊背沿着自己的 x 轴，头在 +x），身子粗约体长的 0.1
     {
-      const m = marks.whale;
+      const m = out.whale;
       const L = WHALE_L * s.whale.scale;
       const h = qRot(s.whale.rot, [L * 0.5, 0, 0]);
       const c = s.whale.c;
-      const a = project([c[0] + h[0], c[1] + h[1], c[2] + h[2]]);
-      const b = project([c[0] - h[0], c[1] - h[1], c[2] - h[2]]);
+      const a = project([c[0] + h[0], c[1] + h[1], c[2] + h[2]], cam);
+      const b = project([c[0] - h[0], c[1] - h[1], c[2] - h[2]], cam);
       m.ax = a.x; m.ay = a.y; m.bx = b.x; m.by = b.y;
       m.x = (a.x + b.x) / 2; m.y = (a.y + b.y) / 2; m.front = a.front && b.front;
-      m.r = screenR(c, L * 0.1);
+      m.r = screenR(c, L * 0.1, cam);
     }
     // 轨道：每道画出来的那一截（参数 0..draw），每 1/96 圈一个点
-    marks.arcs.length = 0;
+    out.arcs.length = 0;
     s.orbits.forEach((o, j) => {
       if (o.draw <= 0.01 || o.I <= 0.01) return;
       const u: number[] = [], pts: number[] = [];
       const n = Math.max(2, Math.ceil(o.draw * 96));
       for (let i = 0; i <= n; i++) {
         const uu = (i / n) * o.draw;
-        const q = project(orbitPoint(j, uu));
+        const q = project(orbitPoint(j, uu, s), cam);
         if (!q.front) continue;
         u.push(uu); pts.push(q.x, q.y);
       }
-      marks.arcs.push({ j, u, pts });
+      out.arcs.push({ j, u, pts });
     });
+  }
+  /** v3.6：进度 p 那一刻（不带漂移、视差、往里扎）五样造物在屏幕上的位置和那一刻的状态——另起一台镜头量，不碰正在画的那台。
+   *  开场拿它把天上名字找落点那段程序先空跑几遍（头一回跑的时候浏览器还没把它编快，第一遍进「开天」那一下顿一下，第二遍就没了） */
+  const dcam = new PerspectiveCamera(33, 1, 1, 6000);
+  const dryMarks: Marks = { ok: false, sun: blankMark(), ring: blankMark(), whale: blankMark(), arm: blankMark(), arcs: [] };
+  function marksFor(p: number) {
+    const s = poseCam(p, dcam);
+    measure(s, dcam, dryMarks);
+    return { marks: dryMarks, state: s, cam: dcam };
   }
 
   // —— 指着哪样造物（天上的名字、造物本身），哪样亮一点：0 日 1 环 2 鲸 3 器 4 轨道 ——
@@ -1000,9 +1014,17 @@ export function createGenesis(opts: GenesisOpts) {
 
   // —— v3.5 热身：每样东西开场就在要画进去的那张图上先画一遍（剪到 1 个像素，下一遍整张盖掉），着色器、显卡管线都先建好 ——
   // 以前头一回走到第二到第七幕，每幕头一回画那几样东西时才现编（这台机器 CPU 压慢 4 倍一下 20–55 毫秒，手机上更久），自己走到那儿就顿一下
+  // v3.6（Song 11-28 23:21「第一遍卡、第二遍顺」）：
+  //   - 一样一样热完，再「试画」几幕（PROBE_PS）：把那一幕整张画进真画面那张图（手机：画布），倒影那遍（门和造物背面朝外）一起，
+  //     同一帧随后整张盖掉——显卡程序、管线照真用的样子全建好；顺手掐表量这一档画最重那几幕要多少毫秒（开头定档用）。
+  //   - 用户在动（自己走、手指按着、手势没完、往里扎）的时候不热：一热就顿一下。要走了还没热完（点「目录」、从栏目页回来马上划、开场快进）：
+  //     那一帧先一口气热完、试画完（flush），自己走、开场把这段时间让出来再接着走——顿在起步前，不顿在半路。
   type Warm = { obj: Object3D; to: 'refl' | 'main' | 'canvas' };
   const warmQ: Warm[] = [];
-  let warmMs = 0, warmPrev = 0, warmN = 0;
+  let warmMs = 0, warmN = 0, warmTotal = 0;
+  let flushReq = false, flushes = 0, flushMsSum = 0, flushAt = -1;
+  let onWarmFlush: ((ms: number) => void) | null = null;
+  const isBusy = () => !!dive || !!opts.busy?.();
   function queueWarm(root: Object3D, to: Warm['to'][]) {
     root.traverse((o) => {
       const any = o as Object3D & { isMesh?: boolean; isPoints?: boolean; material?: unknown };
@@ -1014,6 +1036,7 @@ export function createGenesis(opts: GenesisOpts) {
         if (t === 'refl' && mainOnly.includes(o)) continue;
         if (t === 'main' && mirrorOnly.includes(o)) continue;
         warmQ.push({ obj: o, to: t });
+        warmTotal++;
       }
     });
   }
@@ -1038,15 +1061,83 @@ export function createGenesis(opts: GenesisOpts) {
     o.visible = vis;
     warmN++;
   }
+
+  // —— v3.6 试画：一幕一帧，镜头摆到那一幕的展示样子、状态填进去，倒影 + 正画整张画一遍（不画字），这一帧随后照常整张盖掉 ——
+  // 日点火、环和小月、鲸连星座、器炸开、轨道和格网上的星、石头升天、满天星云：每样东西连同倒影那遍都在真用的那张图上画过一回
+  const PROBE_PS = [1.5, 2.5, 3.88, 4.47, 5.88, 6.5, 7];
+  const PROBE_HEAVY = [5.88, 6.5, 7];   // 掐表量这几幕（最重：五样造物全在，石头升天、满天星、星云）
+  const probe = { done: opts.freezeP != null, i: 0, timing: false, samples: [] as [number, number][], cost: null as number | null };
+  // 掐表要等显卡真画完：读回一个像素（gl.finish 在 Chromium 上不等显卡，本机量出来 1 毫秒；读像素一定得等它画完）
+  const px1 = new Uint8Array(4);
+  function gpuSync() {
+    try {
+      if (sceneRT) renderer.readRenderTargetPixels(sceneRT, 0, 0, 1, 1, px1);
+      else { renderer.setRenderTarget(null); const gl = renderer.getContext(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px1); }
+    } catch { /* 读不了：量出来的只是交给显卡那一下 */ }
+  }
+  function probeDraw(p: number, timed: boolean) {
+    const s = poseCam(p, camera);
+    camUniforms(camera.fov, s.tanV);
+    apply(s, performance.now(), 0);
+    if (timed) gpuSync();   // 前面排着的活先做完，下面掐的只是这一幕
+    const t0 = performance.now();
+    drawScene(false);
+    if (timed) gpuSync();
+    return performance.now() - t0;
+  }
+  function probeStep() {
+    if (!probe.done) {
+      probeDraw(PROBE_PS[probe.i++], false);
+      if (probe.i >= PROBE_PS.length) probe.done = true;
+      return;
+    }
+    if (!probe.timing) return;
+    // 掐表：最重那三幕轮着各画三回，每幕取中位，三幕里取最慢的
+    const p = PROBE_HEAVY[probe.samples.length % PROBE_HEAVY.length];
+    probe.samples.push([p, probeDraw(p, true)]);
+    if (probe.samples.length < PROBE_HEAVY.length * 3) return;
+    let worst = 0;
+    for (const pp of PROBE_HEAVY) worst = Math.max(worst, median(probe.samples.filter((x) => x[0] === pp).map((x) => x[1])));
+    probe.cost = +worst.toFixed(1);
+    probe.timing = false;
+    probe.samples = [];
+  }
+  const warmLeft = () => warmQ.length + (probe.done ? 0 : PROBE_PS.length - probe.i);
   function warmSome() {
-    warmPrev = warmMs;
     warmMs = 0;
-    if (!warmQ.length) return;
+    const left = warmLeft() > 0;
+    if (flushReq) {
+      flushReq = false;
+      if (left) {
+        const t0 = performance.now();
+        while (warmQ.length) warmOne(warmQ.shift()!);
+        while (!probe.done) probeStep();
+        gpuSync();   // 等显卡把这一口气的活真做完：让出来的时间连显卡那一截一起算（不然下一两帧还在等它，起步照样一顿）
+        warmMs = performance.now() - t0;
+        flushes++;
+        flushMsSum += warmMs;
+        flushAt = performance.now();
+        // 开场、开场快进把这段时间让出来（不然热完那一帧一下子跳过去一截）；自己走由 home.ts 让（onWarmFlush）
+        openT0 += warmMs;
+        if (ff) ff.t0 += warmMs;
+        onWarmFlush?.(warmMs);
+        return;
+      }
+    }
+    if (!left && !probe.timing) return;
+    if (isBusy()) return;   // 在动：不热（起步那一下已经一口气热完了，这里剩下的是走到一半才搭好的字，等停下来再热）
     // 开头定档那一阵隔一帧热一回：不热的那一帧量出来的才是干净的一帧（定档不用等热完，一秒上下就定）
     if (!Q.decided && frames & 1) return;
     const t0 = performance.now();
-    do warmOne(warmQ.shift()!); while (warmQ.length && performance.now() - t0 < 8);
+    if (warmQ.length) { do warmOne(warmQ.shift()!); while (warmQ.length && performance.now() - t0 < 8); }
+    else probeStep();
     warmMs = performance.now() - t0;
+  }
+  /** v3.6：要走了（glide 起步、开场快进）——还没热完就在下一帧一口气热完。返回 true = 要热（自己走等 onWarmFlush 告诉它让多久） */
+  function warmNow() {
+    if (warmLeft() === 0) return false;
+    flushReq = true;
+    return true;
   }
   queueWarm(scene, ['refl', 'main']);
   queueWarm(textScene, ['canvas']);
@@ -1054,8 +1145,14 @@ export function createGenesis(opts: GenesisOpts) {
 
   // —— v3.5 开头定档（tune.ts 的 QUALITY）：头 250 毫秒不算，之后收 24 帧（热身那一帧之后的那一帧不算），按中位数，慢就降一步再量一回；最多两步，量完就定、记住 ——
   // 以前（v3.3、v3.4）1.8 秒以后每 90 帧看一回、一路往下降（最多四回），手机上边走边降，画面一会清一会糊；手机降到 1.02 倍再放大三倍铺满，糊
-  const adaptive = opts.tier == null && dprQ == null && !navigator.webdriver && !/[?&]hq\b/.test(location.search);
-  const Q = { t0: -1, dts: [] as number[], round: 0, decided: !adaptive || saved != null, steps: 0, idle: [] as number[], idleDrops: 0, log: [] as { at: number; median: number; dpr: number; tier: Tier; drop: boolean }[] };
+  // v3.6：再加试画掐的表——开场那几秒画面是暗的、东西少，一帧量出来快，不等于走到「开天」也快。这一档画最重那几幕（PROBE_HEAVY）超过 heavyMs 也降一步：
+  // 手机宁可开头就用稳得住 60 帧的那一档。用户在动（自己走、手指按着）的时候不量、不定、不换，等停下来。
+  // （验收脚本用 Playwright 开的页面 navigator.webdriver 是真：平常不定档；?adapt 照真机一样定，验收量「开场定档、走的时候不换」）
+  const adaptive = opts.tier == null && dprQ == null && (!navigator.webdriver || /[?&]adapt\b/.test(location.search)) && !/[?&]hq\b/.test(location.search);
+  const Q = {
+    t0: -1, dts: [] as number[], round: 0, decided: !adaptive || saved != null, steps: 0, idle: [] as number[], idleDrops: 0,
+    costs: [] as number[], log: [] as { at: number; median: number; cost?: number; dpr: number; tier: Tier; drop: boolean }[],
+  };
   const median = (a: number[]) => { const s = [...a].sort((x, y) => x - y); return s[s.length >> 1] ?? 0; };
   /** 降一步：手机降一档（画面连字：中档 1.6 倍 → 低档 1.25 倍，碎块跟着少）；电脑先降画面分辨率（× 0.8，不低于 1），再降档。
    *  尺寸一变，画面那张图新建（v3.3.1 的修法）；手机直接画在画布上，没有那张图 */
@@ -1073,17 +1170,25 @@ export function createGenesis(opts: GenesisOpts) {
     layout(true);
     return true;
   }
-  function keepQ() { try { sessionStorage.setItem(QKEY, JSON.stringify({ tier, dpr })); } catch { /* 存不了就算了 */ } }
+  const lastCost = () => (Q.costs.length ? Q.costs[Q.costs.length - 1] : saved?.cost ?? null);
+  function keepQ() { try { sessionStorage.setItem(QKEY, JSON.stringify({ tier, dpr, cost: lastCost() ?? undefined })); } catch { /* 存不了就算了 */ } }
   function quality(now: number, dtMs: number) {
     if (!Q.decided) {
+      // v3.6：用户在动：不量（量到的不是平常一帧）、不定（要换档也不许在走的时候换），等停下来重新收
+      if (isBusy()) { Q.dts = []; Q.t0 = now; return; }
       if (Q.t0 < 0) Q.t0 = now;
-      // 这一帧的间隔量的是上一帧：上一帧没热东西才算
+      // 这一帧的间隔量的是上一帧：上一帧没热东西、没试画才算
       if (now - Q.t0 > QUALITY.skipMs && warmMs < 1) Q.dts.push(dtMs);
       // 收够 24 帧；帧慢的机器（一秒收不够）收够 8 帧、量满 0.8 秒也定
       if (Q.dts.length < QUALITY.n && !(Q.dts.length >= QUALITY.nMin && now - Q.t0 - QUALITY.skipMs >= QUALITY.winMs)) return;
+      // v3.6：再等试画掐完表（热完、试画完才掐）
+      if (probe.cost == null) { probe.timing = true; return; }
       const m = median(Q.dts);
-      const slow = m > (Q.round === 0 ? QUALITY.slowMs : QUALITY.slow2Ms);
-      Q.log.push({ at: Math.round(now - openT0), median: +m.toFixed(1), dpr, tier, drop: slow });
+      const cost = probe.cost;
+      probe.cost = null;
+      Q.costs.push(cost);
+      const slow = m > (Q.round === 0 ? QUALITY.slowMs : QUALITY.slow2Ms) || cost > (Q.round === 0 ? QUALITY.heavyMs : QUALITY.heavy2Ms);
+      Q.log.push({ at: Math.round(now - openT0), median: +m.toFixed(1), cost, dpr, tier, drop: slow });
       Q.dts = [];
       Q.t0 = now;
       if (slow && Q.round < 2 && dropStep()) { Q.steps++; Q.round++; if (Q.round < 2) return; }
@@ -1093,7 +1198,7 @@ export function createGenesis(opts: GenesisOpts) {
     }
     // 电脑：之后停着不动的时候（不在走、手没动、画面没在追滚动）连着 2 秒还慢，再降一步（最多一次）；手机定了就不再变
     if (!adaptive || direct || Q.idleDrops >= 1) return;
-    const still = driven == null && opener >= 1 && Math.abs(target - ps) < 1e-3 && !dive;
+    const still = driven == null && opener >= 1 && Math.abs(target - ps) < 1e-3 && !isBusy();
     if (!still || warmMs >= 2) { Q.idle = []; return; }
     Q.idle.push(dtMs);
     if (Q.idle.length * 16.7 < QUALITY.idleWinMs) return;
@@ -1103,11 +1208,13 @@ export function createGenesis(opts: GenesisOpts) {
   }
 
   // —— v3.5 网址带 ?fps：右下角小字显示帧数、一帧多少毫秒、档位、分辨率（聊天这边请 Song 手机上开一次截图）——
+  // v3.6：第二行多两样（试画最重那几幕要多少毫秒、还剩几样没热），第三行 home.ts 给：上一次自己走「离手 → 到位」几秒、中途被打断几回
   const fpsBuf: number[] = [];
   let fpsT = 0;
   const fpsEl = /[?&]fps\b/.test(location.search) ? (() => {
     const el = document.createElement('div');
     el.setAttribute('aria-hidden', 'true');
+    el.setAttribute('data-fps', '');
     el.style.cssText = 'position:fixed;right:6px;bottom:6px;z-index:2147483647;pointer-events:none;white-space:pre;font:11px/1.35 ui-monospace,SFMono-Regular,Menlo,monospace;color:#cfe;background:rgba(5,7,14,.72);padding:4px 7px;border-radius:4px;letter-spacing:0';
     document.body.appendChild(el);
     return el;
@@ -1119,6 +1226,7 @@ export function createGenesis(opts: GenesisOpts) {
     return {
       fps: n && sum ? +((1000 * n) / sum).toFixed(1) : 0, p50: +(s[n >> 1] ?? 0).toFixed(1), p95: +(s[Math.floor(n * 0.95)] ?? 0).toFixed(1),
       long: fpsBuf.filter((x) => x > 50).length, n, tier, dpr: +dpr.toFixed(2), textDpr: +(sceneRT ? textDpr : dpr).toFixed(2), direct, decided: Q.decided, steps: Q.steps + Q.idleDrops,
+      cost: lastCost(), warmLeft: warmLeft(), flushes,
     };
   }
   function fpsTick(now: number, dtMs: number) {
@@ -1127,13 +1235,78 @@ export function createGenesis(opts: GenesisOpts) {
     if (!fpsEl || now - fpsT < 250) return;
     fpsT = now;
     const f = fpsStat();
-    fpsEl.textContent = `${f.fps.toFixed(0)} fps · ${f.p50} ms（95% ${f.p95}）· 长帧 ${f.long}/${f.n}\n${tier} · 画面 ${f.dpr}x${direct ? '' : ` · 字 ${f.textDpr}x`} · dpr ${+(window.devicePixelRatio || 1).toFixed(2)} · ${direct ? '直画' : '画面图'}${Q.decided ? '' : ' · 定档中'}`;
+    const more = opts.fpsMore?.() ?? '';
+    fpsEl.textContent = `${f.fps.toFixed(0)} fps · ${f.p50} ms（95% ${f.p95}）· 长帧 ${f.long}/${f.n}\n${tier} · 画面 ${f.dpr}x${direct ? '' : ` · 字 ${f.textDpr}x`} · dpr ${+(window.devicePixelRatio || 1).toFixed(2)} · ${direct ? '直画' : '画面图'}${f.cost != null ? ` · 试画 ${f.cost}ms` : ''}${Q.decided ? '' : ' · 定档中'}${f.warmLeft ? ` · 预热剩 ${f.warmLeft}` : ''}${more ? `\n${more}` : ''}`;
+  }
+
+  /** v3.6：镜头摆好以后，跟镜头有关的 uniform（这一帧、试画都用） */
+  function camUniforms(fov: number, tanV: number) {
+    U.uCamPos.value.copy(camera.position);
+    U.uPixAng.value = (2 * Math.tan((fov * Math.PI) / 360)) / (size.h * dpr);
+    worldMat.uniforms.uInvProj.value.copy(camera.projectionMatrixInverse);
+    worldMat.uniforms.uCamWorld.value.copy(camera.matrixWorld);
+    dustMat.uniforms.uPxScale.value = (size.h * dpr) / (2 * tanV);
+  }
+  /** 倒影 + 正画（+ 字）：这一帧、试画都走这一套（试画不画字、不铺到画布上） */
+  function drawScene(withText: boolean) {
+    // 倒影：门和造物沿水面翻过来再画一遍（低档只画门）
+    const tierCfg = TIERS[tier];
+    const vis0 = mainOnly.map((o) => o.visible);
+    const savedChips = chipMeshes.map((o) => o.visible);
+    const lineVis = [...orbitLines, constLine].map((o) => o.visible);
+    mainOnly.forEach((o) => (o.visible = false));
+    mirrorOnly.forEach((o) => (o.visible = !!o.userData.want));
+    const swarms = [...sd.items.values()].map((it) => it.swarm).filter((m): m is Mesh => !!m);
+    const swarmVis = swarms.map((m) => m.visible);
+    if (!tierCfg.creationRefl) { chipMeshes.forEach((o) => (o.visible = false)); [...orbitLines, constLine].forEach((o) => (o.visible = false)); swarms.forEach((m) => (m.visible = false)); }
+    for (const m of boxMats) m.side = BackSide;
+    U.uMirror.value = 1;
+    renderer.setRenderTarget(reflRT);
+    renderer.setClearColor(0x000000, 0);
+    renderer.clear(true, true, false);
+    renderer.render(scene, camera);
+    renderer.setRenderTarget(null);
+    renderer.setClearColor(inkClear, 1);
+    U.uMirror.value = 0;
+    for (const m of boxMats) m.side = FrontSide;
+    mainOnly.forEach((o, i) => (o.visible = vis0[i]));
+    chipMeshes.forEach((o, i) => (o.visible = savedChips[i]));
+    [...orbitLines, constLine].forEach((o, i) => (o.visible = lineVis[i]));
+    mirrorOnly.forEach((o) => (o.visible = false));
+    swarms.forEach((m, i) => (m.visible = swarmVis[i]));
+    if (sceneRT) {
+      // 画面照档位的分辨率画进 sceneRT → 放大铺满画布 → 清楚的字按原生分辨率画在上面（造物在字前面就按深度挡住）
+      renderer.setRenderTarget(sceneRT);
+      renderer.render(scene, camera);
+      renderer.setRenderTarget(null);
+      if (!withText) return;
+      renderer.autoClear = false;
+      renderer.render(blitScene, camera);
+      if (textOn) {
+        sd.frame(Math.round(size.w * textDpr), Math.round(size.h * textDpr), sceneRT.depthTexture, camera.near, camera.far);
+        renderer.render(textScene, camera);
+      }
+      renderer.autoClear = true;
+    } else {
+      renderer.render(scene, camera);
+      if (withText && textOn) {
+        sd.frame(Math.round(size.w * dpr), Math.round(size.h * dpr), null, camera.near, camera.far);
+        renderer.autoClear = false;
+        renderer.render(textScene, camera);
+        renderer.autoClear = true;
+      }
+    }
   }
 
   function frame(now: number) {
     if (!running) return;
     requestAnimationFrame(frame);
-    if (openT0 < 0) { openT0 = now; if (opts.seen && opener < 1) ff = { from: 0, t0: now }; }
+    if (openT0 < 0) {
+      openT0 = now;
+      if (opts.seen && opener < 1) ff = { from: 0, t0: now };
+      // v3.6：开场快进（同一次访问再来）、从栏目页后退回来：一上来就要动、要看，第一帧画出来之前先一口气热完（画布这时候还是墨蓝的底）
+      if ((opts.seen && opener < 1) || back != null) flushReq = true;
+    }
     const dtMs = last < 0 ? 1000 / 60 : now - last;
     const dt = clamp(dtMs / 1000, 0, 0.5);
     last = now;
@@ -1172,6 +1345,9 @@ export function createGenesis(opts: GenesisOpts) {
     if (opts.freezeT != null) clock = opts.freezeT;
     else if (!opts.reduced) clock += dt * rate;
 
+    // v3.6 热身、试画：放在这一帧摆镜头、填 uniform 之前（试画整张画一遍别的进度，会动镜头和 uniform，下面整个重来；画的东西随后整张盖掉）
+    warmSome();
+
     const view = { narrow, aspect, tanV: mix(tanHero, tanAct, ss(1, 1.3, P)), tanAct, tall: phoneLay.tall, band: phoneLay.band };
     st = computeState(P, clock, view, nM);
     U.uTime.value = clock;
@@ -1206,11 +1382,7 @@ export function createGenesis(opts: GenesisOpts) {
     camera.projectionMatrix.elements[9] = -sh;
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     camera.updateMatrixWorld();
-    U.uCamPos.value.copy(camera.position);
-    U.uPixAng.value = (2 * Math.tan((fov * Math.PI) / 360)) / (size.h * dpr);
-    worldMat.uniforms.uInvProj.value.copy(camera.projectionMatrixInverse);
-    worldMat.uniforms.uCamWorld.value.copy(camera.matrixWorld);
-    dustMat.uniforms.uPxScale.value = (size.h * dpr) / (2 * tanV);
+    camUniforms(fov, tanV);
 
     apply(st, now, dt);
     const m0 = performance.now();
@@ -1221,62 +1393,16 @@ export function createGenesis(opts: GenesisOpts) {
     onPlace?.(st, P);
     // v3.5：自己走的时候名字几乎不追（DUST.smoothGlide），跟造物一起在落定前聚清楚
     words.setFast(driven != null);
-    if (textOn) words.frame(st, P, camera, now, dt);
+    // v3.6：字的显卡程序热好了才露面（textReady）
+    if (textOn && textReady) words.frame(st, P, camera, now, dt);
     const mt = sd.items.get('motto');
-    if (mt && textOn) {
+    if (mt && textOn && textReady) {
       motU.uMotA.value.copy(mt.u.uAnchor.value); motU.uMotR.value.copy(mt.u.uRight.value); motU.uMotU.value.copy(mt.u.uUp.value);
       motU.uMotN.value.copy(mt.u.uNorm.value); motU.uMotF.value = mt.vis ? mt.u.uF.value : 0; motU.uMotLang.value = words.lang;
     } else motU.uMotF.value = 0;
     wordsMs += (performance.now() - w0 - wordsMs) * 0.05;
 
-    // 热身：在这一帧正式画之前（下面整张盖掉那 1 个像素）
-    warmSome();
-    // 倒影：门和造物沿水面翻过来再画一遍（低档只画门）
-    const tierCfg = TIERS[tier];
-    const saved = mainOnly.map((o) => o.visible);
-    const savedChips = chipMeshes.map((o) => o.visible);
-    const lineVis = [...orbitLines, constLine].map((o) => o.visible);
-    mainOnly.forEach((o) => (o.visible = false));
-    mirrorOnly.forEach((o) => (o.visible = !!o.userData.want));
-    const swarms = [...sd.items.values()].map((it) => it.swarm).filter((m): m is Mesh => !!m);
-    const swarmVis = swarms.map((m) => m.visible);
-    if (!tierCfg.creationRefl) { chipMeshes.forEach((o) => (o.visible = false)); [...orbitLines, constLine].forEach((o) => (o.visible = false)); swarms.forEach((m) => (m.visible = false)); }
-    for (const m of boxMats) m.side = BackSide;
-    U.uMirror.value = 1;
-    renderer.setRenderTarget(reflRT);
-    renderer.setClearColor(0x000000, 0);
-    renderer.clear(true, true, false);
-    renderer.render(scene, camera);
-    renderer.setRenderTarget(null);
-    renderer.setClearColor(inkClear, 1);
-    U.uMirror.value = 0;
-    for (const m of boxMats) m.side = FrontSide;
-    mainOnly.forEach((o, i) => (o.visible = saved[i]));
-    chipMeshes.forEach((o, i) => (o.visible = savedChips[i]));
-    [...orbitLines, constLine].forEach((o, i) => (o.visible = lineVis[i]));
-    mirrorOnly.forEach((o) => (o.visible = false));
-    swarms.forEach((m, i) => (m.visible = swarmVis[i]));
-    if (sceneRT) {
-      // 画面照档位的分辨率画进 sceneRT → 放大铺满画布 → 清楚的字按原生分辨率画在上面（造物在字前面就按深度挡住）
-      renderer.setRenderTarget(sceneRT);
-      renderer.render(scene, camera);
-      renderer.setRenderTarget(null);
-      renderer.autoClear = false;
-      renderer.render(blitScene, camera);
-      if (textOn) {
-        sd.frame(Math.round(size.w * textDpr), Math.round(size.h * textDpr), sceneRT.depthTexture, camera.near, camera.far);
-        renderer.render(textScene, camera);
-      }
-      renderer.autoClear = true;
-    } else {
-      renderer.render(scene, camera);
-      if (textOn) {
-        sd.frame(Math.round(size.w * dpr), Math.round(size.h * dpr), null, camera.near, camera.far);
-        renderer.autoClear = false;
-        renderer.render(textScene, camera);
-        renderer.autoClear = true;
-      }
-    }
+    drawScene(true);
     frames++;
     onFrame?.(st, P);
 
@@ -1302,11 +1428,14 @@ export function createGenesis(opts: GenesisOpts) {
   canvas.addEventListener('webglcontextrestored', () => { clearTimeout(lostTimer); layout(true); setPaused(false); });
 
   /** v3.3：字体载好以后排字、算字形、搭网格；那句话的落点填进天上那些星 */
+  let textReady = false;
   async function buildText(defs: ItemDef[]) {
     if (!textOn) return;
     for (const d of defs) sd.define(d);
     await sd.build(['wmA', 'wmB', 'a2', 'a3', 'a4', 'a5', 'a6', 's0', 's1', 's2', 's3', 's4', 'motto']);
     sd.setBudget(DUST.tierK[tier]);
+    // v3.6：字形图集马上交给显卡那份（下面热身画字那一下整张传上去、做好 mipmap），不留到头一回真画字的时候再传
+    sd.syncAtlas();
     // 星尘字的碎块、字也先热一遍（v3.5）
     queueWarm(scene, ['refl', 'main']);
     queueWarm(textScene, ['canvas']);
@@ -1322,6 +1451,10 @@ export function createGenesis(opts: GenesisOpts) {
       aMot.needsUpdate = true;
       aMotG.needsUpdate = true;
     }
+    // v3.6：字的显卡程序、图集热好了才露面——开场那十秒里早就热完；走到一半才搭好的（开场快进、从栏目页回来马上划），等停下来热完再出来，
+    // 不在走的时候现编（在动的时候 warmSome 不热）
+    while (warmQ.length) await new Promise((r) => requestAnimationFrame(r));
+    textReady = true;
     words.relayout();
   }
 
@@ -1369,7 +1502,18 @@ export function createGenesis(opts: GenesisOpts) {
     get rtInfo() { return sceneRT ? { w: sceneRT.width, h: sceneRT.height, id: sceneRT.texture.id, dpr, cw: size.w, ch: size.h } : null; },
     setTextOn(on: boolean) { textOn = on; },
     /** v3.5：开头定档定到哪了（验收、?fps 看）；drop()：照自动降档那一步降一步（黑屏回归用：开头那一回量完以后不会再自己降） */
-    q: () => ({ decided: Q.decided, steps: Q.steps + Q.idleDrops, log: [...Q.log], adaptive, saved: !!saved, direct, warmLeft: warmQ.length, warmed: warmN }),
+    q: () => ({
+      decided: Q.decided, steps: Q.steps + Q.idleDrops, log: [...Q.log], adaptive, saved: !!saved, direct, warmLeft: warmLeft(), warmed: warmN, warmTotal,
+      probed: probe.done, cost: lastCost(), flushes, flushMs: +flushMsSum.toFixed(1), flushAt, textReady,
+    }),
+    /** v3.6：要走了——还没热完就在下一帧一口气热完（返回 true = 要热，热完以后 onWarmFlush 告诉自己走让多久） */
+    warmNow,
+    set onWarmFlush(f: ((ms: number) => void) | null) { onWarmFlush = f; },
+    /** v3.6：进度 p 那一刻五样造物在屏幕上的位置（另一台镜头量，不碰画面）：开场把天上名字找落点那段程序先空跑几遍 */
+    marksFor,
+    get textReady() { return textReady; },
+    /** v3.6：显卡程序热完、试画完、开头定完档、字露面了（home.ts 这之后才空跑天上名字那段程序） */
+    get warmed() { return warmLeft() === 0 && Q.decided && textReady; },
     drop: () => dropStep(),
     fps: () => fpsStat(),
     direct,

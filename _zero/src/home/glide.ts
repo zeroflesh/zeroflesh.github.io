@@ -14,6 +14,10 @@
 //   - 手机（粗指针、有 3D）：自己走的时候不每帧挪页面——画面按 P 走（画布是 fixed 的，页面滚到哪看不出来）。起步那一下程序滚一个像素
 //     （iOS 上程序一滚就停掉减速，惯性不再推页面），落定时一次摆正；落定以后惯性的尾巴还在推页面（iOS 没停掉的话），就推回展示位置
 //     （守 1.2 秒，尾巴还在就接着守，最长 4 秒）。中途手指按下：先把页面摆回画面这一刻，再把手还回去。电脑照旧每帧对齐（滚动条跟着走）。
+// v3.6（Song 11-28 23:21「第一遍卡、第二遍顺」、23:32「你一滑它就走得很快，不滑它就自己慢慢走」）：
+//   - 起步前问一声画面热完了没有（prepare）：没热完，画面下一帧一口气热完（顿在起步前），这里把那段时间让出来（delay）再走，不顿在半路。
+//   - 记下上一次自己走「离手 → 到位」几秒、中途被打断几回（?fps 第三行）。离手：手指离开 / 滚轮最后一下；打断：自己走被停下来——
+//     手指再按下、新的一下滚轮、按键、点刻度是用户自己接手，那一回不算了；剩下的（被别的滚动顶掉，比如 iOS 惯性被当成新的一划）才算打断。
 // 画面只认进度：有 3D 的时候每帧把 P 交给画面（driver.drive），没有 WebGL 的时候只滚页面（静态图照样一幕一张）。
 import { SCROLL, SETTLE, INDEX, REST_PS, HITSTOP_MS } from '../scene/tune';
 import { scrollToP, pToScroll } from '../scene/timeline';
@@ -78,6 +82,8 @@ export interface GlideOpts {
   onChange?: (g: { kind: GlideKind; pass: boolean; to: number } | null, landed: number | null) => void;
   /** 这时候不接管（正在往里扎、开场没走完时不算停手……） */
   blocked?: () => boolean;
+  /** v3.6：要起步了（画面还没热完就让它下一帧一口气热完，热完以后 delay 让出那段时间） */
+  prepare?: () => void;
 }
 
 export function createGlide(o: GlideOpts) {
@@ -127,6 +133,10 @@ export function createGlide(o: GlideOpts) {
   const momGap = () => Math.max(SETTLE.momGapMs, 2.5 * frameMs);
 
   let guardUntil = -1e9, guardEnd = -1e9; // 手指离手那一段落定以后：惯性的尾巴还在推页面，推回展示位置（尾巴还在就一直守着，最长 guardMaxMs）
+  // v3.6 ?fps：这一回自己走（离手那一刻、被打断几回）、上一回走完的结果
+  let walk: { t0: number; stops: number; src: 'touch' | 'wheel' } | null = null;
+  let lastWalk: { ms: number; stops: number; src: 'touch' | 'wheel'; to: number } | null = null;
+  let wheelUserT = -1e9;                  // 最后一下不是惯性的滚轮（触控板：手指离开前最后那一下）
   let lastSettle: Record<string, unknown> | null = null;   // 验收看：上一回停手接管时在哪、手速、往哪走
   let stopsN = 0;                                           // 验收看：自己走被打断过几回（手指按下、滚轮、被别的滚动顶掉）
   // 离手那一刻的速度：最近这一小段的滚动（时间、位置）
@@ -184,6 +194,7 @@ export function createGlide(o: GlideOpts) {
     const wasEnd = glide?.sync === 'end';
     target = clamp(target, 1, 7);
     gesture = null;
+    if (kind !== 'settle') walk = null;   // 点刻度、目录、按键：用户自己另下了一道，手指那一回不算了
     if (o.reduced) {
       stop(false);
       setScroll(yFor(uOf(target), target));
@@ -218,6 +229,7 @@ export function createGlide(o: GlideOpts) {
     if (holdNext != null) { g.holdAt = holdNext; holdNext = null; }
     if (Math.abs(target - from) < 1e-4 && (sync === 'end' || Math.abs(g.offU) * vh() < 1.5)) {
       stop(false); setScroll(yFor(uOf(target), target)); d?.jump(target); land(target);
+      endWalk(now, target);
       if (opt.touch && sync === 'end') { guardUntil = now + SETTLE.guardMs; guardEnd = now + SETTLE.guardMaxMs; }
       return;
     }
@@ -234,7 +246,14 @@ export function createGlide(o: GlideOpts) {
     }
     addGuard();
     notify(null);
+    o.prepare?.();   // v3.6：画面还没热完就下一帧一口气热完（顿在起步前），热完了 delay 把那段时间让出来
     kick();
+  }
+  /** v3.6：这一回自己走到位了：记下离手到这儿几秒、中途被打断几回 */
+  function endWalk(now: number, p: number) {
+    if (!walk) return;
+    lastWalk = { ms: Math.max(0, now - walk.t0), stops: walk.stops, src: walk.src, to: p };
+    walk = null;
   }
   function nearestIdx(p: number) {
     let b = 0;
@@ -273,6 +292,7 @@ export function createGlide(o: GlideOpts) {
       setScroll(yFor(uOf(g.to), g.to));
       o.driver()?.jump(g.to);    // 落定：进度正好是展示位置（不再平滑地追）
       land(g.to);
+      endWalk(now, g.to);
       if (g.touch && g.sync === 'end') { guardUntil = now + SETTLE.guardMs; guardEnd = now + SETTLE.guardMaxMs; }
       return;
     }
@@ -290,6 +310,7 @@ export function createGlide(o: GlideOpts) {
     const g = glide;
     glide = null;
     stopsN++;
+    if (walk) walk.stops++;   // 用户自己接手的（手指按下、新的一下滚轮）在那之前已经把这一回清掉了，这里数的是被别的东西顶掉的
     momSwallow = false;
     removeGuard();
     if (g.sync === 'end') setScroll(yFor(uOf(Math.max(1, g.p)), g.p));
@@ -314,6 +335,7 @@ export function createGlide(o: GlideOpts) {
     const vpx = gs.src === 'scroll' ? 0 : velocityPx(now);
     if (at >= 0) {
       gesture = null;
+      walk = null;   // 手指正好停在展示位置上离开：没有走
       // 手机上手指正好停在展示位置上离开：页面摆正（顺手停掉 iOS 的惯性），惯性的尾巴再推就推回来
       if (gs.src === 'touch' && coarse && o.driver()) { setScroll(yFor(uOf(REST_PS[at]), REST_PS[at])); guardUntil = now + SETTLE.guardMs; guardEnd = now + SETTLE.guardMaxMs; }
       if (rested == null || Math.abs(rested - REST_PS[at]) > 1e-3) land(REST_PS[at]);
@@ -368,6 +390,7 @@ export function createGlide(o: GlideOpts) {
       // 滚轮停了 wheelQuietMs，或者触控板的惯性冒头了（一串越来越小的滚轮）：接管，不等惯性滚完
       // 停手判断：90 毫秒；帧慢的机器上（一帧几十上百毫秒，下一下滚轮排不上）放宽到一帧半
       if (momRun < SETTLE.momRun && now - lastWheelT < Math.max(SETTLE.wheelQuietMs, 1.6 * frameMs)) return;
+      if (!walk) walk = { t0: wheelUserT, stops: 0, src: 'wheel' };   // 离手 = 最后一下不是惯性的滚轮
       settle();
       return;
     }
@@ -418,6 +441,7 @@ export function createGlide(o: GlideOpts) {
     wheelPrev = { d: e.deltaY || wheelPrev.d, t: now };
     if (Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;       // 横着推的不管
     if (!mom && momSwallow) endSwallow();                       // 新的一推：不再拦
+    if (!mom) { wheelUserT = now; walk = null; }                // 新的一下：用户自己接手，上一回不算了
     if (glide) { if (mom) { momSwallow = true; return; } stop(); }
     else if (mom && momSwallow) return;                         // 落定以后惯性的尾巴：不当新的一推（非被动的那个监听把它拦下）
     guardUntil = -1e9;
@@ -432,6 +456,7 @@ export function createGlide(o: GlideOpts) {
     guardUntil = -1e9;
     if (momSwallow) endSwallow();
     if (o.blocked?.()) return;
+    walk = null;   // 手指又按下：用户自己接手，上一回不算了
     if (glide) stop();
     samples.length = 0;
     beginGesture('touch');
@@ -441,12 +466,12 @@ export function createGlide(o: GlideOpts) {
     touches = e.touches.length;
     if (touches) return;
     lastTouchEndT = performance.now();
-    if (gesture && gesture.src === 'touch' && !glide && !o.blocked?.()) settle();
+    if (gesture && gesture.src === 'touch' && !glide && !o.blocked?.()) { walk = { t0: lastTouchEndT, stops: 0, src: 'touch' }; settle(); }
     kick();
   };
   window.addEventListener('touchend', touchUp, { passive: true, capture: true });
   window.addEventListener('touchcancel', touchUp, { passive: true, capture: true });
-  window.addEventListener('keydown', () => { lastKeyT = performance.now(); guardUntil = -1e9; if (momSwallow) endSwallow(); }, { passive: true, capture: true });
+  window.addEventListener('keydown', () => { lastKeyT = performance.now(); guardUntil = -1e9; walk = null; if (momSwallow) endSwallow(); }, { passive: true, capture: true });
 
   // —— 滚动：自己滚的不算；用户滚的记下方向、速度（惯性也算用户的）——
   window.addEventListener('scroll', () => {
@@ -536,12 +561,19 @@ export function createGlide(o: GlideOpts) {
       else if (!on && glide.held != null) { glide.t0 += now - glide.held; glide.held = undefined; kick(); }
     },
     get held() { return glide?.held != null; },
+    /** v3.6：画面一口气热了 ms 毫秒：正在走的这一段把这段时间让出来（不然热完那一帧一下子跳过去一截） */
+    delay(ms: number) { if (glide && glide.held == null && ms > 0) glide.t0 += ms; },
+    /** v3.6：手指按着 */
+    get touching() { return touches > 0; },
+    /** v3.6 ?fps：上一次自己走「离手 → 到位」几毫秒、中途被打断几回 */
+    get walk() { return lastWalk ? { ...lastWalk } : null; },
     /** 调试、验收：现在的滚动位置（屏）、停在哪、P 换算、离手速度、这一段怎么走 */
     debug: () => ({
       u: curU(), at: restAt(curU()), rested, gesture: gesture ? { ...gesture } : null,
       glide: glide ? { kind: glide.kind, from: glide.from, to: glide.to, ms: glide.ms, sync: glide.sync, v0: glide.v0, s0: glide.s0, p: glide.p } : null,
       touches, lastDir, last: lastGlide ? { ...lastGlide } : null, restU: REST_PS.map((_, i) => restU(i)),
       v: velocityPx(performance.now()), coarse, guard: Math.max(0, guardUntil - performance.now()), keyT: lastKeyT, settle: lastSettle, stops: stopsN, swallow: momSwallow,
+      walk: lastWalk ? { ...lastWalk } : null, walking: walk ? { ...walk } : null,
     }),
     pOf, uOf, restAt,
   };

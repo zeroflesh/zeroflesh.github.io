@@ -66,6 +66,7 @@ export function createStardust(o: {
   depth: () => Texture | null;   // 画面的深度
   mirrorOnly: Object3D[];        // genesis 在画倒影那遍时打开这些
   hwDepth?: boolean;             // v3.5 手机：画面直接画在画布上（没有画面那张深度图），清楚的字在同一个深度缓冲上按深度测试被造物挡住
+  idle?: () => Promise<void>;    // v3.6：搭字分段做，每段之前等用户停下来（在动的时候不抢那几毫秒：字反正要等停下来才露面）
 }) {
   const atlas = new Atlas(200);
   const tex = new DataTexture(atlas.data, atlas.W, atlas.H, RedFormat, UnsignedByteType);
@@ -276,11 +277,13 @@ export function createStardust(o: {
     }
     let i = 0;
     while (i < want.length) {
+      if (o.idle) await o.idle();
       const t0 = performance.now();
       while (i < want.length && performance.now() - t0 < 6) { atlas.add(want[i][0], want[i][1]); i++; }
       if (i < want.length) await new Promise((r) => setTimeout(r, 0));
     }
     for (const d of sorted) {
+      if (o.idle) await o.idle();
       const u: Record<string, { value: any }> = {
         uAnchor: { value: new Vector3() }, uRight: { value: new Vector3(1, 0, 0) }, uUp: { value: new Vector3(0, 1, 0) }, uNorm: { value: new Vector3(0, 0, 1) },
         uF: { value: 0 }, uLang: { value: 0 }, uReveal: { value: 0 },
@@ -312,18 +315,21 @@ export function createStardust(o: {
     built = true;
   }
 
+  /** 图集交给显卡那份（下一回画字的时候整张上传、做 mipmap）。v3.6：搭好字以后马上叫一回，热身画字那一下就传好，不留到头一回真画字 */
+  function syncAtlas() {
+    if (atlas.version === texVer) return;
+    texVer = atlas.version;
+    texAt = performance.now();
+    // 图集长高了：GL 那边的纹理大小是定死的（texStorage），得扔掉重建，不然往里写会越界、新字写不进去
+    if (atlas.H !== texH) { tex.dispose(); texH = atlas.H; }
+    (tex.image as { data: Uint8Array; width: number; height: number }) = { data: atlas.data, width: atlas.W, height: atlas.H };
+    atlasSize.set(atlas.W, atlas.H);
+    tex.needsUpdate = true;
+  }
   /** 每帧：图集有新字就重传（搭字那一阵最多 4 回/秒，别每帧传几 MB）；画布、深度、远近平面 */
   function frame(canvasW: number, canvasH: number, depth: Texture | null, near: number, far: number) {
     const now = performance.now();
-    if (atlas.version !== texVer && (built || now - texAt > 250)) {
-      texVer = atlas.version;
-      texAt = now;
-      // 图集长高了：GL 那边的纹理大小是定死的（texStorage），得扔掉重建，不然往里写会越界、新字写不进去
-      if (atlas.H !== texH) { tex.dispose(); texH = atlas.H; }
-      (tex.image as { data: Uint8Array; width: number; height: number }) = { data: atlas.data, width: atlas.W, height: atlas.H };
-      atlasSize.set(atlas.W, atlas.H);
-      tex.needsUpdate = true;
-    }
+    if (atlas.version !== texVer && (built || now - texAt > 250)) syncAtlas();
     canvasSize.set(canvasW, canvasH);
     depthU.value = depth;
     useDepth.value = depth ? 1 : 0;
@@ -331,7 +337,7 @@ export function createStardust(o: {
   }
 
   return {
-    atlas, define, build, frame, items,
+    atlas, define, build, frame, items, syncAtlas,
     get built() { return built; },
     setVeil(a: number) { veilA.value = a; veil.visible = a > 0.002; },
     /** 档位：每个名字多少块碎块 */

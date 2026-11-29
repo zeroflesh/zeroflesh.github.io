@@ -3,7 +3,8 @@ name: 零肉身造物
 # 首页在 /，栏目页 /zahuopu/、/specimens/、/artifacts/、/codex/。源码在 _zero/（Astro + MDX + Tailwind + three.js）。
 # 推 main（改了 _zero/ 或本文件）：构建 → 产物提交到仓库根目录（只动 _zero/scripts/publish.mjs 的 OWNED 那几样）→
 #   等 Pages 发到这一版 → 对着新网址三个内核同时验（新家页面、千手院那一下、老网址怎么跳、v3.4 重叠检查和黑屏回归、
-#   交货截图、七幕截图、WebKit iPhone 真点、v3.3 交互验收、v3.5 测速：每一幕「离手 → 放完」不过 3 秒）。
+#   交货截图、七幕截图、WebKit iPhone 真点、v3.3 交互验收、v3.5 测速：每一幕「离手 → 放完」不过 3.6 秒；
+#   v3.6：第一遍 / 第二遍、iOS 惯性照蹭、?fps 读数、跳进去的路子、开头定档）。
 # 推分支 zero-*：只在工作流机器上本地构建、本地起服务跑同一套验收和截图，结果提交回分支 _shots/预览/；不发版。
 # 手动跑勾 commit_shots：线上那一套截图、结果提交到 _shots/线上/。_shots/ 下划线开头，Pages 不发。
 # 只用 GITHUB_TOKEN 写自己这个仓库，不用别的钥匙。拉最新 main 再放产物，推不上再拉再推，最多 5 次，不许 --force。
@@ -200,6 +201,25 @@ jobs:
           ENGINE: ${{ matrix.engine }}
         run: node scripts/v35-speed.mjs "${{ github.workspace }}/preview/${{ matrix.engine }}/v35" || echo "::error::v3.5 测速没过，见 v35-${{ matrix.engine }}.md"
 
+      # v3.6：第一遍 / 第二遍（冷的浏览器从头走到「开天」再走一遍）、每一幕 iOS 惯性照蹭 1.5 秒、跳进去的路子。改前对着线上量（只量不判）
+      - name: v3.6 第一遍 / 第二遍·改前（线上，只量不判；${{ matrix.engine }}）
+        if: matrix.engine != 'firefox'
+        working-directory: _zero
+        env:
+          BASE: https://zeroflesh.github.io
+          ENGINE: ${{ matrix.engine }}
+          STRICT: '0'
+          ONLY: passes,inertia,jumps
+        run: node scripts/v36-passes.mjs "${{ github.workspace }}/preview/${{ matrix.engine }}/v36-改前" || true
+
+      - name: v3.6 验收（第一遍不比第二遍多一倍长帧；惯性照蹭 0 回打断、3.6 秒内到位；?fps 读数；跳进去先热完；开头定档走的时候不换；${{ matrix.engine }}）
+        if: matrix.engine != 'firefox'
+        working-directory: _zero
+        env:
+          BASE: http://127.0.0.1:4321
+          ENGINE: ${{ matrix.engine }}
+        run: node scripts/v36-passes.mjs "${{ github.workspace }}/preview/${{ matrix.engine }}/v36" || echo "::error::v3.6 验收没过，见 v36-${{ matrix.engine }}.md"
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -268,6 +288,10 @@ jobs:
               cp preview/$e/v35/v35-$e.md "$D/" 2>/dev/null || true
               [ -f "preview/$e/v35-改前/v35-$e.md" ] && cp "preview/$e/v35-改前/v35-$e.md" "$D/v35-改前-$e.md" || true
               [ -f "preview/$e/v35-改前/v35-$e.json" ] && cp "preview/$e/v35-改前/v35-$e.json" "$D/v35-改前-$e.json" || true
+              cp preview/$e/v36/v36-$e.json preview/$e/v36/v36-$e.md "$D/" 2>/dev/null || true
+              [ -f "preview/$e/v36/fps-$e.png" ] && cp "preview/$e/v36/fps-$e.png" "$D/v36-fps-$e.png" || true
+              [ -f "preview/$e/v36-改前/v36-$e.md" ] && cp "preview/$e/v36-改前/v36-$e.md" "$D/v36-改前-$e.md" || true
+              [ -f "preview/$e/v36-改前/v36-$e.json" ] && cp "preview/$e/v36-改前/v36-$e.json" "$D/v36-改前-$e.json" || true
               mkdir -p "$D/画质-$e" && cp preview/$e/v35/画质-*.png "$D/画质-$e/" 2>/dev/null || true
               rmdir "$D/画质-$e" 2>/dev/null || true
               mkdir -p "$D/黑屏回归-$e" && cp preview/$e/v34/黑屏回归-*.png "$D/黑屏回归-$e/" 2>/dev/null || true
@@ -370,6 +394,13 @@ jobs:
           ENGINE: ${{ matrix.engine }}
         run: node scripts/v35-speed.mjs "${{ github.workspace }}/live/${{ matrix.engine }}/v35"
 
+      - name: v3.6 验收（对着新网址：第一遍 / 第二遍、惯性照蹭、?fps 读数、跳进去的路子、开头定档；${{ matrix.engine }}）
+        if: always() && matrix.engine != 'firefox'
+        working-directory: _zero
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: node scripts/v36-passes.mjs "${{ github.workspace }}/live/${{ matrix.engine }}/v36"
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -433,6 +464,7 @@ jobs:
               [ -f "live/$e/v34图/shots.json" ] && cp -f "live/$e/v34图/shots.json" "$D/交货-$e.json" || true
               cp -f live/$e/v33/v33-$e.json "$D/" 2>/dev/null || true
               cp -f live/$e/v35/v35-$e.json live/$e/v35/v35-$e.md "$D/" 2>/dev/null || true
+              cp -f live/$e/v36/v36-$e.json live/$e/v36/v36-$e.md "$D/" 2>/dev/null || true
             done
             cp -f live/chromium/线上/live-check.md live/chromium/线上/live-check.json "$D/" 2>/dev/null || true
             cp -f live/webkit/真点/* "$D/真点/" 2>/dev/null || true

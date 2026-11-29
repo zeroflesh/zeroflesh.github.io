@@ -86,6 +86,8 @@ const glide = createGlide({
   driver: () => g,
   P: () => (g ? g.P : scrollP()),
   blocked: () => going || freezeP != null,
+  // v3.6：要起步了——画面还没热完就下一帧一口气热完（顿在起步前，不顿在半路；热完 onWarmFlush 让 glide 把那段时间让出来）
+  prepare: () => { g?.warmNow(); },
   onChange: (gl) => {
     ffing = !!gl?.pass;
     root.toggleAttribute('data-ff', gl?.kind === 'index');
@@ -95,6 +97,11 @@ const glide = createGlide({
   },
 });
 const goTo = (p: number, kind: GlideKind) => { if (!going) glide.to(p, kind); };
+/** v3.6 ?fps 第三行：上一次自己走「离手 → 到位」几秒、中途被打断几回（手指 / 滚轮） */
+function walkLine() {
+  const w = glide.walk;
+  return w ? `上一次 离手→到位 ${(w.ms / 1000).toFixed(2)} 秒 · 打断 ${w.stops} 回 · ${w.src === 'touch' ? '手指' : '滚轮'}` : '上一次 离手→到位 —';
+}
 
 // —— 字：开着的才亮，换了才动 DOM ——
 const on = (el: Element, v: boolean) => { if (el.classList.contains('on') !== v) el.classList.toggle('on', v); };
@@ -432,8 +439,8 @@ function badness(bx: Box, k: number, m: Marks): number {
   return c;
 }
 /** 轨道 j 上的世界坐标点 X，现在落在这道轨道的哪个参数上（0..1 一圈；画出来的是 0..draw 那一截） */
-function arcU(j: number, X: V3) {
-  const o = st!.orbits[j];
+function arcU(s: State, j: number, X: V3) {
+  const o = s.orbits[j];
   const v = qRot([-o.q[0], -o.q[1], -o.q[2], o.q[3]], [X[0] - o.c[0], X[1] - o.c[1], X[2] - o.c[2]]);
   const a = Math.atan2(v[2], v[0]) / (Math.PI * 2);
   return a - Math.floor(a);
@@ -442,11 +449,11 @@ const LAW_DIRS = ['SE', 'SW', 'NE', 'NW', 'S', 'N', 'E', 'W'];
 const DIR: Record<string, [number, number]> = { E: [1, 0], SE: [0.72, 0.72], S: [0, 1], SW: [-0.72, 0.72], W: [-1, 0], NW: [-0.72, -0.72], N: [0, -1], NE: [0.72, -0.72] };
 const lawBox = (dir: string, x: number, y: number, w: number, h: number) => { const [nx, ny] = DIR[dir]; return candidate({ id: dir, ax: x, ay: y, nx, ny, pref: 0 }, w, h, LEAD * 0.9); };
 /** 给法典挑一个落点：画出来的轨道上、刚画上不久的点（u 小），名字往哪边放都不压别的；离别的造物远一点（别像是那样东西的名字） */
-function chooseLaw(m: Marks, w: number, h: number) {
-  if (!g || !st) return null;
+function chooseLaw(m: Marks, s: State, w: number, h: number) {
+  if (!g) return null;
   let best: { j: number; X: V3; dir: string } | null = null, bestC = 1e9;
   for (const a of m.arcs) {
-    const draw = st.orbits[a.j].draw;
+    const draw = s.orbits[a.j].draw;
     for (let i = 0; i < a.u.length; i += 2) {
       const u = a.u[i];
       if (u > 0.38 * draw) continue;
@@ -468,14 +475,17 @@ function chooseLaw(m: Marks, w: number, h: number) {
         }
         if (cy < obst.top + 34) c += (obst.top + 34 - cy) * 2;     // 别贴着顶栏
         if (cx < 70 || cx > obst.W - 70) c += 25;                    // 也别贴着屏幕两边
-        if (c < bestC) { bestC = c; best = { j: a.j, X: g.orbitPoint(a.j, u) as V3, dir }; }
+        if (c < bestC) { bestC = c; best = { j: a.j, X: g.orbitPoint(a.j, u, s) as V3, dir }; }
       }
     }
   }
   return best && bestC < 500 ? best : null;
 }
-function placeNames(m: Marks) {
+/** 天上五个名字摆在哪（每帧）。v3.6 dry：开场空跑（marksFor 量的那一刻、另一台镜头），只算不动页面——
+ *  头一回跑这一段时浏览器还没把它编快（法典挑落点一回要算上千个候选），第一遍进「开天」那一下顿一下，第二遍就没了 */
+function placeNames(m: Marks, s: State, cam?: unknown, dry = false) {
   const o = obst;
+  const prj = (X: V3) => g!.project(X, cam as never)!;
   const tall = o.W / o.H < 0.64 ? 'tall' : o.W / o.H < 0.9 ? 'tab' : 'wide';
   collide = 0;
   const now0 = performance.now();
@@ -516,20 +526,20 @@ function placeNames(m: Marks) {
   // 法典：挂在轨道上一个固定的点旁边；这个点快转进缺口了（或者位置压到别的了），名字先淡出，换个点再亮
   const { w, h } = sizes[4] ?? { w: 0, h: 0 };
   const now = performance.now();
-  if (w && st) {
+  if (w) {
     if (law) {
-      const draw = st.orbits[law.j].draw;
-      const u = arcU(law.j, law.X);
-      const a = g!.project(law.X)!;
+      const draw = s.orbits[law.j].draw;
+      const u = arcU(s, law.j, law.X);
+      const a = prj(law.X);
       const bad = !a.front || u > draw - 0.025 || badness(lawBox(law.dir, a.x, a.y, w, h), 4, m) >= 500;
       if (bad && !lawAway) lawAway = now;
     }
-    if (!law || (lawAway && now - lawAway > 380)) { law = chooseLaw(m, w, h); lawAway = 0; }
+    if (!law || (lawAway && now - lawAway > 380)) { law = chooseLaw(m, s, w, h); lawAway = 0; }
   }
   leadAt = null;
   boxes[4] = null;
   if (law && w) {
-    const a = g!.project(law.X)!;
+    const a = prj(law.X);
     const b0 = lawBox(law.dir, a.x, a.y, w, h);
     const bx = { ...b0, x: Math.max(0, Math.min(b0.x, obst.W - b0.w)) };
     boxes[4] = bx;
@@ -540,10 +550,13 @@ function placeNames(m: Marks) {
     const len = Math.hypot(a.x - x0, a.y - y0);
     if (len >= 4) {
       leadAt = { x: a.x, y: a.y, j: law.j, X: law.X };
-      lead.style.width = `${len.toFixed(1)}px`;
-      lead.style.transform = `translate3d(${x0.toFixed(1)}px, ${y0.toFixed(1)}px, 0) rotate(${Math.atan2(a.y - y0, a.x - x0)}rad)`;
+      if (!dry) {
+        lead.style.width = `${len.toFixed(1)}px`;
+        lead.style.transform = `translate3d(${x0.toFixed(1)}px, ${y0.toFixed(1)}px, 0) rotate(${Math.atan2(a.y - y0, a.x - x0)}rad)`;
+      }
     }
   }
+  if (dry) return;
   names[4].classList.toggle('away', !!lawAway);
   lead.classList.toggle('on', !!leadAt && !lawAway);
   names.forEach((a, k) => {
@@ -650,7 +663,7 @@ function frameNames(p: number) {
   }
   // 往回滑：名字跟着进度一起暗下去（造物 6.52 以下才开始飞回去，名字先走）
   skyNav.style.opacity = p >= NAMES.show ? '' : String(Math.max(0, Math.min(1, (p - (NAMES.hide - 0.12)) / 0.12)));
-  if (m.ok && p >= NAMES.hide - 0.25) placeNames(m);
+  if (m.ok && st && p >= NAMES.hide - 0.25) placeNames(m, st);
   g.words.setSky(boxes.map((b) => (b ? inner(b) : null)), m.ok && p >= NAMES.hide - 0.25);
   updateHot();
 }
@@ -663,6 +676,25 @@ function listRows(): (Box | null)[] {
     if (!r.width) return null;
     return { x: r.left - ur.left + PAD_X * 2, y: r.top - ur.top + PAD_Y, w: r.width - PAD_X * 4, h: r.height - PAD_Y * 2 };
   });
+}
+/** v3.6：开场把天上名字找落点那段程序空跑几遍（量「开天」那一刻、另一台镜头、只算不动页面，跑完摆回原样）。
+ *  这台机器 CPU 压慢 4 倍：第一遍进「开天」那一下主线程 60 毫秒（第二遍 14 毫秒），就是这一段头一回跑、浏览器还没编快 */
+const NAMES_WARM = 12;
+let namesWarm = 0;
+function warmNames(times: number) {
+  if (!g || !dustOn || mode !== 'sky' || namesOn || namesWarm >= NAMES_WARM || !sizes.length) return;
+  const keep = { boxes: [...boxes], picks: [...picks], shown: [...shown], slide: [...slideUntil], law, lawAway, leadAt, collide, lastPlace };
+  try {
+    for (let i = 0; i < times && namesWarm < NAMES_WARM; i++, namesWarm++) {
+      const r = g.marksFor([6.55, 6.8, 7][namesWarm % 3]);
+      if (!r.marks.ok) continue;
+      law = null; lawAway = 0;
+      placeNames(r.marks, r.state, r.cam, true);
+    }
+  } catch (e) { namesWarm = NAMES_WARM; console.warn(e); }
+  boxes.splice(0, boxes.length, ...keep.boxes); picks.splice(0, picks.length, ...keep.picks); shown.splice(0, shown.length, ...keep.shown);
+  slideUntil.splice(0, slideUntil.length, ...keep.slide);
+  law = keep.law; lawAway = keep.lawAway; leadAt = keep.leadAt; collide = keep.collide; lastPlace = keep.lastPlace;
 }
 function pulseNames() {
   names.forEach((a) => { a.classList.remove('pulse'); void a.offsetWidth; a.classList.add('pulse'); });
@@ -835,6 +867,8 @@ async function startText() {
   if (!g || q.has('still')) return;
   try {
     const fonts = document.fonts;
+    // v3.6：页面上看得见的「进去」用 300 那两套：一开始就一起载好（不然第一遍头一回露面先用系统字、再换一下）
+    if (fonts) for (const f of ['300 14px "Zero Display"', '300 14px "Zero Hei SC"']) fonts.load(f, f.includes('Hei') ? '进去' : 'ENTER').catch(() => { /* 载不到用系统字 */ });
     const wait = fonts ? Promise.all([fonts.load('200 88px "Zero Display"', 'AZaz'), fonts.load('200 88px "Zero Hei SC"', '零造物')]) : Promise.resolve();
     await Promise.race([wait, new Promise((r) => setTimeout(r, 4000))]);
     await g.buildText(textDefs());
@@ -893,11 +927,16 @@ async function boot() {
     g = mod.createGenesis({
       host, reduced, seen, freezeP, freezeT, startP: backP, tier: tierQ, nMoons,
       onLost: () => { g?.canvas.remove(); g = null; glide.detach(); fallback(); },
+      // v3.6：用户在动（自己走、手势没完、手指按着）：画面这时候不预热、不量帧、不换档
+      busy: () => glide.gliding || glide.gestureOn || glide.touching,
+      fpsMore: walkLine,
     });
   } catch (e) { console.warn(e); fallback(); return; }
   root.setAttribute('data-gl', 'yes');
   glide.attach();
   g.onPreFrame = (now) => glide.tick(now);
+  // v3.6：画面一口气热完了（起步前那一下）：自己走把那段时间让出来；天上名字那段程序也一起空跑完
+  g.onWarmFlush = (ms) => { glide.delay(ms); warmNames(NAMES_WARM); };
   // 从栏目页按「后退」回来：滚动位置摆回那一幕的展示位置，名字不用一个个再亮一遍
   if (backP != null) {
     glide.setScroll(Math.ceil(scrollYFor(backP)));
@@ -929,6 +968,8 @@ async function boot() {
     if (p >= 1 && !seen) { seen = true; try { sessionStorage.setItem('zero.opener', '1'); } catch { /* 无痕 */ } }
     frameText(p);
     syncText();
+    // v3.6：画面热完、定完档以后，停着的时候一帧空跑一遍天上名字找落点（共 NAMES_WARM 遍）
+    if (namesWarm < NAMES_WARM && g?.warmed && !glide.gliding && !glide.gestureOn && !glide.touching) warmNames(1);
   };
   const feed = () => g?.setTarget(scrollP());
   feed();
@@ -978,7 +1019,7 @@ async function boot() {
     f: (id: string) => g?.words.f(id) ?? 0,
     q: () => g?.q() ?? null,
     drop: () => g?.drop() ?? false,
-    fps: () => g?.fps() ?? null,
+    fps: () => (g ? { ...g.fps(), walk: glide.walk } : null),
     names: () => ({ mode, on: namesOn, boxes: boxes.map((b) => (b ? { ...b } : null)), dirs: [...picks], lead: leadAt, collide, obst }),
     dust: () => ({
       on: dustOn, rt: g?.rt ?? false, lang: g?.words.lang ?? 0,
