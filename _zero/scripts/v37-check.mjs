@@ -11,7 +11,8 @@
 //   strokes  一笔不少：每个名字停稳以后，画面里的字（有字减没字）跟「光书一律摆成写完的样子」画出来的比，重合度 ≥ 0.98；
 //            另外拿楷书笔画轮廓照同样的位置、大小直接画一遍（静态的字），量画面里的笔画盖住它几成（≥ 0.98）。
 //   reverse  倒滑倒放：同一个 P（第二、第三幕写到一半），往前走到和往回走到的截图比（时钟定住），字那一块一样。
-//   en       英文界面：第一到第六幕停在展示位置，跟改前（BEFORE）比，除了「ENTER」那一块，画面一样：名字那一层（有字减没字）重合 ≥ 0.98，
+//   en       英文界面：第一到第六幕停在展示位置，跟改前（BEFORE）比，除了「ENTER」那一块，画面一样：名字那一层（有字减没字，亮 24 级以上算字；
+//            一边算字、另一边也亮了 12 级以上就算重合）重合 ≥ 0.98，
 //            整张图差超过 16 级的像素不到 0.5%（改前那一版门后的光按真实时间呼吸 ±2.8%，最亮那几处会差一点；改后带 ?t= 不呼吸）。
 //   dom      真字还在 DOM 里：页面上搜得到「千手院」「赛博杂货铺」等。
 // 跑法：node scripts/v37-check.mjs <输出目录>
@@ -41,7 +42,8 @@ let KAIDIR = null;
 try { KAIDIR = req.resolve('hanzi-writer-data/package.json').replace(/package\.json$/, ''); } catch { /* 没装就不画 */ }
 const kaiData = (c) => (KAIDIR && existsSync(KAIDIR + c + '.json') ? JSON.parse(readFileSync(KAIDIR + c + '.json', 'utf8')) : null);
 
-const MAIN = ENGINE === 'webkit' ? { w: 390, h: 844 } : { w: 1440, h: 900 };
+// SIZE=390x844 换主尺寸（本地拿 Chromium 学手机用）
+const MAIN = process.env.SIZE ? (([w, h]) => ({ w, h }))(process.env.SIZE.split('x').map(Number)) : ENGINE === 'webkit' ? { w: 390, h: 844 } : { w: 1440, h: 900 };
 const SMALL = { w: 375, h: 667 };
 const launch = () => (ENGINE === 'webkit' ? pw.webkit.launch() : pw.chromium.launch({ args: ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }));
 const browser = await launch();
@@ -178,18 +180,41 @@ await ana.evaluate(() => {
       // 静态的字：盖住一半以上的像素算笔画；画面里亮的笔画往外扩一个像素（取整、抗锯齿差一个像素不算）
       const Wd = c.width, Hd = c.height;
       const lit = new Uint8Array(Wd * Hd);
+      const bgL = (i) => 0.2126 * Hh.data[i] + 0.7152 * Hh.data[i + 1] + 0.0722 * Hh.data[i + 2];
       for (let i = 0, p = 0; p < Wd * Hd; p++, i += 4) {
         const l = 0.2126 * Math.max(0, A.data[i] - Hh.data[i]) + 0.7152 * Math.max(0, A.data[i + 1] - Hh.data[i + 1]) + 0.0722 * Math.max(0, A.data[i + 2] - Hh.data[i + 2]);
-        lit[p] = l > thr ? 1 : 0;
+        // 亮底子上（名字压在太阳、星环的光上）字叠上去亮不出 thr 那么多（通道到 255 就顶住了）：门槛降到剩下那截亮度的一半
+        lit[p] = l > Math.min(thr, Math.max(8, (255 - bgL(i)) * 0.5)) ? 1 : 0;
       }
-      let n = 0, hit = 0;
+      // 底子已经快白了（亮度过 235）的地方量不了，不算，另外数出来
+      let n = 0, hit = 0, bright = 0, miss = [];
       for (let y = 1; y < Hd - 1; y++) for (let xx = 1; xx < Wd - 1; xx++) {
         const p = y * Wd + xx;
         if (ref[p * 4 + 3] < 128) continue;
+        if (bgL(p * 4) > 235) { bright++; continue; }
         n++;
         if (lit[p] || lit[p - 1] || lit[p + 1] || lit[p - Wd] || lit[p + Wd] || lit[p - Wd - 1] || lit[p - Wd + 1] || lit[p + Wd - 1] || lit[p + Wd + 1]) hit++;
+        else miss.push(p);
       }
-      return { n, cover: n ? +(hit / n).toFixed(4) : null };
+      // 没盖住的多：把这一块画出来（白 = 静态的字、绿 = 画面里亮的笔画、红 = 没盖住），存一张看
+      let dbg = null;
+      if (n && hit / n < 0.98) {
+        let x0 = Wd, y0 = Hd, x1 = 0, y1 = 0;
+        for (let p = 0; p < Wd * Hd; p++) if (ref[p * 4 + 3] >= 128) { const yy = (p / Wd) | 0, xx = p % Wd; x0 = Math.min(x0, xx); y0 = Math.min(y0, yy); x1 = Math.max(x1, xx); y1 = Math.max(y1, yy); }
+        x0 = Math.max(0, x0 - 12); y0 = Math.max(0, y0 - 12); x1 = Math.min(Wd - 1, x1 + 12); y1 = Math.min(Hd - 1, y1 + 12);
+        const w = x1 - x0 + 1, h = y1 - y0 + 1, o = document.createElement('canvas'); o.width = w * 2; o.height = h;
+        const ox = o.getContext('2d'), im = ox.createImageData(w * 2, h);
+        for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) {
+          const p = (yy + y0) * Wd + xx + x0, q = (yy * w * 2 + xx) * 4, q2 = q + w * 4, i = p * 4;
+          im.data[q] = A.data[i]; im.data[q + 1] = A.data[i + 1]; im.data[q + 2] = A.data[i + 2]; im.data[q + 3] = 255;
+          const r = ref[i + 3] >= 128, L = lit[p];
+          im.data[q2] = r && !L ? 255 : r ? 200 : 0; im.data[q2 + 1] = L ? 200 : r ? 200 : 0; im.data[q2 + 2] = r && L ? 200 : 0; im.data[q2 + 3] = 255;
+        }
+        for (const p of miss) { const yy = ((p / Wd) | 0) - y0, xx = (p % Wd) - x0; const q2 = (yy * w * 2 + xx) * 4 + w * 4; im.data[q2] = 255; im.data[q2 + 1] = 0; im.data[q2 + 2] = 0; }
+        ox.putImageData(im, 0, 0);
+        dbg = o.toDataURL('image/png').split(',')[1];
+      }
+      return { n, bright, cover: n ? +(hit / n).toFixed(4) : null, dbg };
     },
   };
 });
@@ -354,10 +379,11 @@ if (ONLY.includes('strokes')) {
         const glyphs = await page.evaluate((id) => window.__zero.kaiGlyphs?.(id) ?? [], id);
         const g2 = glyphs.map((g) => ({ ...g, s: kaiData(g.ch)?.strokes ?? [] })).filter((g) => g.s.length);
         if (g2.length) row.static = await A('staticCover', a64, h64, g2, scale, 40);
+        if (row.static?.dbg) { writeFileSync(`${out}/一笔不少-${ENGINE}-${id}.png`, Buffer.from(row.static.dbg, 'base64')); delete row.static.dbg; }
         if (row.full.iou < 0.98) fail(`一笔不少 ${id}：停稳以后跟写完的样子重合度 ${row.full.iou}`);
         if (row.static && row.static.cover != null && row.static.cover < 0.98) fail(`一笔不少 ${id}：静态的字有 ${((1 - row.static.cover) * 100).toFixed(1)}% 没被画面里的笔画盖住`);
         res.strokes.push(row);
-        console.log(`  ${id}（P ${cs.P}）：跟写完的样子重合 ${row.full.iou}（盖住 ${row.full.cover}）；静态的字盖住 ${row.static?.cover ?? '—'}（${row.static?.n ?? 0} 个像素）`);
+        console.log(`  ${id}（P ${cs.P}）：跟写完的样子重合 ${row.full.iou}（盖住 ${row.full.cover}）；静态的字盖住 ${row.static?.cover ?? '—'}（${row.static?.n ?? 0} 个像素${row.static?.bright ? `，压在亮底子上量不了的 ${row.static.bright} 个不算` : ''}）`);
       }
       await page.close();
     } catch (e) { fail(`一笔不少 P ${cs.P}：${String(e).split('\n')[0].slice(0, 200)}`); }
@@ -444,10 +470,14 @@ if (ONLY.includes('en') && BEFORE) {
           const [A1, A0, B1, B0] = await Promise.all([load(a64), load(ah), load(b64), load(bh)]);
           let ia = 0, ib = 0, inter = 0, uni = 0;
           const L = (X, Y, i) => 0.2126 * Math.max(0, X.data[i] - Y.data[i]) + 0.7152 * Math.max(0, X.data[i + 1] - Y.data[i + 1]) + 0.0722 * Math.max(0, X.data[i + 2] - Y.data[i + 2]);
+          // 字的像素 = 有字比没字亮 24 级以上；一边算字、另一边也亮了 12 级以上就算重合（改前那一版门后的光在呼吸，有字、没字两张隔几百毫秒，
+          // 门边上的底子差一两级，字边上那一圈正好卡在 24 上下的像素会来回跳——只算真少了一笔、多了一笔那种）
           for (let y = Math.max(0, Math.floor(area.y * scale)); y < Math.min(A1.height, Math.ceil((area.y + area.h) * scale)); y++) for (let x = Math.max(0, Math.floor(area.x * scale)); x < Math.min(A1.width, Math.ceil((area.x + area.w) * scale)); x++) {
             const i = (y * A1.width + x) * 4;
-            const a = L(A1, A0, i) > 24, b = L(B1, B0, i) > 24;
-            if (a) ia++; if (b) ib++; if (a && b) inter++; if (a || b) uni++;
+            const la = L(A1, A0, i), lb = L(B1, B0, i);
+            const a = la > 24, b = lb > 24;
+            if (a) ia++; if (b) ib++;
+            if (a || b) { uni++; if (la > 12 && lb > 12) inter++; }
           }
           return { a: ia, b: ib, iou: uni ? +(inter / uni).toFixed(4) : 1 };
         }, [a64, ah, b64, bh, area, scale]);
@@ -550,8 +580,8 @@ md.push('', '## 「进去」跟名字一个色', '', '| 语言 | 幕 | 名字 | 
 for (const r of res.go) md.push(`| ${r.lang} | ${r.act} | ${r.name?.hue ?? '—'}° ${r.name?.rgb ? `(${r.name.rgb})` : ''} | ${r.go?.hue ?? '—'}° ${r.go?.rgb ? `(${r.go.rgb})` : ''} | ${r.dh ?? '—'}° |`);
 md.push('', '## 片尾字幕', '', '| 尺寸 | 语言 | 停在开天看得到字幕吗 | 滑到底几行 | 折行 | 最后一行离可见区域底边 | 飞鸽传书点得着 |', '|---|---|---|---|---|---|---|');
 for (const r of res.foot) md.push(`| ${r.size} | ${r.lang} | ${r.rest ? (r.rest.hidden ? '看不到' : '露出来了') : '—'} | ${r.bottom?.lines.length ?? '—'} | ${r.bottom ? r.bottom.lines.filter((l) => l.wrapped || l.over).length : '—'} | ${r.bottom?.room ?? '—'} 像素 | ${r.bottom?.mail.hit ? '是' : '否'} |`);
-md.push('', '## 一笔不少', '', '| 字 | 跟写完的样子重合（交 / 并） | 静态的字被盖住 |', '|---|---|---|');
-for (const r of res.strokes) md.push(`| ${r.id} | ${r.full?.iou ?? r.note ?? '—'} | ${r.static?.cover ?? '—'} |`);
+md.push('', '## 一笔不少', '', '| 字 | 跟写完的样子重合（交 / 并） | 静态的字被盖住 | 量了几个像素 / 压在亮底子上不算的 |', '|---|---|---|---|');
+for (const r of res.strokes) md.push(`| ${r.id} | ${r.full?.iou ?? r.note ?? '—'} | ${r.static?.cover ?? '—'} | ${r.static ? `${r.static.n} / ${r.static.bright ?? 0}` : '—'} |`);
 md.push('', '## 倒滑倒放', '', '| 幕 | 往前停在 | 往回停在 | 字重合 | 整张图平均差 |', '|---|---|---|---|---|');
 for (const r of res.reverse) md.push(`| ${r.act} | ${r.P?.forward ?? '—'} | ${r.P?.back ?? '—'} | ${r.text?.iou ?? '—'} | ${r.frame?.mean ?? '—'} |`);
 if (res.en.length) {
