@@ -177,15 +177,20 @@ await ana.evaluate(() => {
       }
       x.setTransform(1, 0, 0, 1, 0, 0);
       const ref = x.getImageData(0, 0, c.width, c.height).data;
-      // 静态的字：盖住一半以上的像素算笔画；画面里亮的笔画往外扩一个像素（取整、抗锯齿差一个像素不算）
+      // 静态的字：盖住一半以上的像素算笔画
       const Wd = c.width, Hd = c.height;
       const lit = new Uint8Array(Wd * Hd);
       const bgL = (i) => 0.2126 * Hh.data[i] + 0.7152 * Hh.data[i + 1] + 0.0722 * Hh.data[i + 2];
       for (let i = 0, p = 0; p < Wd * Hd; p++, i += 4) {
         const l = 0.2126 * Math.max(0, A.data[i] - Hh.data[i]) + 0.7152 * Math.max(0, A.data[i + 1] - Hh.data[i + 1]) + 0.0722 * Math.max(0, A.data[i + 2] - Hh.data[i + 2]);
-        // 亮底子上（名字压在太阳、星环的光上）字叠上去亮不出 thr 那么多（通道到 255 就顶住了）：门槛降到剩下那截亮度的一半
-        lit[p] = l > Math.min(thr, Math.max(8, (255 - bgL(i)) * 0.5)) ? 1 : 0;
+        // 亮底子上（名字压在太阳的光晕上）字叠上去亮不出 thr 那么多（通道到 255 就顶住了，字的颜色本来也没比光晕亮多少）：
+        // 门槛降到剩下那截亮度的一半；另外颜色变了也算（暖金的字压在薰衣草白的光晕上，亮度差不多、颜色差得远）
+        const dc = Math.hypot(A.data[i] - Hh.data[i], A.data[i + 1] - Hh.data[i + 1], A.data[i + 2] - Hh.data[i + 2]);
+        lit[p] = l > Math.min(thr, Math.max(8, (255 - bgL(i)) * 0.5)) || dc > thr * 1.2 ? 1 : 0;
       }
+      // 画面里亮的笔画往外扩：一个 CSS 像素上下（三倍屏扩 2 个设备像素）——取整、抗锯齿、距离场画的笔头比轮廓圆一点，差这么一点不算
+      const R = Math.max(1, Math.round(scale * 0.6));
+      const near = (p) => { const y = (p / Wd) | 0, x = p % Wd; for (let dy = -R; dy <= R; dy++) { const yy = y + dy; if (yy < 0 || yy >= Hd) continue; for (let dx = -R; dx <= R; dx++) { const xx = x + dx; if (xx >= 0 && xx < Wd && lit[yy * Wd + xx]) return true; } } return false; };
       // 底子已经快白了（亮度过 235）的地方量不了，不算，另外数出来
       let n = 0, hit = 0, bright = 0, miss = [];
       for (let y = 1; y < Hd - 1; y++) for (let xx = 1; xx < Wd - 1; xx++) {
@@ -193,7 +198,7 @@ await ana.evaluate(() => {
         if (ref[p * 4 + 3] < 128) continue;
         if (bgL(p * 4) > 235) { bright++; continue; }
         n++;
-        if (lit[p] || lit[p - 1] || lit[p + 1] || lit[p - Wd] || lit[p + Wd] || lit[p - Wd - 1] || lit[p - Wd + 1] || lit[p + Wd - 1] || lit[p + Wd + 1]) hit++;
+        if (lit[p] || near(p)) hit++;
         else miss.push(p);
       }
       // 没盖住的多：把这一块画出来（白 = 静态的字、绿 = 画面里亮的笔画、红 = 没盖住），存一张看
