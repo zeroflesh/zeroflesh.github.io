@@ -11,7 +11,8 @@
 //   strokes  一笔不少：每个名字停稳以后，画面里的字（有字减没字）跟「光书一律摆成写完的样子」画出来的比，重合度 ≥ 0.98；
 //            另外拿楷书笔画轮廓照同样的位置、大小直接画一遍（静态的字），量画面里的笔画盖住它几成（≥ 0.98）。
 //   reverse  倒滑倒放：同一个 P（第二、第三幕写到一半），往前走到和往回走到的截图比（时钟定住），字那一块一样。
-//   en       英文界面：第一到第六幕停在展示位置，跟改前（BEFORE）比，除了「ENTER」那一块，画面一样（逐像素差）。
+//   en       英文界面：第一到第六幕停在展示位置，跟改前（BEFORE）比，除了「ENTER」那一块，画面一样：名字那一层（有字减没字）重合 ≥ 0.98，
+//            整张图差超过 16 级的像素不到 0.5%（改前那一版门后的光按真实时间呼吸 ±2.8%，最亮那几处会差一点；改后带 ?t= 不呼吸）。
 //   dom      真字还在 DOM 里：页面上搜得到「千手院」「赛博杂货铺」等。
 // 跑法：node scripts/v37-check.mjs <输出目录>
 //   BASE 网站根（默认线上）  BEFORE 改前的网址（kaitian、en 比）  ENGINE chromium | webkit  ONLY 几部分（逗号）  STRICT=0 只量不判
@@ -430,11 +431,34 @@ if (ONLY.includes('en') && BEFORE) {
       if (tg) skip.push({ x: tg.x - 4, y: tg.y - 4, w: tg.w + 8, h: tg.h + 8 });
       row.diff = await A('diff', a64, b64, { scale, skip });
       row.skip = skip.length;
-      if (row.diff.bigFrac > 0.001) fail(`英文 第${k}幕：跟改前比，差超过 16 级的像素占 ${(row.diff.bigFrac * 100).toFixed(3)}%`);
+      // 字那一层另比（有字减没字）：改前那一版门后的光在呼吸（真实时间，±2.8%），整张图的亮处会差一点；字本身不受它影响
+      await hide(pa, true); await hide(pb, true);
+      const ah = await shot(pa), bh = await shot(pb);
+      const nb = k >= 2 ? await boxOf(pa, `a${k}`, 'en') : await boxOf(pa, 'wmA', 'en');
+      if (nb) {
+        const area = { x: nb.x - 8, y: nb.y - 8, w: nb.w + 16, h: nb.h + 16 };
+        const ta = await A('maskIoU', a64, a64, ah, area, scale), tb = await A('maskIoU', b64, b64, bh, area, scale);
+        // 两份「有字减没字」比：拿改后的字当 a、改前的字当 b（没字那张各用各的）
+        row.text = await ana.evaluate(async ([a64, ah, b64, bh, area, scale]) => {
+          const load = async (b) => { const bl = await (await fetch('data:image/png;base64,' + b)).blob(); const bm = await createImageBitmap(bl); const c = document.createElement('canvas'); c.width = bm.width; c.height = bm.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(bm, 0, 0); return x.getImageData(0, 0, c.width, c.height); };
+          const [A1, A0, B1, B0] = await Promise.all([load(a64), load(ah), load(b64), load(bh)]);
+          let ia = 0, ib = 0, inter = 0, uni = 0;
+          const L = (X, Y, i) => 0.2126 * Math.max(0, X.data[i] - Y.data[i]) + 0.7152 * Math.max(0, X.data[i + 1] - Y.data[i + 1]) + 0.0722 * Math.max(0, X.data[i + 2] - Y.data[i + 2]);
+          for (let y = Math.max(0, Math.floor(area.y * scale)); y < Math.min(A1.height, Math.ceil((area.y + area.h) * scale)); y++) for (let x = Math.max(0, Math.floor(area.x * scale)); x < Math.min(A1.width, Math.ceil((area.x + area.w) * scale)); x++) {
+            const i = (y * A1.width + x) * 4;
+            const a = L(A1, A0, i) > 24, b = L(B1, B0, i) > 24;
+            if (a) ia++; if (b) ib++; if (a && b) inter++; if (a || b) uni++;
+          }
+          return { a: ia, b: ib, iou: uni ? +(inter / uni).toFixed(4) : 1 };
+        }, [a64, ah, b64, bh, area, scale]);
+        void ta; void tb;
+      }
+      if (row.text && row.text.iou < 0.98) fail(`英文 第${k}幕：名字跟改前比重合度 ${row.text.iou}`);
+      if (row.diff.bigFrac > 0.005) fail(`英文 第${k}幕：跟改前比，差超过 16 级的像素占 ${(row.diff.bigFrac * 100).toFixed(3)}%`);
       await pa.close(); await pb.close();
     } catch (e) { row.note = String(e).split('\n')[0].slice(0, 200); fail(`英文 第${k}幕：${row.note}`); }
     res.en.push(row);
-    console.log(`  第${k}幕：平均差 ${row.diff?.mean ?? '—'}、99.9 分位 ${row.diff?.p999 ?? '—'}、差超过 16 级的 ${row.diff?.big ?? '—'} 个（${row.diff ? (row.diff.bigFrac * 100).toFixed(3) + '%' : row.note}）`);
+    console.log(`  第${k}幕：平均差 ${row.diff?.mean ?? '—'}、99.9 分位 ${row.diff?.p999 ?? '—'}、差超过 16 级的 ${row.diff?.big ?? '—'} 个（${row.diff ? (row.diff.bigFrac * 100).toFixed(3) + '%' : row.note}）；名字那一层重合 ${row.text?.iou ?? '—'}`);
     save();
   }
   await ctxA.close(); await ctxB.close();
@@ -480,11 +504,12 @@ if (ONLY.includes('shots')) {
     } catch (e) { list.push({ name, P, note: String(e).split('\n')[0].slice(0, 200) }); }
   }
   await ctx.close();
-  // 矮屏退路 B（375×667）：点「目录」
+  // 矮屏退路 B（375×667）：点「目录」。v3.7 片尾字幕挪到水里以后，375×667 那句话下面到水面那截天够摆浑天仪，名字照规矩挂在天上了；
+  // 退路 B 用 ?list 硬切过去截（竖排名单是光书、不写、淡进来）
   {
     const c2 = await newCtx(SMALL.w, SMALL.h);
     try {
-      const page = await open(c2, `${BASE}/?lang=zh&t=5`);
+      const page = await open(c2, `${BASE}/?lang=zh&list&t=5`);
       await page.evaluate(() => window.__zero.to(7, 'index'));
       await page.waitForFunction(() => !window.__zero.gliding().on && window.__zero.P() > 6.999, null, { timeout: 90000 });
       await page.waitForTimeout(1200);
@@ -530,8 +555,8 @@ for (const r of res.strokes) md.push(`| ${r.id} | ${r.full?.iou ?? r.note ?? '�
 md.push('', '## 倒滑倒放', '', '| 幕 | 往前停在 | 往回停在 | 字重合 | 整张图平均差 |', '|---|---|---|---|---|');
 for (const r of res.reverse) md.push(`| ${r.act} | ${r.P?.forward ?? '—'} | ${r.P?.back ?? '—'} | ${r.text?.iou ?? '—'} | ${r.frame?.mean ?? '—'} |`);
 if (res.en.length) {
-  md.push('', '## 英文界面跟改前比（ENTER、顶栏 EN / 中文 那一小块不比）', '', '| 幕 | 平均差 | 99.9 分位 | 差 > 16 级的像素 |', '|---|---|---|---|');
-  for (const r of res.en) md.push(`| ${r.act} | ${r.diff?.mean ?? '—'} | ${r.diff?.p999 ?? '—'} | ${r.diff ? `${r.diff.big}（${(r.diff.bigFrac * 100).toFixed(3)}%）` : r.note} |`);
+  md.push('', '## 英文界面跟改前比（ENTER、顶栏 EN / 中文 那一小块不比；改前那一版门后的光在呼吸，亮处会差一点）', '', '| 幕 | 平均差 | 99.9 分位 | 差 > 16 级的像素 | 名字那一层重合 |', '|---|---|---|---|---|');
+  for (const r of res.en) md.push(`| ${r.act} | ${r.diff?.mean ?? '—'} | ${r.diff?.p999 ?? '—'} | ${r.diff ? `${r.diff.big}（${(r.diff.bigFrac * 100).toFixed(3)}%）` : r.note} | ${r.text?.iou ?? '—'} |`);
 }
 md.push('', `## 没过的（${res.fails.length}）`, '', ...(res.fails.length ? res.fails.map((f) => `- ${f}`) : ['- 没有']));
 writeFileSync(`${out}/v37-${ENGINE}.md`, md.join('\n') + '\n');

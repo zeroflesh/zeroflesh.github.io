@@ -62,6 +62,7 @@ export function createWords(o: {
   let fast = false;                      // v3.5：自己走的时候几乎不追（DUST.smoothGlide）
   const goHot = [0, 0, 0, 0, 0], goHotGoal = [0, 0, 0, 0, 0];   // v3.7「进去」：指着、按着的那个亮一档
   const kaiFull = { on: false };         // 验收用：光书一律摆成写完的样子（量「一笔不少」：跟停稳以后的比）
+  let mottoW = -1, rainT0 = -1;          // v3.7 天雨粟：那句话（中文光书）往前写完的那一刻，天上落一阵很淡的光点，一秒内收掉
 
   // —— 小工具：投影、按远近放回 3D ——
   function proj(cam: PerspectiveCamera, p: V3 | Vector3) {
@@ -448,6 +449,21 @@ export function createWords(o: {
       D.comet.add(cv.x, cv.y, cv.z, size, col[0], col[1], col[2], alpha * a);
     });
   }
+  /** 天雨粟：画面上半截散开的几十颗很淡的光点，一起往下落一小段，淡进淡出（u：这一秒走到哪了） */
+  const RAIN = { n: 36, ms: 1000 };
+  function rain(p: Placed, u: number, a: number) {
+    const { w: W, h: H } = o.size();
+    // 那句话那一层：一个 em 是 mottoPx 个 CSS 像素，正中在页面上那句话的正中——屏幕上的一点换成这一层上的 em
+    const cx = mottoRect ? mottoRect.box.x + mottoRect.box.w / 2 : W / 2, cy = mottoRect ? mottoRect.box.y + mottoRect.box.h / 2 : H / 2;
+    for (let i = 0; i < RAIN.n; i++) {
+      const t = cl((u - hash(i * 7 + 3) * 0.35) / 0.65);
+      if (t <= 0 || t >= 1) continue;
+      const sx = hash(i * 13 + 1) * W, sy = (0.04 + hash(i * 17 + 5) * 0.5) * H + t * t * H * 0.07;
+      cv.copy(p.anchor).addScaledVector(p.right, (sx - cx) / mottoPx).addScaledVector(p.up, -(sy - cy) / mottoPx);
+      const b = Math.sin(Math.PI * t) * (0.18 + 0.22 * hash(i * 3 + 2));
+      D.comet.add(cv.x, cv.y, cv.z, p.right.length() * 0.28, KAITIAN.core[0], KAITIAN.core[1], KAITIAN.core[2], b * a);
+    }
+  }
   /** 第 k 幕（2..6）名字写到哪了：照 P 算（这一幕走近展示位置的最后一段，KAISHU.act），停在展示位置时一定写完 */
   const actW = (a: number) => (o.reduced ? (a >= KAISHU.act[0] ? 1 : 0) : cl((a - KAISHU.act[0]) / (KAISHU.act[1] - KAISHU.act[0])));
   /** 光书的颜色：白光吃那一幕的光（Song 00:02「千手院那个字，它都带有那个整个页面的颜色」）；光晕就是那一幕的光。
@@ -553,6 +569,11 @@ export function createWords(o: {
       const W = o.reduced ? (P >= KAISHU.motto[0] ? 1 : 0) : cl((P - KAISHU.motto[0]) / (KAISHU.motto[1] - KAISHU.motto[0]));
       if (mt.kaiZh) kf.set('motto', W);
       apply(mt, p, F, dv, core, 0.92, glow, 0.38, o.reduced ? 1 : 0, { W, vis: 1 });
+      // 天雨粟（单子第 3 节「有余力就加」）：往前写完的那一刻起，一秒；往回滑、定住进度（截图）、减少动效都不下
+      if (mt.kaiZh && lz > 0.5 && !o.reduced && mottoW >= 0 && mottoW < 1 && W >= 1) rainT0 = now;
+      if (W < 1 || lz < 0.5) rainT0 = -1;
+      mottoW = W;
+      if (p && rainT0 >= 0 && now - rainT0 < RAIN.ms) rain(p, (now - rainT0) / RAIN.ms, dv * lz);
       if (p && mt.kaiZh && lz > 0.01) {
         // 那句话的笔头：从天上（星那么远）一颗颗落下来
         comets(mt, p, W, dv * lz, KAITIAN.glow, (i) => {
