@@ -2,8 +2,8 @@
  "base": "http://127.0.0.1:4321",
  "engine": "webkit",
  "device": "iPhone 13",
- "at": "2026-11-28T17:55:33.640Z",
- "total": 20,
+ "at": "2026-11-29T05:10:11.107Z",
+ "total": 16,
  "failed": [],
  "consoleErrors": [],
  "rows": [
@@ -14,8 +14,8 @@
   {
    "name": "「目录」快进",
    "ok": true,
-   "ms": 5,
-   "took": 6852,
+   "ms": 4,
+   "took": 6283,
    "end": {
     "P": 7,
     "y": 8567,
@@ -35,56 +35,56 @@
   {
    "name": "天上「赛博杂货铺」",
    "ok": true,
-   "ms": 4,
+   "ms": 3,
    "url": "/zahuopu/",
    "errors": []
   },
   {
    "name": "天上「标本」",
    "ok": true,
-   "ms": 4,
+   "ms": 3,
    "url": "/specimens/",
    "errors": []
   },
   {
    "name": "天上「文物」",
    "ok": true,
-   "ms": 4,
+   "ms": 3,
    "url": "/artifacts/",
    "errors": []
   },
   {
    "name": "天上「法典」",
    "ok": true,
-   "ms": 7,
+   "ms": 3,
    "url": "/codex/",
    "errors": []
   },
   {
    "name": "天上点「千手院」那样造物本身",
    "ok": true,
-   "ms": 2,
+   "ms": 1,
    "url": "https://qianshoulab.github.io/qianshou/",
    "errors": []
   },
   {
    "name": "天上点「标本」那样造物本身",
    "ok": true,
-   "ms": 2,
+   "ms": 1,
    "url": "/specimens/",
    "errors": []
   },
   {
    "name": "第2幕「进去」",
    "ok": true,
-   "ms": 3,
+   "ms": 2,
    "url": "https://qianshoulab.github.io/qianshou/",
    "errors": []
   },
   {
    "name": "第3幕「进去」",
    "ok": true,
-   "ms": 7,
+   "ms": 2,
    "url": "/zahuopu/",
    "errors": []
   },
@@ -98,7 +98,7 @@
   {
    "name": "第5幕「进去」",
    "ok": true,
-   "ms": 3,
+   "ms": 2,
    "url": "/artifacts/",
    "errors": []
   },
@@ -127,37 +127,7 @@
   {
    "name": "退路 B（390×664）：「目录」列表里点「千手院」",
    "ok": true,
-   "ms": 2,
-   "url": "https://qianshoulab.github.io/qianshou/",
-   "errors": []
-  },
-  {
-   "name": "退路 B（390×664）：「目录」列表里点「赛博杂货铺」",
-   "ok": true,
-   "ms": 3,
-   "url": "/zahuopu/",
-   "errors": []
-  },
-  {
-   "name": "退路 B（390×664）：「目录」列表里点「标本」",
-   "ok": true,
-   "ms": 2,
-   "url": "/specimens/",
-   "errors": []
-  },
-  {
-   "name": "退路 B（390×664）：「目录」列表里点「文物」",
-   "ok": true,
-   "ms": 3,
-   "url": "/artifacts/",
-   "errors": []
-  },
-  {
-   "name": "退路 B（390×664）：「目录」列表里点「法典」",
-   "ok": true,
-   "ms": 3,
-   "url": "/codex/",
-   "errors": []
+   "note": "这个视口没走退路（sky）"
   }
  ]
 }
