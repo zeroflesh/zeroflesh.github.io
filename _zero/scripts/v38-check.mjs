@@ -138,7 +138,8 @@ await ana.evaluate(() => {
         if (v) { if (s < 0) s = k; gap = 0; } else if (s >= 0) { gap++; if (gap > Math.max(2, Math.round(scale * 2))) { segs.push([s, k - gap]); s = -1; gap = 0; } }
       });
       if (s >= 0) segs.push([s, rows.length - 1 - gap]);
-      return segs.map(([a, b]) => ({ top: +((y0 + a) / scale).toFixed(1), bottom: +((y0 + b + 1) / scale).toFixed(1), h: +((b - a + 1) / scale).toFixed(1) }));
+      // 不到 2 个 CSS 像素高的一段是天上的星、碎光（英文那句由星聚成，藏字的时候那几颗星挪了地方），不算一行字
+      return segs.map(([a, b]) => ({ top: +((y0 + a) / scale).toFixed(1), bottom: +((y0 + b + 1) / scale).toFixed(1), h: +((b - a + 1) / scale).toFixed(1) })).filter((x) => x.h >= 2);
     },
   };
 });
@@ -367,7 +368,7 @@ if (ONLY.includes('motto')) {
         const h64 = await shot(page);
         await page.evaluate(() => window.__zero.hideText(false));
         // 只量笔画本身（亮出来 60 级以上），不量光晕
-        const segs = await A('inkRows', w64, h64, area, scale, 60);
+        const segs = await A('inkRows', w64, h64, area, scale, 60, Math.max(2, Math.round(scale * 1.5)));
         const info = await page.evaluate(() => { const m = window.__zero.motto?.(); const mh = [...document.querySelectorAll('.motto [data-l="en"] .mh')]; return { lines: m?.lines?.en ?? null, px: m?.px ?? null, tt: mh.map((e) => getComputedStyle(e).textTransform), fs: mh.map((e) => parseFloat(getComputedStyle(e).fontSize)), ls: mh.map((e) => getComputedStyle(e).letterSpacing) }; });
         row[tag] = { box: { x: Math.round(box.x), y: Math.round(box.y), w: Math.round(box.w), h: Math.round(box.h) }, ink: segs, ...info };
       } catch (e) { row[tag] = { note: String(e).split('\n')[0].slice(0, 200) }; }
