@@ -2,7 +2,7 @@
  "engine": "firefox",
  "base": "http://127.0.0.1:4321",
  "before": "https://zeroflesh.github.io",
- "at": "2026-11-29T21:37:15.952Z",
+ "at": "2026-11-30T17:41:06.611Z",
  "scan": [
   {
    "size": "390x844",
