@@ -1,0 +1,201 @@
+{
+ "engine": "firefox",
+ "base": "http://127.0.0.1:4321",
+ "before": "http://127.0.0.1:4323",
+ "at": "2026-11-30T18:27:16.366Z",
+ "shots": [],
+ "day": [],
+ "shadow": [],
+ "hours": [],
+ "still": null,
+ "links": {
+  "cells": [
+   {
+    "size": "手机390",
+    "n": 6,
+    "min": 119.33332824707031
+   },
+   {
+    "size": "电脑1440",
+    "n": 6,
+    "min": 166.13333129882812
+   }
+  ],
+  "rows": [
+   {
+    "size": "手机390",
+    "n": 6,
+    "min": 228.0333251953125
+   },
+   {
+    "size": "电脑1440",
+    "n": 6,
+    "min": 188.76666259765625
+   }
+  ],
+  "tab": [
+   {
+    "size": "手机390",
+    "reached": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "cells": 0,
+    "ring": true
+   },
+   {
+    "size": "电脑1440",
+    "reached": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "cells": 0,
+    "ring": true
+   }
+  ],
+  "ring": [],
+  "tap": null
+ },
+ "align": [],
+ "nogl": {
+  "nogl": {
+   "state": "fallback",
+   "tiles": [
+    {
+     "w": 63.08332824707031,
+     "h": 63.08332824707031,
+     "op": 1,
+     "vis": "visible",
+     "glyph": "榨",
+     "hit": true,
+     "href": "https://qianshoulab.github.io/gongshi/"
+    },
+    {
+     "w": 63.083343505859375,
+     "h": 63.08332824707031,
+     "op": 1,
+     "vis": "visible",
+     "glyph": "镜",
+     "hit": true,
+     "href": "https://qianshoulab.github.io/gongshi/inch/"
+    },
+    {
+     "w": 63.08332824707031,
+     "h": 63.08332824707031,
+     "op": 1,
+     "vis": "visible",
+     "glyph": "角",
+     "hit": true,
+     "href": "https://qianshoulab.github.io/gongshi/tp/"
+    },
+    {
+     "w": 63.08332824707031,
+     "h": 63.08332824707031,
+     "op": 1,
+     "vis": "visible",
+     "glyph": "一",
+     "hit": true,
+     "href": "https://qianshoulab.github.io/qianye/"
+    },
+    {
+     "w": 63.083343505859375,
+     "h": 63.08332824707031,
+     "op": 1,
+     "vis": "visible",
+     "glyph": "算",
+     "hit": true,
+     "href": "https://qianshoulab.github.io/baozuseng/"
+    },
+    {
+     "w": 63.08332824707031,
+     "h": 63.08332824707031,
+     "op": 1,
+     "vis": "visible",
+     "glyph": "铁",
+     "hit": true,
+     "href": "https://qianshoulab.github.io/tiexie/"
+    }
+   ],
+   "rows": 6
+  },
+  "reduced": {
+   "anims": [],
+   "m": 900
+  }
+ },
+ "others": [
+  {
+   "size": "390×844",
+   "path": "/specimens/",
+   "frac": 0,
+   "n": 0,
+   "px": [
+    390,
+    1076
+   ]
+  },
+  {
+   "size": "390×844",
+   "path": "/artifacts/",
+   "frac": 0,
+   "n": 0,
+   "px": [
+    390,
+    1273
+   ]
+  },
+  {
+   "size": "390×844",
+   "path": "/codex/",
+   "frac": 0,
+   "n": 0,
+   "px": [
+    390,
+    1251
+   ]
+  },
+  {
+   "size": "1440×900",
+   "path": "/specimens/",
+   "frac": 0,
+   "n": 0,
+   "px": [
+    1440,
+    959
+   ]
+  },
+  {
+   "size": "1440×900",
+   "path": "/artifacts/",
+   "frac": 0,
+   "n": 0,
+   "px": [
+    1440,
+    993
+   ]
+  },
+  {
+   "size": "1440×900",
+   "path": "/codex/",
+   "frac": 0,
+   "n": 0,
+   "px": [
+    1440,
+    981
+   ]
+  }
+ ],
+ "first": [],
+ "fails": [],
+ "notes": [
+  "firefox 在这台机器上没有 WebGL（no-webgl2）：货架是白格子；钉钟点、影子对、24 个整点、静、对齐、第一帧这几样跳过，入口、没有 WebGL、别的页照跑"
+ ]
+}
