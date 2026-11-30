@@ -185,6 +185,7 @@ export function createShelf(canvas: HTMLCanvasElement, items: ShelfItem[], o: { 
     frameRT = new WebGLRenderTarget(pw, ph, { ...opt, type: UnsignedByteType, depthBuffer: true });
     accA = new WebGLRenderTarget(pw, ph, { ...opt, type: half ? HalfFloatType : UnsignedByteType });
     accB = new WebGLRenderTarget(pw, ph, { ...opt, type: half ? HalfFloatType : UnsignedByteType });
+    accValid = false;
     if (moveScale < 1) moveRT = new WebGLRenderTarget(Math.max(1, Math.round(pw * moveScale)), Math.max(1, Math.round(ph * moveScale)), { minFilter: LinearFilter, magFilter: LinearFilter, generateMipmaps: false, type: UnsignedByteType });
   }
 
@@ -366,24 +367,48 @@ export function createShelf(canvas: HTMLCanvasElement, items: ShelfItem[], o: { 
       cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
     }
   }
-  /** 动着的一帧：直接画到画布上（低档：先画小一点，再放大铺上去） */
-  let moveTimed = 0;
-  function drawMove() {
+  /** 动着的一帧。
+   *  只是光在走（开场一扫、快进一天、灯闪）：画进一张图，跟上一帧按 45% 混（每帧换噪声角度、挪半个像素）——软影子的噪点在动的时候也压下去，
+   *  停下来接着叠，不从头来；物件在动（抬起来）：直接画到画布上，不混（混了物件会拖影）。低档先画小一点再放大。 */
+  let moveTimed = 0, emaN = 0, accValid = false;
+  function drawMove(ema = false) {
     if (!L) return;
     const t0 = performance.now();
     shadows();
-    jitter(0);
-    U.uFrame.value = 0;
-    if (moveRT) {
-      renderer.setRenderTarget(moveRT);
+    if (ema && frameRT && accA && accB) {
+      jitter(emaN + 1);
+      U.uFrame.value = emaN + 1;
+      const target = moveRT ?? frameRT;
+      renderer.setRenderTarget(target);
       renderer.render(scene, cam);
-      quad.material = blitMat;
-      blitMat.uniforms.uTex.value = moveRT.texture;
-      renderer.setRenderTarget(null);
+      quad.material = accMat;
+      accMat.uniforms.uPrev.value = accA.texture;
+      accMat.uniforms.uCur.value = target.texture;
+      accMat.uniforms.uW.value = accValid ? 0.45 : 1;
+      renderer.setRenderTarget(accB);
       renderer.render(quadScene, quadCam);
+      [accA, accB] = [accB, accA];
+      accValid = true;
+      emaN++;
+      present();
+      jitter(0);
+      stats.acc = 1;                     // 停下来以后接着这张叠（下一张按一半混进去）
     } else {
-      renderer.setRenderTarget(null);
-      renderer.render(scene, cam);
+      jitter(0);
+      U.uFrame.value = 0;
+      if (moveRT) {
+        renderer.setRenderTarget(moveRT);
+        renderer.render(scene, cam);
+        quad.material = blitMat;
+        blitMat.uniforms.uTex.value = moveRT.texture;
+        renderer.setRenderTarget(null);
+        renderer.render(quadScene, quadCam);
+      } else {
+        renderer.setRenderTarget(null);
+        renderer.render(scene, cam);
+      }
+      stats.acc = 0;
+      accValid = false;
     }
     // 头几帧掐一回真表（读回一个像素，等显卡画完）：一帧超过 45 毫秒，动的时候改画小一点
     if (moveTimed < 3 && stats.frames > 0) {
@@ -391,11 +416,10 @@ export function createShelf(canvas: HTMLCanvasElement, items: ShelfItem[], o: { 
       const px = new Uint8Array(4);
       gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
       const ms = performance.now() - t0;
-      if (ms > 45 && moveScale > 0.6) { moveScale = ms > 90 ? 0.5 : 0.7; makeTargets(); stats.moveScale = moveScale; }
+      if (ms > 45 && moveScale > 0.6) { moveScale = ms > 90 ? 0.5 : 0.7; makeTargets(); accValid = false; stats.moveScale = moveScale; }
     }
     stats.frames++;
     stats.mode = 'move';
-    stats.acc = 0;
     stats.lastMs = stats.drawMs = performance.now() - t0;
   }
   /** 停下来以后叠一张；show：叠完马上放到画布上（进度式），否则等叠够了再一次放上去 */
@@ -416,6 +440,7 @@ export function createShelf(canvas: HTMLCanvasElement, items: ShelfItem[], o: { 
     renderer.setRenderTarget(accB);
     renderer.render(quadScene, quadCam);
     [accA, accB] = [accB, accA];
+    accValid = true;
     stats.acc = k + 1;
     stats.frames++;
     const done = stats.acc >= stats.accN;

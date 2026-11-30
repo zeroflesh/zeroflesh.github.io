@@ -39,7 +39,7 @@ function juicer(): Prop {
   const rib = (th: number, v: number) => 1 - 0.17 * Math.pow(Math.abs(Math.sin(5 * th)), 0.7) * Math.pow(1 - v, 0.5);
   const ream = lathe(cone, 180, rib);
   // 把手：碟沿右边伸出去一块扁的圆头板
-  const tab = xform(rbox(2.1, 0.32, 1.5, 0.15, 4), { t: [3.95, 1.68, 0] });
+  const tab = xform(rbox(1.55, 0.34, 1.7, 0.16, 4), { t: [3.78, 1.7, 0] });
   // 半个橙子：切面朝下扣在锥上，顶上微微压扁，略歪一点
   const half: [number, number][] = [];
   for (let k = 0; k <= 22; k++) { const a = (k / 22) * Math.PI / 2; half.push([1.85 * Math.cos(a), 1.5 * Math.sin(a)]); }
@@ -96,8 +96,8 @@ function frame(): Prop {
   const bars = merge(
     xform(rbox(W, b, dep, 0.22), { t: [0, H / 2 - b / 2, 0] }),
     xform(rbox(W, b, dep, 0.22), { t: [0, -H / 2 + b / 2, 0] }),
-    xform(rbox(b, H - 2 * b + 0.04, dep, 0.22), { t: [W / 2 - b / 2, 0, 0] }),
-    xform(rbox(b, H - 2 * b + 0.04, dep, 0.22), { t: [-W / 2 + b / 2, 0, 0] }),
+    xform(rbox(b, H, dep, 0.22), { t: [W / 2 - b / 2, 0, 0] }),
+    xform(rbox(b, H, dep, 0.22), { t: [-W / 2 + b / 2, 0, 0] }),
     xform(rbox(W - 0.3, H - 0.3, 0.3, 0.08), { t: [0, 0, -dep / 2 + 0.12] }),
   );
   const mat = xform(rbox(W - 2 * b + 0.12, H - 2 * b + 0.12, 0.16, 0.04), { t: [0, 0, -0.12] });

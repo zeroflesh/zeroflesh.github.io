@@ -116,11 +116,12 @@ await ana.evaluate(() => {
         return { low: ls.length ? ls[Math.floor((ls.length - 1) * p)] : 1, mean: ls.reduce((a, b) => a + b, 0) / Math.max(1, ls.length), n: ls.length };
       });
     },
-    /** 饱和的像素（S ≥ 0.35 且 V ≥ 0.3）：色相不在 8° ± 12° 里的有几个（skip 里的框不算） */
-    async sat(b64, k, skip) {
+    /** 饱和的像素（S ≥ 0.35 且 V ≥ 0.3）：色相不在 8° ± 12° 里的有几个（只看 area 里，skip 里的框不算） */
+    async sat(b64, k, skip, area) {
       const I = await load(b64); let bad = 0, red = 0, n = 0; const where = [];
       const sk = skip.map((r) => box(I, r, k));
-      for (let y = 0; y < I.height; y++) for (let x = 0; x < I.width; x++) {
+      const ar = box(I, area, k);
+      for (let y = ar.y0; y < ar.y1; y++) for (let x = ar.x0; x < ar.x1; x++) {
         if (sk.some((b) => x >= b.x0 && x < b.x1 && y >= b.y0 && y < b.y1)) continue;
         const i = (y * I.width + x) * 4, r = I.data[i] / 255, g = I.data[i + 1] / 255, bl = I.data[i + 2] / 255;
         const mx = Math.max(r, g, bl), mn = Math.min(r, g, bl), v = mx, s = mx ? (mx - mn) / mx : 0;
@@ -226,7 +227,10 @@ if (need3D('shots') || need3D('day')) {
       const skip = [];
       const chip = bx.find((b) => b && b.slug === 'tiexie'); if (chip) skip.push({ x: chip.x - 4, y: chip.y - 4, w: chip.w + 8, h: chip.h + 8 });
       const mir = bx.find((b) => b && b.slug === 'inch'); if (mir) skip.push({ x: mir.x - 2, y: mir.y - 2, w: mir.w + 4, h: mir.h * 0.78 });
-      const sat = await A('sat', png, k, skip);
+      // 只看货架那幅画（画布那一块）；格子下面的字是 DOM（工作流上的 Chromium 字带彩边），不算
+      for (const c of g.cells) skip.push({ x: c.nm.x - 3, y: c.nm.y - 3, w: c.nm.w + 6, h: c.nm.h + 6 }, { x: c.pr.x - 3, y: c.pr.y - 3, w: c.pr.w + 6, h: c.pr.h + 6 });
+      const area = { x: Math.max(0, g.cv.x), y: Math.max(0, g.cv.y), w: Math.min(g.vw, g.cv.x + g.cv.w) - Math.max(0, g.cv.x), h: Math.min(g.vh, g.cv.y + g.cv.h) - Math.max(0, g.cv.y) };
+      const sat = await A('sat', png, k, skip, area);
       const row = { size: sz.tag, lang, t, night, wall: wallHex, wallL: +wallL.toFixed(4), minL: +minL.toFixed(4), sat: { bad: sat.bad, red: sat.red, where: sat.where }, errs: page.errs.slice(0, 3) };
       res.day.push(row);
       if (need3D('day')) {

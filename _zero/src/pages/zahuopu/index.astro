@@ -35,7 +35,7 @@ const zh = t('zh', 'zahuopu.h1');
 
     <section class="shelf" data-shelf data-state="wait" aria-hidden="true">
       <div class="stage" style={`--rows:${rows};--cell:${CELL};--spot-h:${SPOT};--band:${BAND};--side:${SIDE}`}>
-        <canvas class="cv"></canvas>
+        <canvas class="cv" aria-hidden="true"></canvas>
         <ol class="cells">
           {shop.map((x, i) => (
             <li>

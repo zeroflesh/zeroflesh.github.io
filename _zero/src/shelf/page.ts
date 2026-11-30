@@ -123,8 +123,8 @@ function tick(now: number) {
   raf = 0;
   if (!shelf) return;
   if (pendingLayout) { pendingLayout = false; const L = measure(); if (L) shelf.layout(L, pickDpr(tierNow)); settle = 'none'; }
-  // 动画
-  let moving = false;
+  // 动画（光在走 / 物件在动）
+  let moving = false, lifting = false;
   if (anim) {
     const p = Math.min(1, (now - anim.t0) / anim.dur);
     if (anim.kind === 'sweep') virt = anim.from + (anim.to - anim.from) * ease.out(p);
@@ -138,13 +138,13 @@ function tick(now: number) {
     const p = Math.min(1, (now - x.t0) / LIFT_MS);
     x.v = p >= 1 ? x.to : x.from + (x.to - x.from) * ease.out(p);
     shelf!.setLift(i, x.v);
-    moving = true;
+    moving = true; lifting = true;
   });
   const l = lightNow();
   paintPage(l);
   shelf.setLight(l, { flicker, wallHex: l.hex });
   if (moving || settle === 'none') {
-    shelf.drawMove();
+    shelf.drawMove(moving && !lifting);
     if (!ready) firstFrame();
     settle = 'show';
     kick();
