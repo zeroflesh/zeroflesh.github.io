@@ -469,7 +469,7 @@ export function createShelf(canvas: HTMLCanvasElement, items: ShelfItem[], o: { 
         const g = (x as Mesh).geometry as BufferGeometry | undefined;
         if (!g) return;
         const pos = g.getAttribute('position');
-        for (let k = 0; k < pos.count; k += 3) {
+        for (let k = 0; k < pos.count; k++) {
           v.fromBufferAttribute(pos, k).applyMatrix4(x.matrixWorld).project(cam);
           x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y);
         }

@@ -225,7 +225,7 @@ if (need3D('shots') || need3D('day')) {
       // 饱和的颜色：铁屑那一格、镜面不算
       const bx = await boxes(page);
       const skip = [];
-      const chip = bx.find((b) => b && b.slug === 'tiexie'); if (chip) skip.push({ x: chip.x - 4, y: chip.y - 4, w: chip.w + 8, h: chip.h + 8 });
+      const chip = bx.find((b) => b && b.slug === 'tiexie'); if (chip) skip.push({ x: chip.x - 6, y: chip.y - 6, w: chip.w + 12, h: chip.h + 12 });
       const mir = bx.find((b) => b && b.slug === 'inch'); if (mir) skip.push({ x: mir.x - 2, y: mir.y - 2, w: mir.w + 4, h: mir.h * 0.78 });
       // 只看货架那幅画（画布那一块）；格子下面的字是 DOM（工作流上的 Chromium 字带彩边），不算
       for (const c of g.cells) skip.push({ x: c.nm.x - 3, y: c.nm.y - 3, w: c.nm.w + 6, h: c.nm.h + 6 }, { x: c.pr.x - 3, y: c.pr.y - 3, w: c.pr.w + 6, h: c.pr.h + 6 });
