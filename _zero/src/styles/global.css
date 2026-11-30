@@ -187,6 +187,27 @@ a:hover .go .arr { transform: translateX(4px); }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
 
+/* —— v3.9 白天主题（只有 /zahuopu/：BaseLayout theme="day"）：白墙墨字。墙色 --wall 跟着访客手机上的钟走（src/shelf/clock.ts），
+   页面底色、iPhone Safari 顶上底下两条（theme-color）都是它。全页只有四样颜色：墙白、墨 #141414、灰 #5E636B（压在墙上对比度 ≥ 4.5:1）、
+   一点朱红 #E8472B（只给「营业中」那颗点和物件上那一处）。颗粒关掉，栏目页顶上那束彩光不要（白天不发光）。顶栏、页脚内容和排法不动，只换色 —— */
+html[data-theme="day"] {
+  color-scheme: light;
+  --bg: var(--wall, #f8f9fa);
+  --ink: #141414;
+  --ink-2: #5e636b;
+  --ink-3: #5e636b;
+  --ink-4: rgba(94, 99, 107, .62);
+  --line: rgba(20, 20, 20, .12);
+  --line-2: rgba(20, 20, 20, .26);
+  --grain-o: 0;
+}
+html[data-theme="day"] ::selection { background: #141414; color: var(--bg); }
+html[data-theme="day"] :focus-visible { outline-color: #141414; }
+html[data-theme="day"] .skip { background: #141414; color: var(--bg); }
+html[data-theme="day"] .is-page::before, html[data-theme="day"] .is-page::after { display: none; }
+html[data-theme="day"] .is-page .hd-nav::before { background: var(--line); box-shadow: none; }
+html[data-theme="day"] .kai-h1 { fill: #141414; filter: none; }
+
 /* —— 正文排版（标本、法典的长文）—— */
 .prose { font-size: 17px; line-height: 1.75; color: #d6d6d6; }
 html[data-lang="zh"] .prose { line-height: 1.9; }

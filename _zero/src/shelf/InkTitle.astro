@@ -1,0 +1,47 @@
+---
+// v3.9 白昼杂货铺的中文大标题：站上那套楷书（光书的笔画，文鼎 AR PL 楷体，跟 KaiTitle 同一份数据），墨色、不发光。
+// 首页是光写的，这里是墨写的：照笔顺一笔一笔写出来（约 1.2 秒，几个字同时起笔、同时写完）——每一笔一个剪影（笔画轮廓），
+// 剪影里一根很粗的线顺着这一笔的中线从起笔走到收笔。减少动效：直接是写好的样子。读屏不念它（aria-hidden），真字另外放（.sr）。
+import { KAI } from 'virtual:guangshu';
+import { kaiLine } from '../i18n/guangshu';
+
+interface Props { text: string; class?: string; ls?: number; dur?: number; id?: string }
+const { text, class: cls, ls = 0.08, dur = 1.2, id = 'ink' } = Astro.props;
+const chars = [...kaiLine(text)].filter((c) => KAI[c]);
+const adv = 1024 * (1 + ls);
+const W = Math.max(1024, chars.length * 1024 + Math.max(0, chars.length - 1) * 1024 * ls);
+const len = (m: [number, number][]) => m.reduce((a, p, k) => (k ? a + Math.hypot(p[0] - m[k - 1][0], p[1] - m[k - 1][1]) : 0), 0);
+// 每个字：一笔的时间 = 中线长短 + 起收笔一点余量；提笔挪到下一笔另算一小段。整字缩到 dur 秒
+const plan = chars.map((c) => {
+  const ms = KAI[c].m;
+  const ws = ms.map((m) => len(m) + 260);
+  const gap = 120;
+  const total = ws.reduce((a, b) => a + b, 0) + gap * Math.max(0, ms.length - 1);
+  let t = 0;
+  return ms.map((m, k) => {
+    const d = (ws[k] / total) * dur, at = (t / total) * dur;
+    t += ws[k] + gap;
+    return { d: d.toFixed(3), at: at.toFixed(3), path: 'M' + m.map(([x, y]) => `${x} ${y}`).join('L') };
+  });
+});
+---
+<svg class={cls} viewBox={`0 0 ${W.toFixed(0)} 1024`} aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    {chars.map((c, i) => KAI[c].s.map((d, k) => <clipPath id={`${id}-${i}-${k}`}><path d={d} /></clipPath>))}
+  </defs>
+  {chars.map((c, i) => (
+    <g transform={`translate(${(i * adv).toFixed(1)} 900) scale(1 -1)`}>
+      {plan[i].map((s, k) => (
+        <path class="ink-s" d={s.path} clip-path={`url(#${id}-${i}-${k})`} pathLength="1" style={`--t:${s.d}s;--d:${s.at}s`} />
+      ))}
+    </g>
+  ))}
+</svg>
+
+<style>
+  .ink-s { fill: none; stroke: currentColor; stroke-width: 260; stroke-linecap: round; stroke-linejoin: round;
+    stroke-dasharray: 1 2; stroke-dashoffset: 1; animation: ink-w var(--t) cubic-bezier(.3, 0, .6, 1) var(--d) forwards; }
+  :global(html.from-light) .ink-s { animation-delay: calc(var(--d) + .95s); }
+  @keyframes ink-w { to { stroke-dashoffset: 0; } }
+  @media (prefers-reduced-motion: reduce) { .ink-s { animation: none; stroke-dashoffset: 0; } }
+</style>

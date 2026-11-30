@@ -6,6 +6,7 @@ import Header from '../components/core/Header.astro';
 import Footer from '../components/core/Footer.astro';
 import { t, type EntryKey } from '../i18n/ui';
 import { INK, hexToRgbList } from '../scene/tune';
+import { makeClock } from '../shelf/clock';
 import d200 from '../fonts/zero-display-200.woff2?url';
 import d300 from '../fonts/zero-display-300.woff2?url';
 import h200 from '../fonts/zero-hei-sc-200.woff2?url';
@@ -18,8 +19,11 @@ interface Props {
   desc?: { en: string; zh: string };
   current?: EntryKey | null;
   home?: boolean;
+  /** v3.9：只有 /zahuopu/ 用 day（白天：白墙墨字，墙色跟着访客手机上的钟走）；别的页照旧是夜 */
+  theme?: 'night' | 'day';
 }
-const { current = null, home = false } = Astro.props;
+const { current = null, home = false, theme = 'night' } = Astro.props;
+const day = theme === 'day';
 const site = { en: t('en', 'site.title'), zh: t('zh', 'site.title') };
 const title = Astro.props.title
   ? { en: `${Astro.props.title.en} · Zero-Flesh Creation`, zh: `${Astro.props.title.zh} · 零肉身造物` }
@@ -32,12 +36,15 @@ const build = process.env.ZERO_BUILD || 'local';
 // 这个世界的暗（墨蓝，v3.2）：页面底色、iPhone Safari 顶上底下两条、四个栏目页都用这一个，数在 tune.ts 的 INK
 const night = INK.sky;
 const nightVars = `--night:${night};--night-rgb:${hexToRgbList(night)}`;
+// 白天：墙色先给正午那个色，头上那段小脚本第一帧之前按钟点改（src/shelf/clock.ts，函数原样塞进来，跟货架用的是同一个）
+const WALL0 = '#f8f9fa';
+const dayBoot = `(${makeClock.toString()})().boot();if(/[?&]title=hei(?:&|$)/.test(location.search))document.documentElement.setAttribute('data-title','hei');`;
 // 标签页小图标：墨蓝底、一条地平线、一道门，正中一条亮缝
 const icon = 'data:image/svg+xml,' + encodeURIComponent(
   `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='12' fill='${night}'/><rect x='6' y='48' width='52' height='1.5' fill='#8a8a8a'/><rect x='22.5' y='9' width='19' height='40' fill='#2a2a2a'/><rect x='31.3' y='9' width='1.4' height='40' fill='#fff'/></svg>`);
 ---
 <!doctype html>
-<html lang="en" data-lang="en" translate="no" style={nightVars}>
+<html lang="en" data-lang="en" translate="no" style={day ? `${nightVars};--wall:${WALL0}` : nightVars} data-theme={day ? 'day' : undefined}>
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -45,8 +52,8 @@ const icon = 'data:image/svg+xml,' + encodeURIComponent(
   <meta name="zero:title-en" content={title.en} />
   <meta name="zero:title-zh" content={title.zh} />
   <meta name="description" content={desc.en} />
-  <meta name="color-scheme" content="dark" />
-  <meta name="theme-color" content={night} />
+  <meta name="color-scheme" content={day ? 'light' : 'dark'} />
+  <meta name="theme-color" content={day ? WALL0 : night} />
   <meta name="zero:build" content={build} />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Zero-Flesh Creation · 零肉身造物" />
@@ -80,6 +87,7 @@ const icon = 'data:image/svg+xml,' + encodeURIComponent(
       if (t) document.title = t.content;
     })();
   </script>
+  {day && <script is:inline set:html={dayBoot} />}
 </head>
 <body class={home ? 'is-home' : 'is-page'} data-sec={current ?? undefined}>
   <Header home={home} current={current} />

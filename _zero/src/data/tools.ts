@@ -4,6 +4,7 @@
 // 英寸照妖镜、角度算距离的中文照它们自己页面上的字（gongshi 仓库，铁屑江湖 app 里也是这套）。
 
 import { QIANSHOU_SITE } from './sites';
+import type { PropKind } from '../shelf/props';
 
 export type Home = 'qianshou' | 'zahuopu';
 type L = { en: string; zh: string };
@@ -19,6 +20,8 @@ export interface Tool {
   go?: L;
   /** 货架上那只线框小物种：超级公式两组参数 [m, n1, n2, n3]（r1 经度、r2 纬度） */
   species?: [number[], number[]];
+  /** v3.9 白昼货架上摆哪个物件（src/shelf/props.ts）；不写就摆一只白盒子，正面印 glyph */
+  prop?: PropKind;
 }
 
 const phone: L = { en: '(Runs on your phone)', zh: '（手机打开就能用）' };
@@ -57,42 +60,42 @@ export const tools: Tool[] = [
     what: { en: '', zh: '' }, note: { en: '', zh: '' } },
 
   // —— 赛博杂货铺：大白话名字的小工具 ——
-  { slug: 'gongshi', href: `${QIANSHOU_SITE}/gongshi/`, home: 'zahuopu', glyph: '榨',
+  { slug: 'gongshi', href: `${QIANSHOU_SITE}/gongshi/`, home: 'zahuopu', glyph: '榨', prop: 'juicer',
     go: { en: 'Squeeze', zh: '请他算账' }, species: [[7, 0.2, 1.7, 1.7], [7, 0.2, 1.7, 1.7]], 
     name: { en: 'Gongshi · Net Hours', zh: '工时榨汁机' },
     sub: { en: 'Squeeze out the breaks. Keep the real hours.', zh: '水分榨干，只剩真工时' },
     what: { en: 'Enter a start and an end time. Tea breaks and meals get squeezed out, and the real hours come out fresh-pressed. Made for the changeover box on your CO sheet.',
             zh: '开始、结束两个时间一填，茶歇饭点自动扣光，真工时当场出汁。专治换型单上那格 CO 时间。' },
     note: phone },
-  { slug: 'inch', href: `${QIANSHOU_SITE}/gongshi/inch/`, home: 'zahuopu', glyph: '镜',
+  { slug: 'inch', href: `${QIANSHOU_SITE}/gongshi/inch/`, home: 'zahuopu', glyph: '镜', prop: 'mirror',
     go: { en: 'Unmask the inches', zh: '去照妖' }, species: [[4, 1, 1, 1], [4, 1, 1, 1]], 
     name: { en: 'Yingcun · Inch Converter', zh: '英寸照妖镜' },
     sub: { en: 'Point it at the sheet. Inches confess in millimeters.', zh: '八分之三算断魂，二五点四乘进坟。\n烂图一拍全干碎，只认毫米弃碑文。' },
     what: { en: 'Snap an inspection sheet. Every inch value gets its millimeter twin, written in red right on the photo.',
             zh: '拍检查表，英寸换毫米，红字写在原图上。' },
     note: phone },
-  { slug: 'tp', href: `${QIANSHOU_SITE}/gongshi/tp/`, home: 'zahuopu', glyph: '角',
+  { slug: 'tp', href: `${QIANSHOU_SITE}/gongshi/tp/`, home: 'zahuopu', glyph: '角', prop: 'compass',
     go: { en: 'Do the math', zh: '去算' }, species: [[3, 4.5, 10, 10], [4, 1, 1, 1]], 
     name: { en: 'Jiaodu · Degrees to mm', zh: '角度算距离' },
     sub: { en: 'Off by 0.4°? Sounds harmless. In millimeters, it isn’t.', zh: '报告说只歪了零点几度，听着不多。\n换成毫米，当场露馅。' },
     what: { en: 'Type the radius and the angle off your CMM report. Out comes how far the hole center really moved.',
             zh: '填半径和偏的度数，算孔心挪了几毫米。' },
     note: phone },
-  { slug: 'qianye', href: `${QIANSHOU_SITE}/qianye/`, home: 'zahuopu', glyph: '一',
+  { slug: 'qianye', href: `${QIANSHOU_SITE}/qianye/`, home: 'zahuopu', glyph: '一', prop: 'frame',
     go: { en: 'Frame it', zh: '请他装裱' }, species: [[8, 0.5, 0.5, 8], [2, 1, 1, 1]], 
     name: { en: 'one', zh: 'one' },
     sub: { en: 'Messy notes in. Pretty picture out.', zh: '随手成画' },
     what: { en: 'Snap your handwriting or paste some text. It comes back mounted as a handsome image, ready to share and show off.',
             zh: '手写拍照或打字粘贴，自动装裱成一张体面好图，拿去分享倍儿有面子。' },
     note: phone },
-  { slug: 'baozuseng', href: `${QIANSHOU_SITE}/baozuseng/`, home: 'zahuopu', glyph: '算',
+  { slug: 'baozuseng', href: `${QIANSHOU_SITE}/baozuseng/`, home: 'zahuopu', glyph: '算', prop: 'house',
     go: { en: 'Split rent', zh: '去算账' }, species: [[4, 12, 15, 15], [4, 12, 15, 15]], 
     name: { en: 'Rent Splitter', zh: '二房东算账' },
     sub: { en: 'Power bill, split to the cent. Drama not included.', zh: '电费掰到分，狮子吼都省了' },
     what: { en: 'Paste the tenant list, enter the power bill. Rent and power split by head and by day, and who owes what is obvious at a glance.',
             zh: '租客名单一贴，电费总数一填，房租电费按人头按天自己摊，谁欠钱一眼看穿。' },
     note: { en: '(Runs on your phone. The books stay there.)', zh: '（手机打开就能用，账只存你手机）' } },
-  { slug: 'tiexie', href: `${QIANSHOU_SITE}/tiexie/`, home: 'zahuopu', glyph: '铁',
+  { slug: 'tiexie', href: `${QIANSHOU_SITE}/tiexie/`, home: 'zahuopu', glyph: '铁', prop: 'chip',
     go: { en: 'Read the scrolls', zh: '翻秘籍' }, species: [[12, 0.6, 1.2, 1.2], [12, 0.6, 1.2, 1.2]], 
     name: { en: 'Tiexie · CNC Kung Fu', zh: '铁屑江湖' },
     sub: { en: 'Ancient scrolls. Real G-code.', zh: '刀光剑影，铁屑横飞' },

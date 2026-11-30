@@ -6,7 +6,8 @@ name: 零肉身造物
 #   交货截图、七幕截图、WebKit iPhone 真点、v3.3 交互验收、v3.5 测速：每一幕「离手 → 放完」不过 3.6 秒；
 #   v3.6：第一遍 / 第二遍、iOS 惯性照蹭、?fps 读数、跳进去的路子、开头定档；
 #   v3.7：光书、「进去」跟名字一个色、片尾字幕、「开天」一色靛蓝 + 一点金、一笔不少、倒滑倒放、英文界面不变，中文界面第一遍 / 第二遍的帧；
-#   v3.8：页尾门牌每行不折、小地球在转 / 画面外不画 / 不添长帧、英文那句小号大写）。
+#   v3.8：页尾门牌每行不折、小地球在转 / 画面外不画 / 不添长帧、英文那句小号大写；
+#   v3.9：赛博杂货铺「白昼」——钉钟点截图、是白天、影子对、24 个整点字不压影子、静、点太阳、入口、对齐、没有 WebGL、别的页跟 v3.8 逐像素比、货架第一帧）。
 # 推分支 zero-*：只在工作流机器上本地构建、本地起服务跑同一套验收和截图，结果提交回分支 _shots/预览/；不发版。
 # 手动跑勾 commit_shots：线上那一套截图、结果提交到 _shots/线上/。_shots/ 下划线开头，Pages 不发。
 # 只用 GITHUB_TOKEN 写自己这个仓库，不用别的钥匙。拉最新 main 再放产物，推不上再拉再推，最多 5 次，不许 --force。
@@ -133,6 +134,33 @@ jobs:
       - name: 装 Playwright（${{ matrix.engine }}）
         working-directory: _zero
         run: npx playwright install --with-deps ${{ matrix.engine }}
+
+      # v3.9：别的页（标本、文物、法典）跟改前逐像素比的基准——新家 v3.8 那一版（5359d1a，v3.9 动手前的 main）现构建，本地起在 4323
+      - name: v3.9 改前基准（新家 5359d1a 构建，本地起在 4323）
+        run: |
+          mkdir -p v38base && cd v38base
+          git init -q && git fetch -q --depth 1 https://github.com/zeroflesh/zeroflesh.github.io 5359d1a5ab6218537a10aec6d7fa422a70c8f9e4 && git checkout -q FETCH_HEAD
+          cd _zero && npm ci --no-audit --no-fund > /dev/null && npm run build > /dev/null
+          node scripts/publish.mjs --to "${{ github.workspace }}/v38site" > /dev/null
+          (cd "${{ github.workspace }}/v38site" && nohup python3 -m http.server 4323 --bind 127.0.0.1 > /dev/null 2>&1 &)
+          sleep 2
+          curl -sf -o /dev/null http://127.0.0.1:4323/specimens/ && echo "v3.8 基准起来了" || echo "::warning::v3.8 基准没起来，别的页不比"
+
+      # v3.9 放在最前面跑（几十分钟出结果），结果另外传一份，不等后面首页那几个小时的验收
+      - name: v3.9 验收（白昼杂货铺：钉钟点、是白天、影子对、24 个整点、静、点太阳、入口、对齐、没有 WebGL、别的页没动、第一帧；${{ matrix.engine }}）
+        working-directory: _zero
+        env:
+          BASE: http://127.0.0.1:4321
+          BEFORE: http://127.0.0.1:4323
+          ENGINE: ${{ matrix.engine }}
+        run: node scripts/v39-check.mjs "${{ github.workspace }}/preview/${{ matrix.engine }}/v39" || echo "::error::v3.9 验收没过，见 v39-${{ matrix.engine }}.md"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: zero-v39-preview-${{ matrix.engine }}
+          path: preview/${{ matrix.engine }}/v39
+          if-no-files-found: ignore
 
       - name: v3.4 验收（重叠检查、名字、电脑跟线上比一个数不差、黑屏回归；${{ matrix.engine }}）
         working-directory: _zero
@@ -353,6 +381,10 @@ jobs:
               cp preview/$e/v38/v38-$e.json preview/$e/v38/v38-$e.md "$D/" 2>/dev/null || true
               mkdir -p "$D/v38-$e" && cp preview/$e/v38/*.png "$D/v38-$e/" 2>/dev/null || true
               rmdir "$D/v38-$e" 2>/dev/null || true
+              # v3.9：结果、24 个钟点的拼图、标题两种字（钉钟点那几十张大图只留在工作流的 artifact 里，不进仓库）
+              cp preview/$e/v39/v39-$e.json preview/$e/v39/v39-$e.md "$D/" 2>/dev/null || true
+              mkdir -p "$D/v39-$e" && cp preview/$e/v39/24个钟点-$e.jpg preview/$e/v39/标题-*-$e.png "$D/v39-$e/" 2>/dev/null || true
+              rmdir "$D/v39-$e" 2>/dev/null || true
             done
             mkdir -p "$D/真点" && cp preview/webkit/真点/* "$D/真点/" 2>/dev/null || true
             git add -A "$D"
@@ -406,6 +438,26 @@ jobs:
         env:
           SHOTS: ${{ github.workspace }}/live/chromium/线上
         run: node scripts/live-check.mjs
+
+      # v3.9：别的页（标本、文物、法典）跟改前逐像素比的基准——新家 v3.8 那一版（5359d1a，v3.9 动手前的 main）现构建，本地起在 4323
+      - name: v3.9 改前基准（新家 5359d1a 构建，本地起在 4323）
+        if: always()
+        run: |
+          mkdir -p v38base && cd v38base
+          git init -q && git fetch -q --depth 1 https://github.com/zeroflesh/zeroflesh.github.io 5359d1a5ab6218537a10aec6d7fa422a70c8f9e4 && git checkout -q FETCH_HEAD
+          cd _zero && npm ci --no-audit --no-fund > /dev/null && npm run build > /dev/null
+          node scripts/publish.mjs --to "${{ github.workspace }}/v38site" > /dev/null
+          (cd "${{ github.workspace }}/v38site" && nohup python3 -m http.server 4323 --bind 127.0.0.1 > /dev/null 2>&1 &)
+          sleep 2
+          curl -sf -o /dev/null http://127.0.0.1:4323/specimens/ && echo "v3.8 基准起来了" || echo "::warning::v3.8 基准没起来，别的页不比"
+
+      - name: v3.9 验收（对着新网址：白昼杂货铺；别的页跟 v3.8 逐像素比；${{ matrix.engine }}）
+        if: always()
+        working-directory: _zero
+        env:
+          BEFORE: http://127.0.0.1:4323
+          ENGINE: ${{ matrix.engine }}
+        run: node scripts/v39-check.mjs "${{ github.workspace }}/live/${{ matrix.engine }}/v39"
 
       - name: v3.4 验收（对着新网址：重叠检查、名字、黑屏回归；线上就是这一版，不跟改前比）
         if: always()
@@ -541,6 +593,8 @@ jobs:
               mkdir -p "$D/v37-$e" && cp -f live/$e/v37/*.png "$D/v37-$e/" 2>/dev/null || true
               cp -f live/$e/v38/v38-$e.json live/$e/v38/v38-$e.md "$D/" 2>/dev/null || true
               mkdir -p "$D/v38-$e" && cp -f live/$e/v38/*.png "$D/v38-$e/" 2>/dev/null || true
+              cp -f live/$e/v39/v39-$e.json live/$e/v39/v39-$e.md "$D/" 2>/dev/null || true
+              mkdir -p "$D/v39-$e" && cp -f live/$e/v39/24个钟点-$e.jpg live/$e/v39/标题-*-$e.png "$D/v39-$e/" 2>/dev/null || true
             done
             cp -f live/chromium/线上/live-check.md live/chromium/线上/live-check.json "$D/" 2>/dev/null || true
             cp -f live/webkit/真点/* "$D/真点/" 2>/dev/null || true

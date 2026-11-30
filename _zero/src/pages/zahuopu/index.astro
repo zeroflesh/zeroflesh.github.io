@@ -1,80 +1,192 @@
 ---
-// /zahuopu 赛博杂货铺（02）：大白话名字的小工具都摆在这儿。每张卡指向工具原来的网址，一个网址都不改。
+// /zahuopu 赛博杂货铺（02）。v3.9「白昼」（Song 11-30 14:37 选的 C，施工单 _ops/零肉身造物/v3.9施工单.md）：
+// 前两个成品是黑夜里的神殿，这一页反过来——山下一间白天开门的小卖部：白墙、白搁板，六样白色小物件晒太阳，影子跟着访客手机上的钟走。
+// 页头（照旧四样）→ 货架（3D 橱窗，只放名字和价钱；格子整块是真链接，给手指和鼠标）→ 货单（每样货原来的字一个不丢，键盘、读屏走这里）
+// → 去千手院那一条。电脑上左右两栏：左边页头 + 货单，右边货架（贴住不动）。
+// 每样货指向工具原来的网址，一个都不改。字一个不改（ui.ts 的 zahuopu.*、tools.ts 的六样货）；新加的只有太阳按钮给读屏的名字（zahuopu.replay）。
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import T from '../../components/core/T.astro';
-import KaiTitle from '../../components/core/KaiTitle.astro';
+import InkTitle from '../../shelf/InkTitle.astro';
 import { shop } from '../../data/tools';
 import { t } from '../../i18n/ui';
 import { QIANSHOU } from '../../data/sites';
----
-<BaseLayout current="zahuopu" title={{ en: t('en', 'zahuopu.h1'), zh: t('zh', 'zahuopu.h1') }} desc={{ en: t('en', 'zahuopu.lede'), zh: t('zh', 'zahuopu.lede') }}>
-  <header class="wrap page-head">
-    <p class="page-no">02 / 05</p>
-    <h1 class="page-h1"><KaiTitle k="zahuopu.h1" /></h1>
-    <T as="p" class="page-lede" k="zahuopu.lede" />
-    <p class="open label"><span class="lamp" aria-hidden="true"></span><T k="zahuopu.sign" /></p>
-  </header>
+import { CELL, SPOT, BAND, SIDE } from '../../shelf/dims';
 
-  <section class="wrap shelf" aria-labelledby="menu-t">
-    <div class="shelf-h">
-      <h2 class="label" id="menu-t"><T k="zahuopu.menu" /></h2>
-      <span class="label"><T en={`${String(shop.length).padStart(2, '0')} items`} zh={`共 ${shop.length} 样`} /></span>
-    </div>
-    <ol class="menu">
-      {shop.map((x, i) => (
-        <li>
-          <a class="item slab" href={x.href}>
-            <div class="glyph-tile" aria-hidden="true">
-              <span class="glyph" lang="zh-CN">{x.glyph}</span>
-              <span class="no">{String(i + 1).padStart(2, '0')}</span>
-            </div>
-            <div class="body">
-              <div class="top">
-                <h3 class="name"><T en={x.name.en} zh={x.name.zh} /></h3>
-                <span class="price label" aria-hidden="true"><span data-l="en">$0.00</span><span data-l="zh">¥0.00</span></span>
-              </div>
-              <T as="p" class="sub" en={x.sub.en} zh={x.sub.zh} />
-              <p class="what"><T en={x.what.en} zh={x.what.zh} /> <T class="note" en={x.note.en} zh={x.note.zh} /></p>
-              <span class="go"><T en={x.go?.en ?? 'Open'} zh={x.go?.zh ?? '打开'} /> <span class="arr" aria-hidden="true">→</span></span>
-            </div>
-          </a>
-        </li>
-      ))}
-    </ol>
-    <a class="temple slab" href={QIANSHOU}>
-      <T as="p" class="temple-t" k="zahuopu.also" />
-      <span class="go"><span class="label nob">01</span> <T k="zahuopu.alsoGo" /> <span class="arr" aria-hidden="true">→</span></span>
+const no = (i: number) => String(i + 1).padStart(2, '0');
+const rows = Math.ceil(shop.length / 3);
+const zh = t('zh', 'zahuopu.h1');
+---
+<BaseLayout current="zahuopu" theme="day" title={{ en: t('en', 'zahuopu.h1'), zh }} desc={{ en: t('en', 'zahuopu.lede'), zh: t('zh', 'zahuopu.lede') }}>
+  <div class="day">
+    <header class="d-head">
+      <p class="d-no">02 / 05</p>
+      <h1 class="d-h1">
+        <span data-l="en" lang="en">{t('en', 'zahuopu.h1')}</span><span data-l="zh" lang="zh-CN"><span class="sr">{zh}</span><InkTitle text={zh} class="ink-h1" /><span class="hei" aria-hidden="true">{zh}</span></span>
+      </h1>
+      <T as="p" class="d-lede" k="zahuopu.lede" />
+      <div class="d-sign">
+        <p class="open"><span class="lamp" aria-hidden="true"></span><T k="zahuopu.sign" /></p>
+        <button type="button" class="replay" data-replay aria-label={t('en', 'zahuopu.replay')} data-aria-en={t('en', 'zahuopu.replay')} data-aria-zh={t('zh', 'zahuopu.replay')}>
+          <svg class="ic ic-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4.1" />{[0, 45, 90, 135, 180, 225, 270, 315].map((d) => <path d="M12 2.6v2.5" transform={`rotate(${d} 12 12)`} />)}</svg>
+          <svg class="ic ic-lamp" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 3.2a5.9 5.9 0 0 0-3.4 10.7c.7.5 1.1 1.3 1.1 2.1v.9h4.6V16c0-.8.4-1.6 1.1-2.1A5.9 5.9 0 0 0 12 3.2Z" /><path d="M9.9 19.4h4.2M10.6 21.5h2.8" /></svg>
+        </button>
+      </div>
+    </header>
+
+    <section class="shelf" data-shelf data-state="wait" aria-hidden="true">
+      <div class="stage" style={`--rows:${rows};--cell:${CELL};--spot-h:${SPOT};--band:${BAND};--side:${SIDE}`}>
+        <canvas class="cv"></canvas>
+        <ol class="cells">
+          {shop.map((x, i) => (
+            <li>
+              <a class="cell" href={x.href} tabindex="-1" data-cell data-slug={x.slug} data-prop={x.prop} data-glyph={x.glyph}>
+                <span class="spot"><span class="tile" lang="zh-CN">{x.glyph}</span></span>
+                <span class="nm"><T en={x.name.en} zh={x.name.zh} /></span>
+                <span class="pr">{no(i)} · <span data-l="en">$0.00</span><span data-l="zh">¥0.00</span></span>
+              </a>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+
+    <section class="menu" aria-labelledby="menu-t">
+      <div class="menu-h">
+        <h2 class="label" id="menu-t"><T k="zahuopu.menu" /></h2>
+        <span class="label"><T en={`${String(shop.length).padStart(2, '0')} ${t('en', 'zahuopu.items')}`} zh={`共 ${shop.length} ${t('zh', 'zahuopu.items')}`} /></span>
+      </div>
+      <ol class="rows">
+        {shop.map((x, i) => (
+          <li>
+            <a class="row" href={x.href} data-row>
+              <span class="r-no">{no(i)}</span>
+              <span class="r-body">
+                <span class="r-top">
+                  <span class="r-nm"><T en={x.name.en} zh={x.name.zh} /></span>
+                  <span class="r-pr" aria-hidden="true"><span data-l="en">$0.00</span><span data-l="zh">¥0.00</span></span>
+                </span>
+                <T as="span" class="r-sub" en={x.sub.en} zh={x.sub.zh} />
+                <span class="r-what"><T en={x.what.en} zh={x.what.zh} /> <T class="r-note" en={x.note.en} zh={x.note.zh} /></span>
+                <span class="r-go"><T en={x.go?.en ?? 'Open'} zh={x.go?.zh ?? '打开'} /> <span class="arr" aria-hidden="true">→</span></span>
+              </span>
+            </a>
+          </li>
+        ))}
+      </ol>
+    </section>
+
+    <a class="temple" href={QIANSHOU}>
+      <T as="span" class="temple-t" k="zahuopu.also" />
+      <span class="temple-go"><span class="nob">01</span> <T k="zahuopu.alsoGo" /> <span class="arr" aria-hidden="true">→</span></span>
     </a>
-  </section>
+  </div>
 </BaseLayout>
 
+<script>
+  import '../../shelf/page';
+</script>
+
 <style>
-  .open { display: inline-flex; align-items: center; gap: 10px; margin: 26px 0 0; }
-  .lamp { width: 5px; height: 5px; border-radius: 50%; background: #fff; box-shadow: 0 0 10px rgba(255, 255, 255, .8); animation: breathe 7s ease-in-out infinite; }
+  /* —— 版面：手机、平板一栏（页头 → 货架 → 货单 → 千手院）；电脑两栏（左页头 + 货单，右货架贴住不动） —— */
+  .day { --gut: var(--gutter); width: 100%; max-width: 1440px; margin: 0 auto; padding: 0 var(--gut); box-sizing: border-box;
+    display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "shelf" "menu" "temple"; }
+  .d-head { grid-area: head; padding-top: 40px; }
+  .shelf { grid-area: shelf; }
+  .menu { grid-area: menu; }
+  .temple { grid-area: temple; }
+
+  /* —— 页头：照旧四样，字一个不改；靠左，墨色 —— */
+  .d-no { margin: 0 0 18px; font: 400 10.5px/1 var(--mono); letter-spacing: .2em; color: var(--ink-3); }
+  .d-h1 { margin: 0; font: 200 clamp(28px, 8.2vw, 52px)/1.06 var(--display); letter-spacing: .14em; text-transform: uppercase; color: var(--ink); }
+  .d-h1 :global(.ink-h1) { display: block; height: clamp(40px, 11.2vw, 58px); width: auto; overflow: visible; color: var(--ink); margin-left: -.03em; }
+  .d-h1 .hei { display: none; font: 300 clamp(34px, 10vw, 46px)/1.1 "Zero Hei SC", var(--display-zh); letter-spacing: .14em; }
+  :global(html[data-title="hei"]) .d-h1 :global(.ink-h1) { display: none; }
+  :global(html[data-title="hei"]) .d-h1 .hei { display: block; }
+  .d-head :global(.d-lede) { margin: 16px 0 0; max-width: 30em; font-size: 15px; line-height: 1.7; color: var(--ink-2); text-wrap: pretty; }
+  .d-sign { margin-top: 14px; display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+  .open { margin: 0; display: inline-flex; align-items: center; gap: 10px; font: 500 11.5px/1 var(--mono); letter-spacing: .12em; color: var(--ink); }
+  .lamp { width: 7px; height: 7px; border-radius: 50%; background: #E8472B; animation: breathe 7s ease-in-out infinite; }
   @keyframes breathe { 50% { opacity: .35; } }
-  .shelf { margin-top: 64px; }
-  .shelf-h { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 16px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
-  .shelf-h h2 { margin: 0; font-weight: 400; }
-  .menu { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-  .item { display: grid; grid-template-columns: 128px minmax(0, 1fr); height: 100%; }
-  .glyph-tile { position: relative; border-right: 1px solid var(--line); min-height: 176px; display: grid; place-items: center; overflow: hidden;
-    background: radial-gradient(70% 60% at 50% 100%, rgba(255, 255, 255, .07), rgba(255, 255, 255, 0) 70%); }
-  .glyph { font: 500 46px/1 var(--serif-zh); color: #f0f0f0; text-shadow: 0 0 22px rgba(255, 255, 255, .22); }
-  .no { position: absolute; left: 12px; top: 12px; font: 400 10.5px/1 var(--mono); letter-spacing: .14em; color: var(--ink-4); }
-  .body { padding: 20px 22px; display: flex; flex-direction: column; min-width: 0; }
-  .top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-  .name { margin: 0; font: 600 19px/1.3 var(--sans); color: var(--ink); }
-  .price { color: var(--ink-3); }
-  .item :global(.sub) { margin: 6px 0 0; font-size: 15px; color: var(--ink); white-space: pre-line; }
-  .what { margin: 8px 0 0; font-size: 14px; color: var(--ink-2); line-height: 1.6; }
-  .item :global(.note) { color: var(--ink-3); }
-  .item .go { margin-top: auto; padding-top: 16px; }
-  .temple { margin-top: 16px; padding: 22px 24px; display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; justify-content: space-between; }
-  .temple :global(.temple-t) { margin: 0; color: var(--ink-2); font-size: 15px; }
+  /* 太阳 / 灯泡：图标小，点得着的地方 44 × 44；不配字（Song 11-30 16:21「这些文字不要」），读屏念 aria-label */
+  .replay { appearance: none; background: none; border: 0; padding: 0; margin-right: -13px; width: 44px; height: 44px; display: grid; place-items: center; cursor: pointer; color: var(--ink); }
+  .replay .ic { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .replay .ic-lamp { display: none; }
+  :global(html[data-light="lamp"]) .replay .ic-sun { display: none; }
+  :global(html[data-light="lamp"]) .replay .ic-lamp { display: block; }
+  .replay:focus-visible { outline: 1px solid var(--ink); outline-offset: -6px; border-radius: 50%; }
+  @media (hover: hover) { .replay:hover .ic { transform: rotate(22.5deg); transition: transform .5s var(--ease); } }
+
+  /* —— 货架：一格 14 厘米宽，--s 是「一厘米多少像素」（跟 3D 那头同一把尺子：src/shelf/props.ts 的 CELL、BOARD） ——
+     一格从上到下：物件那块（--spot-h）→ 搁板 + 搁板投在墙上那条影子（--band：任何钟点都够不着下面的字）→ 名字、编号价钱。数都在 src/shelf/dims.ts */
+  .shelf { position: relative; margin-top: 26px; container-type: inline-size; }
+  .stage { --s: calc((100vw - 2 * var(--gut)) / (3 * var(--cell))); position: relative; padding: calc(.6 * var(--s)) 0 10px; }
+  @supports (width: 1cqw) { .stage { --s: calc(100cqw / (3 * var(--cell))); } }
+  .cv { position: absolute; top: 0; bottom: 0; left: calc(-1 * var(--gut)); width: calc(100% + 2 * var(--gut)); height: 100%; display: block; opacity: 0; transition: opacity .6s var(--ease); pointer-events: none; z-index: 0; }
+  .cells { list-style: none; margin: 0; padding: 0; position: relative; z-index: 1; display: grid; grid-template-columns: repeat(3, calc(var(--cell) * var(--s))); justify-content: center; row-gap: calc(.9 * var(--s) + 6px); }
+  .cell { display: grid; grid-template-rows: calc(var(--spot-h) * var(--s)) calc(var(--band) * var(--s)) 36px auto; justify-items: center; text-align: center; color: var(--ink); -webkit-tap-highlight-color: transparent; }
+  .spot { grid-row: 1; width: 100%; height: 100%; position: relative; display: flex; align-items: flex-end; justify-content: center; }
+  /* 名字：留两行的高、贴着底（英文长的折成两行往上长；价钱那一行每格都在同一个高度） */
+  .nm { grid-row: 3; align-self: end; font: 600 13px/18px var(--sans); color: var(--ink); max-width: calc(var(--cell) * var(--s) - 6px); }
+  .nm :global([data-l="en"]) { display: block; font: 400 10px/16px var(--display); letter-spacing: .1em; text-transform: uppercase; }
+  .pr { grid-row: 4; margin-top: 2px; font: 400 10.5px/16px var(--mono); letter-spacing: .1em; color: var(--ink-2); white-space: nowrap; }
+  /* 垫着的白格子（画好之前、没有 WebGL、JS 关了）：格子里印 glyph，墨色 */
+  .tile { width: calc(7.4 * var(--s)); height: calc(7.4 * var(--s)); margin-bottom: 2px; display: grid; place-items: center; background: #fff; border: 1px solid var(--line);
+    font: 400 calc(3.6 * var(--s))/1 var(--display-zh); color: var(--ink); transition: opacity .6s var(--ease); }
+  .shelf[data-state="ready"] .cv { opacity: 1; }
+  .shelf[data-state="ready"] .tile { opacity: 0; }
+  /* 没有 3D：白格子收紧（不留影子那一截） */
+  .shelf[data-state="fallback"] .cell, :global(html:not(.js)) .cell { grid-template-rows: auto 10px 36px auto; }
+  .shelf[data-state="fallback"] .spot, :global(html:not(.js)) .spot { height: auto; padding-top: 12px; }
+  .shelf[data-state="fallback"] .cv, :global(html:not(.js)) .cv { display: none; }
+  @media (hover: hover) { .cell:hover .nm { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; } }
+
+  /* —— 货单：照高端化妆品成分表的路子——编号、栏头小号字距松，细线，留白多，只有墨和灰；不要卡片、圆角框、投影 —— */
+  .menu { margin-top: 30px; }
+  .menu-h { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 12px; border-bottom: 1px solid var(--line-2); }
+  .menu-h h2 { margin: 0; font-weight: 400; }
+  .rows { list-style: none; margin: 0; padding: 0; }
+  .rows li { border-bottom: 1px solid var(--line); }
+  .row { display: grid; grid-template-columns: 34px minmax(0, 1fr); padding: 22px 0 22px; color: var(--ink); }
+  .r-no { font: 400 10.5px/22px var(--mono); letter-spacing: .14em; color: var(--ink-3); }
+  .r-body { display: flex; flex-direction: column; min-width: 0; }
+  .r-top { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; }
+  .r-nm { font: 600 16px/22px var(--sans); color: var(--ink); }
+  .r-nm :global([data-l="en"]) { font: 400 12.5px/22px var(--display); letter-spacing: .16em; text-transform: uppercase; }
+  .r-pr { font: 400 10.5px/22px var(--mono); letter-spacing: .12em; color: var(--ink-3); white-space: nowrap; }
+  .row :global(.r-sub) { display: block; margin-top: 8px; font-size: 15px; line-height: 1.7; color: var(--ink); white-space: pre-line; }
+  .r-what { display: block; margin-top: 8px; font-size: 13.5px; line-height: 1.75; color: var(--ink-2); transition: color var(--t) var(--ease); }
+  .row :global(.r-note) { color: var(--ink-2); }
+  .r-go { margin-top: 14px; align-self: flex-end; font: 400 10.5px/1 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--ink); white-space: nowrap; }
+  .r-go .arr, .temple .arr { display: inline-block; transition: transform var(--t) var(--ease); }
+  .row:hover .r-go .arr, .row:focus-visible .r-go .arr, .row.hot .r-go .arr, .temple:hover .arr { transform: translateX(4px); }
+  /* 加重：指着货架上那一格 / 指着这一行 */
+  .row:hover .r-what, .row.hot .r-what, .row:focus-visible .r-what { color: var(--ink); }
+  .rows li:has(.row.hot), .rows li:has(.row:hover) { border-bottom-color: var(--line-2); }
+  .row:focus-visible { outline: 1px solid var(--ink); outline-offset: 6px; border-radius: 0; }
+
+  /* —— 去千手院那一条 —— */
+  .temple { margin-top: 28px; padding: 16px 0 0; display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: baseline; justify-content: space-between; border-top: 1px solid var(--line); color: var(--ink-2); }
+  .temple :global(.temple-t) { font-size: 14px; line-height: 1.7; }
+  .temple-go { font: 400 10.5px/1 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--ink); white-space: nowrap; }
   .nob { color: var(--ink-3); margin-right: 4px; }
-  @media (max-width: 860px) { .menu { grid-template-columns: 1fr; } }
-  @media (max-width: 520px) {
-    .item { grid-template-columns: 1fr; }
-    .glyph-tile { border-right: 0; border-bottom: 1px solid var(--line); min-height: 116px; }
+
+  @media (min-width: 640px) {
+    .d-head { padding-top: 56px; }
+    .row { grid-template-columns: 52px minmax(0, 1fr); padding: 26px 0; }
+  }
+  /* —— 电脑：两栏（左 4 右 6）。右边货架两头各留 8 厘米，画布再往两边各伸出去一截（栏缝、页边）：
+     早晚太阳斜着照、搁板的影子往旁边拖得最长的时候，画布两头最外 48 像素淡出去，不切一刀 —— */
+  @media (min-width: 1024px) {
+    .day { --gut: 48px; grid-template-columns: minmax(0, 4fr) minmax(0, 6fr); column-gap: 56px; grid-template-areas: "head shelf" "menu shelf" "temple shelf"; grid-template-rows: auto auto 1fr; }
+    .d-head { padding-top: 64px; }
+    .shelf { position: sticky; top: 16px; align-self: start; margin-top: 24px; }
+    /* 一厘米多少像素：右栏放得下、窗口里竖着也放得下（一屏看全两层货）、最多 13 */
+    .stage { --s: min(calc((60vw - 80px) / (3 * var(--cell) + 2 * var(--side))), calc((100vh - 140px - var(--rows) * 58px) / (var(--rows) * 27)), 13px); }
+    @supports (width: 1cqw) { .stage { --s: min(calc(100cqw / (3 * var(--cell) + 2 * var(--side))), calc((100vh - 140px - var(--rows) * 58px) / (var(--rows) * 27)), 13px); } }
+    .cv { left: -56px; width: calc(100% + 56px + var(--gut));
+      -webkit-mask-image: linear-gradient(to right, transparent 0, #000 48px, #000 calc(100% - 48px), transparent 100%);
+      mask-image: linear-gradient(to right, transparent 0, #000 48px, #000 calc(100% - 48px), transparent 100%); }
+    .menu { margin-top: 44px; }
+    .temple { margin-bottom: 24px; align-self: start; }
   }
 </style>

@@ -72,6 +72,8 @@ export const ui = {
       items: 'items',
       also: 'Looking for the office monks? They live at the temple.',
       alsoGo: 'QIANSHOU LAB',
+      // v3.9：「营业中」右边那颗太阳 / 灯泡（按钮）给读屏的名字，屏幕上不显示
+      replay: 'Fast-forward a day',
     },
     bench: {
       label: 'Sound formula bench',
@@ -152,6 +154,7 @@ export const ui = {
       items: '样',
       also: '找办公室那群和尚？他们住在山上的千手院。',
       alsoGo: '千手院',
+      replay: '快进一天',
     },
     bench: {
       label: '声学公式测试板',
