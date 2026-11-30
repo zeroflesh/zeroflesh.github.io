@@ -214,6 +214,7 @@ if (need3D('shots') || need3D('day')) {
       if (sz.w < 600) await showShelf(page);
       const g = await geo(page);
       const png = await shot(page);
+      const bx = await boxes(page);      // 跟 png 同一个滚动位置量（下面那张整页截图会把视口临时拉长，量完再截）
       if (need3D('shots')) {
         if (sz.w < 600) await page.screenshot({ path: `${out}/钟点-${ENGINE}-${sz.tag}-${lang}-${t.replace(':', '')}.jpg`, type: 'jpeg', quality: 86, fullPage: true, clip: { x: 0, y: 0, width: sz.w, height: Math.ceil(g.sy + g.shelf.y + g.shelf.h + 8) } });
         else await page.screenshot({ path: `${out}/钟点-${ENGINE}-${sz.tag}-${lang}-${t.replace(':', '')}.jpg`, type: 'jpeg', quality: 88 });
@@ -223,7 +224,6 @@ if (need3D('shots') || need3D('day')) {
       const night = l.lamp > 0.5;
       const minL = Math.min(...ls);
       // 饱和的颜色：铁屑那一格、镜面不算
-      const bx = await boxes(page);
       const skip = [];
       const chip = bx.find((b) => b && b.slug === 'tiexie'); if (chip) skip.push({ x: chip.x - 6, y: chip.y - 6, w: chip.w + 12, h: chip.h + 12 });
       const mir = bx.find((b) => b && b.slug === 'inch'); if (mir) skip.push({ x: mir.x - 2, y: mir.y - 2, w: mir.w + 4, h: mir.h * 0.78 });
