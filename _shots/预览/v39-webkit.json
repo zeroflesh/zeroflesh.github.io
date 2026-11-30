@@ -1,0 +1,1563 @@
+{
+ "engine": "webkit",
+ "base": "http://127.0.0.1:4321",
+ "before": "http://127.0.0.1:4323",
+ "at": "2026-11-30T18:07:36.729Z",
+ "shots": [],
+ "day": [
+  {
+   "size": "手机390",
+   "lang": "zh",
+   "t": "07:00",
+   "night": false,
+   "wall": "#faf7f3",
+   "wallL": 0.9332,
+   "minL": 0.9332,
+   "sat": {
+    "bad": 0,
+    "red": 2921,
+    "where": []
+   },
+   "errs": []
+  },
+  {
+   "size": "手机390",
+   "lang": "zh",
+   "t": "10:00",
+   "night": false,
+   "wall": "#f8f9fa",
+   "wallL": 0.9461,
+   "minL": 0.9461,
+   "sat": {
+    "bad": 0,
+    "red": 2893,
+    "where": []
+   },
+   "errs": []
+  },
+  {
+   "size": "手机390",
+   "lang": "zh",
+   "t": "12:30",
+   "night": false,
+   "wall": "#f8f9fa",
+   "wallL": 0.9461,
+   "minL": 0.9461,
+   "sat": {
+    "bad": 0,
+    "red": 2886,
+    "where": []
+   },
+   "errs": []
+  },
+  {
+   "size": "手机390",
+   "lang": "zh",
+   "t": "15:00",
+   "night": false,
+   "wall": "#f8f9fa",
+   "wallL": 0.9461,
+   "minL": 0.9461,
+   "sat": {
+    "bad": 0,
+    "red": 2895,
+    "where": []
+   },
+   "errs": []
+  },
+  {
+   "size": "手机390",
+   "lang": "zh",
+   "t": "17:45",
+   "night": false,
+   "wall": "#faf7f0",
+   "wallL": 0.9314,
+   "minL": 0.9314,
+   "sat": {
+    "bad": 0,
+    "red": 2963,
+    "where": []
+   },
+   "errs": []
+  },
+  {
+   "size": "手机390",
+   "lang": "zh",
+   "t": "19:00",
+   "night": true,
+   "wall": "#f0e9df",
+   "wallL": 0.8213,
+   "minL": 0.8213,
+   "sat": {
+    "bad": 0,
+    "red": 2960,
+    "where": []
+   },
+   "errs": []
+  },
+  {
+   "size": "手机390",
+   "lang": "zh",
+   "t": "23:00",
+   "night": true,
+   "wall": "#eee7dc",
+   "wallL": 0.805,
+   "minL": 0.805,
+   "sat": {
+    "bad": 0,
+    "red": 2932,
+    "where": []
+   },
+   "errs": []
+  },
+  {
+   "size": "手机390",
+   "lang": "en",
+   "t": "07:00",
+   "night": false,
+   "wall": "#faf7f3",
+   "wallL": 0.9332,
+   "minL": 0.9332,
+   "sat": {
+    "bad": 0,
+    "red": 2921,
+    "where": []
+   },
+   "errs": []
+  },
+  {
+   "size": "手机390",
+   "lang": "en",
+   "t": "10:00",
+   "night": false,
+   "wall": "#f8f9fa",
+   "wallL": 0.9461,
+   "minL": 0.9461,
+   "sat": {
+    "bad": 0,
+    "red": 2893,
+    "where": []
+   },
+   "errs": []
+  },
+  {
+   "size": "手机390",
+   "lang": "en",
+   "t": "12:30",
+   "night": false,
+   "wall": "#f8f9fa",
+   "wallL": 0.9461,
+   "minL": 0.9461,
+   "sat": {
+    "bad": 0,
+    "red": 2886,
+    "where": []
+   },
+   "errs": []
+  },
+  {
+   "size": "手机390",
+   "lang": "en",
+   "t": "15:00",
+   "night": false,
+   "wall": "#f8f9fa",
+   "wallL": 0.9461,
+   "minL": 0.9461,
+   "sat": {
+    "bad": 0,
+    "red": 2895,
+    "where": []
+   },
+   "errs": []
+  },
+  {
+   "size": "手机390",
+   "lang": "en",
+   "t": "17:45",
+   "night": false,
+   "wall": "#faf7f0",
+   "wallL": 0.9314,
+   "minL": 0.9314,
+   "sat": {
+    "bad": 0,
+    "red": 2963,
+    "where": []
+   },
+   "errs": []
+  },
+  {
+   "size": "手机390",
+   "lang": "en",
+   "t": "19:00",
+   "night": true,
+   "wall": "#f0e9df",
+   "wallL": 0.8213,
+   "minL": 0.8213,
+   "sat": {
+    "bad": 0,
+    "red": 2960,
+    "where": []
+   },
+   "errs": []
+  },
+  {
+   "size": "手机390",
+   "lang": "en",
+   "t": "23:00",
+   "night": true,
+   "wall": "#eee7dc",
+   "wallL": 0.805,
+   "minL": 0.805,
+   "sat": {
+    "bad": 0,
+    "red": 2932,
+    "where": []
+   },
+   "errs": []
+  },
+  {
+   "size": "电脑1440",
+   "lang": "zh",
+   "t": "07:00",
+   "night": false,
+   "wall": "#faf7f3",
+   "wallL": 0.9332,
+   "minL": 0.9332,
+   "sat": {
+    "bad": 0,
+    "red": 1432,
+    "where": []
+   },
+   "errs": []
+  },
+  {
+   "size": "电脑1440",
+   "lang": "zh",
+   "t": "10:00",
+   "night": false,
+   "wall": "#f8f9fa",
+   "wallL": 0.9461,
+   "minL": 0.9461,
+   "sat": {
+    "bad": 0,
+    "red": 1427,
+    "where": []
+   },
+   "errs": []
+  },
+  {
+   "size": "电脑1440",
+   "lang": "zh",
+   "t": "12:30",
+   "night": false,
+   "wall": "#f8f9fa",
+   "wallL": 0.9461,
+   "minL": 0.9461,
+   "sat": {
+    "bad": 0,
+    "red": 1427,
+    "where": []
+   },
+   "errs": []
+  },
+  {
+   "size": "电脑1440",
+   "lang": "zh",
+   "t": "15:00",
+   "night": false,
+   "wall": "#f8f9fa",
+   "wallL": 0.9461,
+   "minL": 0.9461,
+   "sat": {
+    "bad": 0,
+    "red": 1428,
+    "where": []
+   },
+   "errs": []
+  },
+  {
+   "size": "电脑1440",
+   "lang": "zh",
+   "t": "17:45",
+   "night": false,
+   "wall": "#faf7f0",
+   "wallL": 0.9314,
+   "minL": 0.9314,
+   "sat": {
+    "bad": 0,
+    "red": 1439,
+    "where": []
+   },
+   "errs": []
+  },
+  {
+   "size": "电脑1440",
+   "lang": "zh",
+   "t": "19:00",
+   "night": true,
+   "wall": "#f0e9df",
+   "wallL": 0.8213,
+   "minL": 0.8213,
+   "sat": {
+    "bad": 0,
+    "red": 1448,
+    "where": []
+   },
+   "errs": []
+  },
+  {
+   "size": "电脑1440",
+   "lang": "zh",
+   "t": "23:00",
+   "night": true,
+   "wall": "#eee7dc",
+   "wallL": 0.805,
+   "minL": 0.805,
+   "sat": {
+    "bad": 0,
+    "red": 1448,
+    "where": []
+   },
+   "errs": []
+  },
+  {
+   "size": "电脑1440",
+   "lang": "en",
+   "t": "07:00",
+   "night": false,
+   "wall": "#faf7f3",
+   "wallL": 0.9332,
+   "minL": 0.9332,
+   "sat": {
+    "bad": 0,
+    "red": 1432,
+    "where": []
+   },
+   "errs": []
+  },
+  {
+   "size": "电脑1440",
+   "lang": "en",
+   "t": "10:00",
+   "night": false,
+   "wall": "#f8f9fa",
+   "wallL": 0.9461,
+   "minL": 0.9461,
+   "sat": {
+    "bad": 0,
+    "red": 1427,
+    "where": []
+   },
+   "errs": []
+  },
+  {
+   "size": "电脑1440",
+   "lang": "en",
+   "t": "12:30",
+   "night": false,
+   "wall": "#f8f9fa",
+   "wallL": 0.9461,
+   "minL": 0.9461,
+   "sat": {
+    "bad": 0,
+    "red": 1427,
+    "where": []
+   },
+   "errs": []
+  },
+  {
+   "size": "电脑1440",
+   "lang": "en",
+   "t": "15:00",
+   "night": false,
+   "wall": "#f8f9fa",
+   "wallL": 0.9461,
+   "minL": 0.9461,
+   "sat": {
+    "bad": 0,
+    "red": 1428,
+    "where": []
+   },
+   "errs": []
+  },
+  {
+   "size": "电脑1440",
+   "lang": "en",
+   "t": "17:45",
+   "night": false,
+   "wall": "#faf7f0",
+   "wallL": 0.9314,
+   "minL": 0.9314,
+   "sat": {
+    "bad": 0,
+    "red": 1439,
+    "where": []
+   },
+   "errs": []
+  },
+  {
+   "size": "电脑1440",
+   "lang": "en",
+   "t": "19:00",
+   "night": true,
+   "wall": "#f0e9df",
+   "wallL": 0.8213,
+   "minL": 0.8213,
+   "sat": {
+    "bad": 0,
+    "red": 1448,
+    "where": []
+   },
+   "errs": []
+  },
+  {
+   "size": "电脑1440",
+   "lang": "en",
+   "t": "23:00",
+   "night": true,
+   "wall": "#eee7dc",
+   "wallL": 0.805,
+   "minL": 0.805,
+   "sat": {
+    "bad": 0,
+    "red": 1448,
+    "where": []
+   },
+   "errs": []
+  }
+ ],
+ "shadow": [
+  {
+   "size": "手机390",
+   "per": {
+    "07:00": [
+     {
+      "slug": "gongshi",
+      "right": 2315,
+      "left": 0,
+      "of": [
+       3936,
+       3936
+      ],
+      "ok": true
+     },
+     {
+      "slug": "inch",
+      "right": 6889,
+      "left": 0,
+      "of": [
+       10530,
+       10530
+      ],
+      "ok": true
+     },
+     {
+      "slug": "tp",
+      "right": 3115,
+      "left": 0,
+      "of": [
+       14784,
+       14784
+      ],
+      "ok": true
+     },
+     {
+      "slug": "qianye",
+      "right": 8458,
+      "left": 0,
+      "of": [
+       9291,
+       9128
+      ],
+      "ok": true
+     },
+     {
+      "slug": "baozuseng",
+      "right": 3420,
+      "left": 0,
+      "of": [
+       5500,
+       5500
+      ],
+      "ok": true
+     },
+     {
+      "slug": "tiexie",
+      "right": 5044,
+      "left": 0,
+      "of": [
+       10140,
+       10140
+      ],
+      "ok": true
+     }
+    ],
+    "12:30": [
+     {
+      "slug": "gongshi",
+      "right": 0,
+      "left": 8,
+      "of": [
+       3936,
+       3936
+      ],
+      "ok": true
+     },
+     {
+      "slug": "inch",
+      "right": 2,
+      "left": 57,
+      "of": [
+       10530,
+       10530
+      ],
+      "ok": true
+     },
+     {
+      "slug": "tp",
+      "right": 0,
+      "left": 0,
+      "of": [
+       14784,
+       14784
+      ],
+      "ok": true
+     },
+     {
+      "slug": "qianye",
+      "right": 159,
+      "left": 264,
+      "of": [
+       9291,
+       9128
+      ],
+      "ok": true
+     },
+     {
+      "slug": "baozuseng",
+      "right": 0,
+      "left": 120,
+      "of": [
+       5500,
+       5500
+      ],
+      "ok": true
+     },
+     {
+      "slug": "tiexie",
+      "right": 0,
+      "left": 3,
+      "of": [
+       10140,
+       10140
+      ],
+      "ok": true
+     }
+    ],
+    "17:45": [
+     {
+      "slug": "gongshi",
+      "right": 383,
+      "left": 2802,
+      "of": [
+       3936,
+       3936
+      ],
+      "ok": true
+     },
+     {
+      "slug": "inch",
+      "right": 83,
+      "left": 7220,
+      "of": [
+       10530,
+       10530
+      ],
+      "ok": true
+     },
+     {
+      "slug": "tp",
+      "right": 31,
+      "left": 3473,
+      "of": [
+       14784,
+       14784
+      ],
+      "ok": true
+     },
+     {
+      "slug": "qianye",
+      "right": 182,
+      "left": 8497,
+      "of": [
+       9291,
+       9128
+      ],
+      "ok": true
+     },
+     {
+      "slug": "baozuseng",
+      "right": 309,
+      "left": 4325,
+      "of": [
+       5500,
+       5500
+      ],
+      "ok": true
+     },
+     {
+      "slug": "tiexie",
+      "right": 255,
+      "left": 4772,
+      "of": [
+       10140,
+       10140
+      ],
+      "ok": true
+     }
+    ]
+   },
+   "whole": {
+    "07:00": [
+     {
+      "slug": "gongshi",
+      "right": 2304,
+      "left": 0
+     },
+     {
+      "slug": "inch",
+      "right": 6875,
+      "left": 1165
+     },
+     {
+      "slug": "tp",
+      "right": 3115,
+      "left": 1111
+     },
+     {
+      "slug": "qianye",
+      "right": 8448,
+      "left": 0
+     },
+     {
+      "slug": "baozuseng",
+      "right": 3402,
+      "left": 2243
+     },
+     {
+      "slug": "tiexie",
+      "right": 4838,
+      "left": 2394
+     }
+    ],
+    "12:30": [
+     {
+      "slug": "gongshi",
+      "right": 0,
+      "left": 8
+     },
+     {
+      "slug": "inch",
+      "right": 2,
+      "left": 56
+     },
+     {
+      "slug": "tp",
+      "right": 0,
+      "left": 0
+     },
+     {
+      "slug": "qianye",
+      "right": 159,
+      "left": 251
+     },
+     {
+      "slug": "baozuseng",
+      "right": 0,
+      "left": 120
+     },
+     {
+      "slug": "tiexie",
+      "right": 0,
+      "left": 3
+     }
+    ],
+    "17:45": [
+     {
+      "slug": "gongshi",
+      "right": 508,
+      "left": 2807
+     },
+     {
+      "slug": "inch",
+      "right": 406,
+      "left": 7180
+     },
+     {
+      "slug": "tp",
+      "right": 28,
+      "left": 3460
+     },
+     {
+      "slug": "qianye",
+      "right": 3779,
+      "left": 8493
+     },
+     {
+      "slug": "baozuseng",
+      "right": 3899,
+      "left": 4329
+     },
+     {
+      "slug": "tiexie",
+      "right": 33,
+      "left": 4775
+     }
+    ]
+   }
+  },
+  {
+   "size": "电脑1440",
+   "per": {
+    "07:00": [
+     {
+      "slug": "gongshi",
+      "right": 1110,
+      "left": 0,
+      "of": [
+       1914,
+       1914
+      ],
+      "ok": true
+     },
+     {
+      "slug": "inch",
+      "right": 3391,
+      "left": 0,
+      "of": [
+       5168,
+       5168
+      ],
+      "ok": true
+     },
+     {
+      "slug": "tp",
+      "right": 1525,
+      "left": 0,
+      "of": [
+       7290,
+       7290
+      ],
+      "ok": true
+     },
+     {
+      "slug": "qianye",
+      "right": 4030,
+      "left": 0,
+      "of": [
+       4407,
+       4520
+      ],
+      "ok": true
+     },
+     {
+      "slug": "baozuseng",
+      "right": 1671,
+      "left": 0,
+      "of": [
+       2695,
+       2695
+      ],
+      "ok": true
+     },
+     {
+      "slug": "tiexie",
+      "right": 2418,
+      "left": 0,
+      "of": [
+       4905,
+       4905
+      ],
+      "ok": true
+     }
+    ],
+    "12:30": [
+     {
+      "slug": "gongshi",
+      "right": 0,
+      "left": 2,
+      "of": [
+       1914,
+       1914
+      ],
+      "ok": true
+     },
+     {
+      "slug": "inch",
+      "right": 0,
+      "left": 23,
+      "of": [
+       5168,
+       5168
+      ],
+      "ok": true
+     },
+     {
+      "slug": "tp",
+      "right": 1,
+      "left": 0,
+      "of": [
+       7290,
+       7290
+      ],
+      "ok": true
+     },
+     {
+      "slug": "qianye",
+      "right": 0,
+      "left": 220,
+      "of": [
+       4407,
+       4520
+      ],
+      "ok": true
+     },
+     {
+      "slug": "baozuseng",
+      "right": 0,
+      "left": 48,
+      "of": [
+       2695,
+       2695
+      ],
+      "ok": true
+     },
+     {
+      "slug": "tiexie",
+      "right": 0,
+      "left": 2,
+      "of": [
+       4905,
+       4905
+      ],
+      "ok": true
+     }
+    ],
+    "17:45": [
+     {
+      "slug": "gongshi",
+      "right": 194,
+      "left": 1353,
+      "of": [
+       1914,
+       1914
+      ],
+      "ok": true
+     },
+     {
+      "slug": "inch",
+      "right": 66,
+      "left": 3583,
+      "of": [
+       5168,
+       5168
+      ],
+      "ok": true
+     },
+     {
+      "slug": "tp",
+      "right": 15,
+      "left": 1730,
+      "of": [
+       7290,
+       7290
+      ],
+      "ok": true
+     },
+     {
+      "slug": "qianye",
+      "right": 78,
+      "left": 4227,
+      "of": [
+       4407,
+       4520
+      ],
+      "ok": true
+     },
+     {
+      "slug": "baozuseng",
+      "right": 140,
+      "left": 2092,
+      "of": [
+       2695,
+       2695
+      ],
+      "ok": true
+     },
+     {
+      "slug": "tiexie",
+      "right": 127,
+      "left": 2284,
+      "of": [
+       4905,
+       4905
+      ],
+      "ok": true
+     }
+    ]
+   },
+   "whole": {
+    "07:00": [
+     {
+      "slug": "gongshi",
+      "right": 1105,
+      "left": 0
+     },
+     {
+      "slug": "inch",
+      "right": 3380,
+      "left": 574
+     },
+     {
+      "slug": "tp",
+      "right": 1529,
+      "left": 532
+     },
+     {
+      "slug": "qianye",
+      "right": 4023,
+      "left": 0
+     },
+     {
+      "slug": "baozuseng",
+      "right": 1660,
+      "left": 1128
+     },
+     {
+      "slug": "tiexie",
+      "right": 2322,
+      "left": 1165
+     }
+    ],
+    "12:30": [
+     {
+      "slug": "gongshi",
+      "right": 0,
+      "left": 2
+     },
+     {
+      "slug": "inch",
+      "right": 0,
+      "left": 23
+     },
+     {
+      "slug": "tp",
+      "right": 1,
+      "left": 0
+     },
+     {
+      "slug": "qianye",
+      "right": 0,
+      "left": 215
+     },
+     {
+      "slug": "baozuseng",
+      "right": 0,
+      "left": 47
+     },
+     {
+      "slug": "tiexie",
+      "right": 0,
+      "left": 2
+     }
+    ],
+    "17:45": [
+     {
+      "slug": "gongshi",
+      "right": 266,
+      "left": 1352
+     },
+     {
+      "slug": "inch",
+      "right": 228,
+      "left": 3551
+     },
+     {
+      "slug": "tp",
+      "right": 14,
+      "left": 1739
+     },
+     {
+      "slug": "qianye",
+      "right": 1790,
+      "left": 4225
+     },
+     {
+      "slug": "baozuseng",
+      "right": 1880,
+      "left": 2092
+     },
+     {
+      "slug": "tiexie",
+      "right": 17,
+      "left": 2285
+     }
+    ]
+   }
+  }
+ ],
+ "hours": [
+  {
+   "t": "00:00",
+   "key": "灯",
+   "az": -25,
+   "el": 50,
+   "wall": "#eee7dc",
+   "labelLow": 1,
+   "labels": 12,
+   "darkFrac": 0.3573
+  },
+  {
+   "t": "01:00",
+   "key": "灯",
+   "az": -25,
+   "el": 50,
+   "wall": "#eee7dc",
+   "labelLow": 1,
+   "labels": 12,
+   "darkFrac": 0.3573
+  },
+  {
+   "t": "02:00",
+   "key": "灯",
+   "az": -25,
+   "el": 50,
+   "wall": "#eee7dc",
+   "labelLow": 1,
+   "labels": 12,
+   "darkFrac": 0.3573
+  },
+  {
+   "t": "03:00",
+   "key": "灯",
+   "az": -25,
+   "el": 50,
+   "wall": "#eee7dc",
+   "labelLow": 1,
+   "labels": 12,
+   "darkFrac": 0.3573
+  },
+  {
+   "t": "04:00",
+   "key": "灯",
+   "az": -25,
+   "el": 50,
+   "wall": "#eee7dc",
+   "labelLow": 1,
+   "labels": 12,
+   "darkFrac": 0.3573
+  },
+  {
+   "t": "05:00",
+   "key": "灯",
+   "az": -25,
+   "el": 50,
+   "wall": "#eee7dc",
+   "labelLow": 1,
+   "labels": 12,
+   "darkFrac": 0.3573
+  },
+  {
+   "t": "06:00",
+   "key": "太阳",
+   "az": -68,
+   "el": 9,
+   "wall": "#fbf6ed",
+   "labelLow": 1,
+   "labels": 12,
+   "darkFrac": 0.2037
+  },
+  {
+   "t": "07:00",
+   "key": "太阳",
+   "az": -65.9,
+   "el": 20.7,
+   "wall": "#faf7f3",
+   "labelLow": 1,
+   "labels": 12,
+   "darkFrac": 0.2374
+  },
+  {
+   "t": "08:00",
+   "key": "太阳",
+   "az": -59.6,
+   "el": 31.6,
+   "wall": "#f8f9f9",
+   "labelLow": 1,
+   "labels": 12,
+   "darkFrac": 0.2601
+  },
+  {
+   "t": "09:00",
+   "key": "太阳",
+   "az": -49.6,
+   "el": 41.2,
+   "wall": "#f8f9fa",
+   "labelLow": 1,
+   "labels": 12,
+   "darkFrac": 0.276
+  },
+  {
+   "t": "10:00",
+   "key": "太阳",
+   "az": -36.4,
+   "el": 48.7,
+   "wall": "#f8f9fa",
+   "labelLow": 1,
+   "labels": 12,
+   "darkFrac": 0.285
+  },
+  {
+   "t": "11:00",
+   "key": "太阳",
+   "az": -21,
+   "el": 53.7,
+   "wall": "#f8f9fa",
+   "labelLow": 1,
+   "labels": 12,
+   "darkFrac": 0.2906
+  },
+  {
+   "t": "12:00",
+   "key": "太阳",
+   "az": -4.3,
+   "el": 55.9,
+   "wall": "#f8f9fa",
+   "labelLow": 1,
+   "labels": 12,
+   "darkFrac": 0.2941
+  },
+  {
+   "t": "13:00",
+   "key": "太阳",
+   "az": 12.7,
+   "el": 55.2,
+   "wall": "#f8f9fa",
+   "labelLow": 1,
+   "labels": 12,
+   "darkFrac": 0.2938
+  },
+  {
+   "t": "14:00",
+   "key": "太阳",
+   "az": 29,
+   "el": 51.5,
+   "wall": "#f8f9fa",
+   "labelLow": 1,
+   "labels": 12,
+   "darkFrac": 0.289
+  },
+  {
+   "t": "15:00",
+   "key": "太阳",
+   "az": 43.3,
+   "el": 45.2,
+   "wall": "#f8f9fa",
+   "labelLow": 1,
+   "labels": 12,
+   "darkFrac": 0.2815
+  },
+  {
+   "t": "16:00",
+   "key": "太阳",
+   "az": 55,
+   "el": 36.6,
+   "wall": "#f8f9fa",
+   "labelLow": 1,
+   "labels": 12,
+   "darkFrac": 0.2694
+  },
+  {
+   "t": "17:00",
+   "key": "太阳",
+   "az": 63.2,
+   "el": 26.3,
+   "wall": "#f9f8f7",
+   "labelLow": 1,
+   "labels": 12,
+   "darkFrac": 0.2565
+  },
+  {
+   "t": "18:00",
+   "key": "太阳",
+   "az": 67.5,
+   "el": 14.9,
+   "wall": "#fbf6ef",
+   "labelLow": 1,
+   "labels": 12,
+   "darkFrac": 0.2247
+  },
+  {
+   "t": "19:00",
+   "key": "灯",
+   "az": -25,
+   "el": 50,
+   "wall": "#f0e9df",
+   "labelLow": 1,
+   "labels": 12,
+   "darkFrac": 0.3891
+  },
+  {
+   "t": "20:00",
+   "key": "灯",
+   "az": -25,
+   "el": 50,
+   "wall": "#eee7dc",
+   "labelLow": 1,
+   "labels": 12,
+   "darkFrac": 0.3573
+  },
+  {
+   "t": "21:00",
+   "key": "灯",
+   "az": -25,
+   "el": 50,
+   "wall": "#eee7dc",
+   "labelLow": 1,
+   "labels": 12,
+   "darkFrac": 0.3573
+  },
+  {
+   "t": "22:00",
+   "key": "灯",
+   "az": -25,
+   "el": 50,
+   "wall": "#eee7dc",
+   "labelLow": 1,
+   "labels": 12,
+   "darkFrac": 0.3573
+  },
+  {
+   "t": "23:00",
+   "key": "灯",
+   "az": -25,
+   "el": 50,
+   "wall": "#eee7dc",
+   "labelLow": 1,
+   "labels": 12,
+   "darkFrac": 0.3573
+  }
+ ],
+ "still": {
+  "idle": {
+   "f0": 14,
+   "f1": 14
+  },
+  "replay": {
+   "dur": 3.124,
+   "mid": "replay",
+   "frames": 42,
+   "fps": 13.4,
+   "dAz": 0,
+   "dEl": 0,
+   "tier": "mid"
+  }
+ },
+ "links": {
+  "cells": [
+   {
+    "size": "手机390",
+    "n": 6,
+    "min": 119.328125
+   },
+   {
+    "size": "电脑1440",
+    "n": 6,
+    "min": 166.953125
+   }
+  ],
+  "rows": [
+   {
+    "size": "手机390",
+    "n": 6,
+    "min": 228
+   },
+   {
+    "size": "电脑1440",
+    "n": 6,
+    "min": 188.75
+   }
+  ],
+  "tab": [
+   {
+    "size": "电脑1440",
+    "reached": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "cells": 0,
+    "ring": true
+   }
+  ],
+  "ring": [],
+  "tap": {
+   "slug": "tp",
+   "href": "https://qianshoulab.github.io/gongshi/tp/",
+   "landed": "https://qianshoulab.github.io/gongshi/tp/"
+  }
+ },
+ "align": [
+  {
+   "size": "390×844",
+   "lang": "zh",
+   "dx": [
+    0.03,
+    0.02,
+    0,
+    0,
+    0.02,
+    0.01
+   ],
+   "worst": 0.03,
+   "overflow": false,
+   "sw": 390
+  },
+  {
+   "size": "390×844",
+   "lang": "en",
+   "dx": [
+    0.02,
+    0.01,
+    0,
+    0.01,
+    0.03,
+    0
+   ],
+   "worst": 0.03,
+   "overflow": false,
+   "sw": 390
+  },
+  {
+   "size": "768×1024",
+   "lang": "zh",
+   "dx": [
+    0.05,
+    0.03,
+    0.01,
+    0.01,
+    0.07,
+    0
+   ],
+   "worst": 0.07,
+   "overflow": false,
+   "sw": 768
+  },
+  {
+   "size": "768×1024",
+   "lang": "en",
+   "dx": [
+    0.05,
+    0.03,
+    0,
+    0,
+    0.06,
+    0
+   ],
+   "worst": 0.06,
+   "overflow": false,
+   "sw": 768
+  },
+  {
+   "size": "1440×900",
+   "lang": "zh",
+   "dx": [
+    0.04,
+    0.03,
+    0,
+    0,
+    0.04,
+    0.01
+   ],
+   "worst": 0.04,
+   "overflow": false,
+   "sw": 1440
+  },
+  {
+   "size": "1440×900",
+   "lang": "en",
+   "dx": [
+    0.03,
+    0.02,
+    0.01,
+    0.01,
+    0.05,
+    0.01
+   ],
+   "worst": 0.05,
+   "overflow": false,
+   "sw": 1440
+  }
+ ],
+ "nogl": {
+  "nogl": {
+   "state": "fallback",
+   "tiles": [
+    {
+     "w": 63.0625,
+     "h": 63.0625,
+     "op": 1,
+     "vis": "visible",
+     "glyph": "榨",
+     "hit": true,
+     "href": "https://qianshoulab.github.io/gongshi/"
+    },
+    {
+     "w": 63.0625,
+     "h": 63.0625,
+     "op": 1,
+     "vis": "visible",
+     "glyph": "镜",
+     "hit": true,
+     "href": "https://qianshoulab.github.io/gongshi/inch/"
+    },
+    {
+     "w": 63.0625,
+     "h": 63.0625,
+     "op": 1,
+     "vis": "visible",
+     "glyph": "角",
+     "hit": true,
+     "href": "https://qianshoulab.github.io/gongshi/tp/"
+    },
+    {
+     "w": 63.0625,
+     "h": 63.0625,
+     "op": 1,
+     "vis": "visible",
+     "glyph": "一",
+     "hit": true,
+     "href": "https://qianshoulab.github.io/qianye/"
+    },
+    {
+     "w": 63.0625,
+     "h": 63.0625,
+     "op": 1,
+     "vis": "visible",
+     "glyph": "算",
+     "hit": true,
+     "href": "https://qianshoulab.github.io/baozuseng/"
+    },
+    {
+     "w": 63.0625,
+     "h": 63.0625,
+     "op": 1,
+     "vis": "visible",
+     "glyph": "铁",
+     "hit": true,
+     "href": "https://qianshoulab.github.io/tiexie/"
+    }
+   ],
+   "rows": 6
+  },
+  "reduced": {
+   "anims": [],
+   "m": 900
+  }
+ },
+ "others": [
+  {
+   "size": "390×844",
+   "path": "/specimens/",
+   "frac": 0,
+   "n": 0,
+   "px": [
+    390,
+    1076
+   ]
+  },
+  {
+   "size": "390×844",
+   "path": "/artifacts/",
+   "frac": 0,
+   "n": 0,
+   "px": [
+    390,
+    1273
+   ]
+  },
+  {
+   "size": "390×844",
+   "path": "/codex/",
+   "frac": 0,
+   "n": 0,
+   "px": [
+    390,
+    1251
+   ]
+  },
+  {
+   "size": "1440×900",
+   "path": "/specimens/",
+   "frac": 0,
+   "n": 0,
+   "px": [
+    1440,
+    959
+   ]
+  },
+  {
+   "size": "1440×900",
+   "path": "/artifacts/",
+   "frac": 0,
+   "n": 0,
+   "px": [
+    1440,
+    993
+   ]
+  },
+  {
+   "size": "1440×900",
+   "path": "/codex/",
+   "frac": 0,
+   "n": 0,
+   "px": [
+    1440,
+    981
+   ]
+  }
+ ],
+ "first": [
+  {
+   "label": "电脑 1440×900",
+   "ms": [
+    323,
+    320,
+    321,
+    326,
+    335
+   ],
+   "median": 323,
+   "limit": 1000,
+   "tier": "high"
+  },
+  {
+   "label": "手机 390×844",
+   "ms": [
+    305,
+    315,
+    316,
+    326,
+    314
+   ],
+   "median": 315,
+   "limit": 2500,
+   "tier": "mid"
+  }
+ ],
+ "fails": [],
+ "notes": []
+}
