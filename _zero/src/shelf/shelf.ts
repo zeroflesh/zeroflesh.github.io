@@ -256,7 +256,8 @@ export function createShelf(canvas: HTMLCanvasElement, items: ShelfItem[], o: { 
 
   /** 光：方向、颜色、强弱。墙色（页面上那面 CSS 墙）由 page.ts 定好交进来：曝光按它反算，没影子的墙画出来正好是它 */
   // 强弱只看比例（曝光按墙反算）：天光、环境光给足（白屋子到处反光），影子是灰的不是黑的
-  const I = { sun: 0.62, lamp: 0.66, fill: 0.12, ambTop: 0.8, ambBot: 0.6 };
+  // 太阳低的时候照进屋里最深、最亮（早晚的影子最实），正午太阳高，照进来的少，屋里反光为主——太阳的强弱跟着高度角走
+  const I = { sunLow: 1.62, sunNoon: 0.58, lamp: 0.84, fill: 0.12, ambTop: 0.8, ambBot: 0.6 };
   function setLight(l: DayLight, o2: { flicker?: number; wallHex: string }) {
     const sunOn = l.sun > 0.001, lampOn = l.lamp > 0.001;
     const sd = dirOf(l.az, l.el), ld = dirOf(l.lampAz, l.lampEl);
@@ -264,7 +265,8 @@ export function createShelf(canvas: HTMLCanvasElement, items: ShelfItem[], o: { 
     if (!SL.lamp.dir.equals(ld)) { SL.lamp.dir.copy(ld); SL.lamp.dirty = true; }
     SL.sun.on = sunOn; SL.lamp.on = lampOn;
     const fk = o2.flicker ?? 1;
-    const sc = l.sunCol.map((v) => v * I.sun * l.sun) as [number, number, number];
+    const sunI = I.sunLow + (I.sunNoon - I.sunLow) * Math.min(1, Math.max(0, (l.el - 9) / 47));
+    const sc = l.sunCol.map((v) => v * sunI * l.sun) as [number, number, number];
     const lc = l.lampCol.map((v) => v * I.lamp * l.lamp * fk) as [number, number, number];
     // 天光、环境光：白天是天的颜色，夜里是灯照满屋子反回来的暖光
     const fc = l.skyCol.map((v) => v * I.fill) as [number, number, number];

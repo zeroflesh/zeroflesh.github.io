@@ -44,8 +44,10 @@ function juicer(): Prop {
   const half: [number, number][] = [];
   for (let k = 0; k <= 22; k++) { const a = (k / 22) * Math.PI / 2; half.push([1.85 * Math.cos(a), 1.5 * Math.sin(a)]); }
   const orange = lathe(fillet([[0, 0, 0], [1.72, 0, 0.16], ...half.map(([r, y]) => [r, y, 0] as [number, number, number])], 5).filter((p, k, a) => k === 0 || Math.hypot(p[0] - a[k - 1][0], p[1] - a[k - 1][1]) > 1e-4), 96);
-  const o = xform(orange, { rz: -0.24, rx: 0.1, t: [-0.12, 3.05, 0.05] });
-  return settle([{ m: merge(dish, ream, tab), mat: 'clay' }, { m: o, mat: 'orange' }], 3.0);
+  const pith = torus(1.76, 0.085, 0, Math.PI * 2, 96, 10);
+  const pithM = xform(pith, { rx: Math.PI / 2, t: [0, 0.07, 0] });
+  const place = (m: Mesh) => xform(m, { rz: -0.24, rx: 0.1, t: [-0.12, 3.05, 0.05] });
+  return settle([{ m: merge(dish, ream, tab, place(pithM)), mat: 'clay' }, { m: place(orange), mat: 'orange' }], 3.0);
 }
 
 /** 02 英寸照妖镜：一面带座的小圆镜，镜面一道斜光（镜面是很淡的天色，不是朱红） */

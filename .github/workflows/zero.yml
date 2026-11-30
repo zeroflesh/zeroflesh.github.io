@@ -162,6 +162,30 @@ jobs:
           path: preview/${{ matrix.engine }}/v39
           if-no-files-found: ignore
 
+      # v3.9 的结果先提交回分支（_shots/预览/），不等后面首页那几个小时的验收；在单独的工作区里提交，不碰这台机器上的源码
+      - name: v3.9 结果先提交回分支（${{ matrix.engine }}）
+        if: always()
+        run: |
+          e="${{ matrix.engine }}"; B="${GITHUB_REF_NAME}"; D="_shots/预览"; W="$RUNNER_TEMP/v39wt"
+          [ -d "preview/$e/v39" ] || { echo "没有 v3.9 的结果"; exit 0; }
+          git config --global user.name "$(git log -1 --format=%an)"
+          git config --global user.email "$(git log -1 --format=%ae)"
+          for i in 1 2 3 4 5; do
+            git fetch -q origin "$B"
+            rm -rf "$W"; git worktree prune
+            git worktree add -q --detach "$W" "origin/$B"
+            mkdir -p "$W/$D/v39-$e"
+            cp "preview/$e/v39/v39-$e.json" "preview/$e/v39/v39-$e.md" "$W/$D/" 2>/dev/null || true
+            cp preview/$e/v39/24个钟点-$e.jpg preview/$e/v39/标题-*-$e.png preview/$e/v39/没有WebGL-$e*.png "$W/$D/v39-$e/" 2>/dev/null || true
+            rmdir "$W/$D/v39-$e" 2>/dev/null || true
+            git -C "$W" add -A "$D"
+            if git -C "$W" diff --cached --quiet; then echo "没有要提交的"; exit 0; fi
+            git -C "$W" commit -q -m "零肉身造物：v3.9 验收结果（$e，源码 ${GITHUB_SHA::7}）"
+            if git -C "$W" push -q origin "HEAD:$B"; then echo "提交了"; exit 0; fi
+            sleep $((RANDOM % 9 + 4))
+          done
+          echo "::warning::v3.9 结果没提交上去（推了 5 次）"
+
       - name: v3.4 验收（重叠检查、名字、电脑跟线上比一个数不差、黑屏回归；${{ matrix.engine }}）
         working-directory: _zero
         env:
@@ -383,7 +407,7 @@ jobs:
               rmdir "$D/v38-$e" 2>/dev/null || true
               # v3.9：结果、24 个钟点的拼图、标题两种字（钉钟点那几十张大图只留在工作流的 artifact 里，不进仓库）
               cp preview/$e/v39/v39-$e.json preview/$e/v39/v39-$e.md "$D/" 2>/dev/null || true
-              mkdir -p "$D/v39-$e" && cp preview/$e/v39/24个钟点-$e.jpg preview/$e/v39/标题-*-$e.png "$D/v39-$e/" 2>/dev/null || true
+              mkdir -p "$D/v39-$e" && cp preview/$e/v39/24个钟点-$e.jpg preview/$e/v39/标题-*-$e.png preview/$e/v39/没有WebGL-$e*.png "$D/v39-$e/" 2>/dev/null || true
               rmdir "$D/v39-$e" 2>/dev/null || true
             done
             mkdir -p "$D/真点" && cp preview/webkit/真点/* "$D/真点/" 2>/dev/null || true

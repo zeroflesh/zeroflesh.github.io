@@ -246,7 +246,11 @@ cells.forEach((c, i) => {
 // —— 起 ——
 function fallback(why: string) {
   host?.setAttribute('data-state', 'fallback');
-  (window as unknown as { __shelf: unknown }).__shelf = { ready: false, fallback: why, frames: () => 0 };
+  const l = () => lightNow();
+  (window as unknown as { __shelf: unknown }).__shelf = {
+    ready: false, fallback: why, frames: () => 0, settled: () => true, anim: () => null, boxes: () => [],
+    light: () => { const x = l(); return { az: x.az, el: x.el, sun: x.sun, lamp: x.lamp, key: x.lamp > 0.5 ? 'lamp' : 'sun', lampAz: x.lampAz, lampEl: x.lampEl, wall: x.hex, m: x.m, flicker: 1 }; },
+  };
 }
 async function boot() {
   if (!host || !canvas) return;
@@ -263,7 +267,7 @@ async function boot() {
     shelf = mod.createShelf(canvas, items, { tier: tierNow, dpr: pickDpr(tierNow), aa: pickDpr(tierNow) < 2.5 });
   } catch { return fallback('init'); }
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); host.setAttribute('data-state', 'fallback'); }, false);
-  canvas.addEventListener('webglcontextrestored', () => { location.reload(); }, false);
+  canvas.addEventListener('webglcontextrestored', () => { pendingLayout = true; settle = 'none'; host.setAttribute('data-state', 'ready'); kick(); }, false);
   const L = measure();
   if (!L) return fallback('layout');
   shelf.layout(L, pickDpr(tierNow));

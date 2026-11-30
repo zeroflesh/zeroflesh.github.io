@@ -181,24 +181,42 @@ const settle = (page) => page.waitForFunction(() => window.__shelf.settled(), nu
 
 const SIZES = [{ w: 390, h: 844, tag: '手机390' }, { w: 1440, h: 900, tag: '电脑1440' }];
 
+// 这个内核在这台机器上有没有 WebGL（工作流上的 Firefox 没有：货架是白格子，3D 那几部分跳过）
+let GL = true;
+{
+  const ctx = await newCtx(390, 844);
+  const page = await open(ctx, '?t=10:00&sweep=0', { wait: 'ready' });
+  GL = await page.evaluate(() => !window.__shelf.fallback);
+  if (!GL) {
+    note(`${ENGINE} 在这台机器上没有 WebGL（${await page.evaluate(() => window.__shelf.fallback)}）：货架是白格子；钉钟点、影子对、24 个整点、静、对齐、第一帧这几样跳过，入口、没有 WebGL、别的页照跑`);
+    await page.screenshot({ path: `${out}/没有WebGL-${ENGINE}-本来就没有.png`, fullPage: true });
+  }
+  await ctx.close();
+}
+const need3D = (part) => { if (!GL && ['shots', 'day', 'shadow', 'hours', 'still', 'align', 'first'].includes(part)) return false; return ONLY.includes(part); };
+
 // ———————————————— shots + day ————————————————
-if (ONLY.includes('shots') || ONLY.includes('day')) {
+if (need3D('shots') || need3D('day')) {
   console.log('钉钟点截图、是白天');
   for (const sz of SIZES) for (const lang of ['zh', 'en']) {
     const ctx = await newCtx(sz.w, sz.h);
     for (const t of TIMES) {
       const page = await open(ctx, `?t=${t}&sweep=0&tier=high&lang=${lang}`);
+      const k = await page.evaluate(() => devicePixelRatio);
+      const l = await light(page);
+      // 墙上的点（货架外）：顶栏底下、页头上面那一截空白，左中右各取三处
+      const g0 = await geo(page);
+      const top = await shot(page);
+      const pts = [6, Math.round(sz.w / 2), sz.w - 6].flatMap((x) => [8, 14, 20].map((dy) => [x, Math.round(g0.headTop + dy)]));
+      const cols = await A('at', top, pts, k);
+      // 交出去看的图：手机从页顶截到货架底（标题、货架都在），电脑一屏
       if (sz.w < 600) await showShelf(page);
       const g = await geo(page);
-      const l = await light(page);
-      const k = await page.evaluate(() => devicePixelRatio);
       const png = await shot(page);
-      if (ONLY.includes('shots')) await page.screenshot({ path: `${out}/钟点-${ENGINE}-${sz.tag}-${lang}-${t.replace(':', '')}.jpg`, type: 'jpeg', quality: 88 });
-      // 墙上的点：货架外——页面两边的空白（手机：页边 6 像素；电脑：左栏右边那条缝），竖着取三处
-      const xs = sz.w < 600 ? [5, sz.w - 5] : [g.cells[0] ? Math.max(6, g.cv.x - 20) : 6, 8];
-      const ys = [0.25, 0.5, 0.75].map((f) => Math.round(g.vh * f));
-      const pts = xs.flatMap((x) => ys.map((y) => [x, y]));
-      const cols = await A('at', png, pts, k);
+      if (need3D('shots')) {
+        if (sz.w < 600) await page.screenshot({ path: `${out}/钟点-${ENGINE}-${sz.tag}-${lang}-${t.replace(':', '')}.jpg`, type: 'jpeg', quality: 86, fullPage: true, clip: { x: 0, y: 0, width: sz.w, height: Math.ceil(g.sy + g.shelf.y + g.shelf.h + 8) } });
+        else await page.screenshot({ path: `${out}/钟点-${ENGINE}-${sz.tag}-${lang}-${t.replace(':', '')}.jpg`, type: 'jpeg', quality: 88 });
+      }
       const wallHex = l.wall, wallL = lum(hexRgb(wallHex));
       const ls = cols.map(lum);
       const night = l.lamp > 0.5;
@@ -211,18 +229,18 @@ if (ONLY.includes('shots') || ONLY.includes('day')) {
       const sat = await A('sat', png, k, skip);
       const row = { size: sz.tag, lang, t, night, wall: wallHex, wallL: +wallL.toFixed(4), minL: +minL.toFixed(4), sat: { bad: sat.bad, red: sat.red, where: sat.where }, errs: page.errs.slice(0, 3) };
       res.day.push(row);
-      if (ONLY.includes('day')) {
+      if (need3D('day')) {
         if (minL < (night ? 0.78 : 0.9)) fail(`是白天 ${sz.tag} ${lang} ${t}：墙的相对亮度 ${minL.toFixed(3)}（${night ? '夜里要 ≥ 0.78' : '白天要 ≥ 0.9'}）`);
         if (sat.bad > Math.max(4, sat.n * 0.00002)) fail(`是白天 ${sz.tag} ${lang} ${t}：朱红以外的饱和颜色 ${sat.bad} 个像素（比如 ${JSON.stringify(sat.where)}）`);
       }
       if (page.errs.length) fail(`${sz.tag} ${lang} ${t}：页面报错 ${page.errs[0]}`);
-      console.log(`  ${sz.tag} ${lang} ${t}：墙 ${wallHex}（${minL.toFixed(3)}），${night ? '灯' : '太阳'} 方位 ${l.az.toFixed(1)}° 高 ${l.el.toFixed(1)}°；朱红 ${sat.red} 个像素，别的饱和色 ${sat.bad}`);
+      console.log(`  ${sz.tag} ${lang} ${t}：墙 ${wallHex}（${minL.toFixed(3)}），${night ? `灯 方位 ${l.lampAz}° 高 ${l.lampEl}°` : `太阳 方位 ${l.az.toFixed(1)}° 高 ${l.el.toFixed(1)}°`}；朱红 ${sat.red} 个像素，别的饱和色 ${sat.bad}`);
       await page.close();
     }
     await ctx.close();
     save();
   }
-  if (ONLY.includes('shots')) {
+  if (need3D('shots')) {
     // 标题两种字：楷书（默认）、细黑（?title=hei）
     const ctx = await newCtx(390, 844, { dpr: 3 });
     for (const [q, tag] of [['', '楷书'], ['&title=hei', '细黑']]) {
@@ -239,7 +257,7 @@ if (ONLY.includes('shots') || ONLY.includes('day')) {
 // ———————————————— shadow ————————————————
 // 每格单独量：货架上只摆这一样（?solo=），别的五样先藏起来——早晚太阳斜着照（07:00 方位 −66°），邻居的影子会拖进这一格的那一条里，
 // 量出来的就不是「这一样的影子往哪倒」了。整排都摆着的量法也照样量一遍，写进报告，不判。
-if (ONLY.includes('shadow')) {
+if (need3D('shadow')) {
   console.log('影子对');
   const strips = (g, bx, i) => {
     const b = bx[i], c = g.cells[i].cell, sw = b.w * 0.6;
@@ -293,7 +311,7 @@ if (ONLY.includes('shadow')) {
 }
 
 // ———————————————— hours：24 个整点 ————————————————
-if (ONLY.includes('hours')) {
+if (need3D('hours')) {
   console.log('24 个整点：数得到影子、字不压影子、拼图');
   const ctx = await newCtx(390, 844, { dpr: 2 });
   const list = [];
@@ -318,7 +336,8 @@ if (ONLY.includes('hours')) {
     const worst = Math.min(...lows.map((x) => x.low));
     // 数得到影子：货架那块里比墙暗 6% 以上的像素
     const dk = await A('dark', bare, [{ x: 0, y: 0, w: clip.width, h: clip.height }], k, wallL, 0.94);
-    const row = { t, key: l.lamp > 0.5 ? '灯' : '太阳', az: +l.az.toFixed(1), el: +l.el.toFixed(1), wall: l.wall, labelLow: +(worst / wallL).toFixed(4), labels: labelRects.length, darkFrac: +(dk[0].n / Math.max(1, dk[0].of)).toFixed(4) };
+    const lampKey = l.lamp > 0.5;
+    const row = { t, key: lampKey ? '灯' : '太阳', az: +(lampKey ? l.lampAz : l.az).toFixed(1), el: +(lampKey ? l.lampEl : l.el).toFixed(1), wall: l.wall, labelLow: +(worst / wallL).toFixed(4), labels: labelRects.length, darkFrac: +(dk[0].n / Math.max(1, dk[0].of)).toFixed(4) };
     res.hours.push(row);
     if (row.labelLow < 0.97) fail(`字压影子 ${t}：字背后最暗的那一点是墙的 ${(row.labelLow * 100).toFixed(1)}%（要 ≥ 97%）`);
     if (row.labels < 12) fail(`字压影子 ${t}：只量到 ${row.labels} 块字（货架没整个在画面里）`);
@@ -333,7 +352,7 @@ if (ONLY.includes('hours')) {
 }
 
 // ———————————————— still：静、点太阳 ————————————————
-if (ONLY.includes('still')) {
+if (need3D('still')) {
   console.log('静、点太阳');
   const ctx = await newCtx(390, 844);
   const page = await open(ctx, '?t=10:00&sweep=0');
@@ -431,7 +450,7 @@ if (ONLY.includes('links')) {
 }
 
 // ———————————————— align：对齐、不横向溢出 ————————————————
-if (ONLY.includes('align')) {
+if (need3D('align')) {
   console.log('对齐');
   for (const [w, h] of [[390, 844], [768, 1024], [1440, 900]]) for (const lang of ['zh', 'en']) {
     const ctx = await newCtx(w, h);
@@ -515,7 +534,7 @@ if (ONLY.includes('others')) {
 }
 
 // ———————————————— first：货架第一帧 ————————————————
-if (ONLY.includes('first')) {
+if (need3D('first')) {
   console.log('货架第一帧（从 DOMContentLoaded 算）');
   const runs = [['电脑 1440×900', 1440, 900, false, 1000], ['手机 390×844' + (ENGINE === 'chromium' ? ` CPU 降速 ${CPU} 倍` : ''), 390, 844, true, 2500]];
   for (const [label, w, h, cpu, limit] of runs) {
