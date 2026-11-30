@@ -1,0 +1,1200 @@
+{
+ "engine": "chromium",
+ "base": "http://127.0.0.1:4321",
+ "before": "https://zeroflesh.github.io",
+ "at": "2026-11-30T20:37:42.910Z",
+ "kaitian": [
+  {
+   "lang": "zh",
+   "size": "1440x900",
+   "after": {
+    "meanLuma": 27.7,
+    "meanLin": 0.02891,
+    "satPx": 412693,
+    "inRange": 1,
+    "outPx": 0,
+    "sunPx": 55646,
+    "outSample": [],
+    "belowP99": 9.9,
+    "belowMax": 11,
+    "belowMean": 8.62,
+    "horizon": 680.2396251179448,
+    "sun": [
+     302,
+     225,
+     155
+    ],
+    "reflText": {
+     "n": 309600,
+     "mean": 0,
+     "p999": 0,
+     "big": 0,
+     "bigFrac": 0
+    },
+    "errs": []
+   },
+   "before": {
+    "meanLuma": 27.7,
+    "meanLin": 0.02891,
+    "satPx": 412692,
+    "inRange": 1,
+    "outPx": 0,
+    "sunPx": 55647,
+    "outSample": [],
+    "belowP99": 9.9,
+    "belowMax": 11,
+    "belowMean": 8.62,
+    "horizon": 680.2396251179448,
+    "sun": [
+     302,
+     225,
+     155
+    ],
+    "reflText": {
+     "n": 309600,
+     "mean": 0,
+     "p999": 0,
+     "big": 0,
+     "bigFrac": 0
+    },
+    "errs": []
+   },
+   "drop": 0,
+   "beforeDark": true
+  },
+  {
+   "lang": "en",
+   "size": "1440x900",
+   "after": {
+    "meanLuma": 27.16,
+    "meanLin": 0.02773,
+    "satPx": 401352,
+    "inRange": 1,
+    "outPx": 0,
+    "sunPx": 55629,
+    "outSample": [],
+    "belowP99": 9.9,
+    "belowMax": 50.3,
+    "belowMean": 8.62,
+    "horizon": 680.2396251179448,
+    "sun": [
+     302,
+     225,
+     155
+    ],
+    "reflText": {
+     "n": 309600,
+     "mean": 0.001,
+     "p999": 0,
+     "big": 4,
+     "bigFrac": 0.000013
+    },
+    "errs": []
+   },
+   "before": {
+    "meanLuma": 27.16,
+    "meanLin": 0.02773,
+    "satPx": 401352,
+    "inRange": 1,
+    "outPx": 0,
+    "sunPx": 55626,
+    "outSample": [],
+    "belowP99": 9.9,
+    "belowMax": 50.3,
+    "belowMean": 8.62,
+    "horizon": 680.2396251179448,
+    "sun": [
+     302,
+     225,
+     155
+    ],
+    "reflText": {
+     "n": 309600,
+     "mean": 0.001,
+     "p999": 0,
+     "big": 4,
+     "bigFrac": 0.000013
+    },
+    "errs": []
+   },
+   "drop": 0,
+   "beforeDark": true
+  }
+ ],
+ "go": [
+  {
+   "lang": "zh",
+   "act": 2,
+   "name": {
+    "n": 2162,
+    "rgb": [
+     208,
+     188,
+     147
+    ],
+    "hue": 41.3,
+    "sat": 0.294
+   },
+   "go": {
+    "n": 393,
+    "rgb": [
+     191,
+     154,
+     107
+    ],
+    "hue": 33.6,
+    "sat": 0.436
+   },
+   "boxes": {
+    "name": {
+     "x": 815.1786813678509,
+     "y": 154.45367409963254,
+     "w": 113.75999999999999,
+     "h": 33.119999999999976
+    },
+    "go": {
+     "x": 846.9306813678509,
+     "y": 198.48567409963258,
+     "w": 50.25599999999997,
+     "h": 22.175999999999988
+    }
+   },
+   "dh": 7.7
+  },
+  {
+   "lang": "zh",
+   "act": 3,
+   "name": {
+    "n": 3574,
+    "rgb": [
+     231,
+     167,
+     207
+    ],
+    "hue": 321.6,
+    "sat": 0.277
+   },
+   "go": {
+    "n": 325,
+    "rgb": [
+     202,
+     114,
+     158
+    ],
+    "hue": 329.8,
+    "sat": 0.436
+   },
+   "boxes": {
+    "name": {
+     "x": 312.2961195207594,
+     "y": 329.44096581145504,
+     "w": 191.51999999999998,
+     "h": 33.120000000000005
+    },
+    "go": {
+     "x": 382.92811952075937,
+     "y": 373.4729658114551,
+     "w": 50.25599999999997,
+     "h": 22.17599999999993
+    }
+   },
+   "dh": 8.2
+  },
+  {
+   "lang": "zh",
+   "act": 4,
+   "name": {
+    "n": 1789,
+    "rgb": [
+     155,
+     193,
+     200
+    ],
+    "hue": 188.1,
+    "sat": 0.225
+   },
+   "go": {
+    "n": 495,
+    "rgb": [
+     111,
+     165,
+     178
+    ],
+    "hue": 190.6,
+    "sat": 0.375
+   },
+   "boxes": {
+    "name": {
+     "x": 1136.20334333855,
+     "y": 135.64867850954582,
+     "w": 74.87999999999988,
+     "h": 33.120000000000005
+    },
+    "go": {
+     "x": 1148.5153433385499,
+     "y": 179.68067850954571,
+     "w": 50.25599999999986,
+     "h": 22.176000000000045
+    }
+   },
+   "dh": 2.5
+  },
+  {
+   "lang": "zh",
+   "act": 5,
+   "name": {
+    "n": 880,
+    "rgb": [
+     237,
+     172,
+     165
+    ],
+    "hue": 5.2,
+    "sat": 0.303
+   },
+   "go": {
+    "n": 282,
+    "rgb": [
+     199,
+     108,
+     105
+    ],
+    "hue": 1.6,
+    "sat": 0.469
+   },
+   "boxes": {
+    "name": {
+     "x": 969.8939128372842,
+     "y": 251.1999731464495,
+     "w": 74.88000000000011,
+     "h": 33.120000000000005
+    },
+    "go": {
+     "x": 982.2059128372844,
+     "y": 295.2344384413969,
+     "w": 50.25599999999986,
+     "h": 22.176000000000045
+    }
+   },
+   "dh": 3.6
+  },
+  {
+   "lang": "zh",
+   "act": 6,
+   "name": {
+    "n": 1254,
+    "rgb": [
+     204,
+     198,
+     235
+    ],
+    "hue": 248.8,
+    "sat": 0.156
+   },
+   "go": {
+    "n": 326,
+    "rgb": [
+     147,
+     139,
+     210
+    ],
+    "hue": 245.8,
+    "sat": 0.339
+   },
+   "boxes": {
+    "name": {
+     "x": 380.5796822553805,
+     "y": 361.6326231445069,
+     "w": 74.88,
+     "h": 33.12000000000006
+    },
+    "go": {
+     "x": 392.8916822553805,
+     "y": 405.66497221841377,
+     "w": 50.25599999999997,
+     "h": 22.175999999999988
+    }
+   },
+   "dh": 3
+  },
+  {
+   "lang": "en",
+   "act": 2,
+   "name": {
+    "n": 5948,
+    "rgb": [
+     188,
+     158,
+     111
+    ],
+    "hue": 37.1,
+    "sat": 0.409
+   },
+   "go": {
+    "n": 609,
+    "rgb": [
+     204,
+     177,
+     138
+    ],
+    "hue": 36,
+    "sat": 0.322
+   },
+   "boxes": {
+    "name": {
+     "x": 673.4368631860327,
+     "y": 154.45367409963254,
+     "w": 397.24363636363637,
+     "h": 33.119999999999976
+    },
+    "go": {
+     "x": 827.3630450042144,
+     "y": 198.48567409963258,
+     "w": 89.39127272727285,
+     "h": 22.175999999999988
+    }
+   },
+   "dh": 1.1
+  },
+  {
+   "lang": "en",
+   "act": 3,
+   "name": {
+    "n": 4221,
+    "rgb": [
+     215,
+     135,
+     183
+    ],
+    "hue": 323.9,
+    "sat": 0.374
+   },
+   "go": {
+    "n": 495,
+    "rgb": [
+     213,
+     143,
+     182
+    ],
+    "hue": 326.3,
+    "sat": 0.33
+   },
+   "boxes": {
+    "name": {
+     "x": 204.93430133894137,
+     "y": 329.44096581145504,
+     "w": 406.24363636363626,
+     "h": 33.120000000000005
+    },
+    "go": {
+     "x": 363.36048315712304,
+     "y": 373.4729658114551,
+     "w": 89.39127272727274,
+     "h": 22.17599999999993
+    }
+   },
+   "dh": 2.4
+  },
+  {
+   "lang": "en",
+   "act": 4,
+   "name": {
+    "n": 5768,
+    "rgb": [
+     111,
+     161,
+     171
+    ],
+    "hue": 189,
+    "sat": 0.347
+   },
+   "go": {
+    "n": 821,
+    "rgb": [
+     136,
+     180,
+     189
+    ],
+    "hue": 189.9,
+    "sat": 0.281
+   },
+   "boxes": {
+    "name": {
+     "x": 1025.5278887930956,
+     "y": 135.64867850954582,
+     "w": 296.2309090909089,
+     "h": 33.120000000000005
+    },
+    "go": {
+     "x": 1128.9477069749137,
+     "y": 179.68067850954571,
+     "w": 89.39127272727251,
+     "h": 22.176000000000045
+    }
+   },
+   "dh": 0.9
+  },
+  {
+   "lang": "en",
+   "act": 5,
+   "name": {
+    "n": 1952,
+    "rgb": [
+     221,
+     133,
+     129
+    ],
+    "hue": 2,
+    "sat": 0.415
+   },
+   "go": {
+    "n": 479,
+    "rgb": [
+     210,
+     137,
+     135
+    ],
+    "hue": 1.1,
+    "sat": 0.354
+   },
+   "boxes": {
+    "name": {
+     "x": 870.4684582918297,
+     "y": 251.19504069360863,
+     "w": 273.730909090909,
+     "h": 33.12000000000006
+    },
+    "go": {
+     "x": 962.6382764736479,
+     "y": 295.22944296122836,
+     "w": 89.39127272727274,
+     "h": 22.1760000000001
+    }
+   },
+   "dh": 0.9
+  },
+  {
+   "lang": "en",
+   "act": 6,
+   "name": {
+    "n": 1876,
+    "rgb": [
+     164,
+     156,
+     218
+    ],
+    "hue": 246.6,
+    "sat": 0.281
+   },
+   "go": {
+    "n": 505,
+    "rgb": [
+     172,
+     165,
+     220
+    ],
+    "hue": 246,
+    "sat": 0.249
+   },
+   "boxes": {
+    "name": {
+     "x": 332.81422770992594,
+     "y": 361.6320760910845,
+     "w": 170.41090909090912,
+     "h": 33.12000000000006
+    },
+    "go": {
+     "x": 373.3240458917441,
+     "y": 405.6638772971367,
+     "w": 89.39127272727274,
+     "h": 22.17599999999993
+    }
+   },
+   "dh": 0.6
+  }
+ ],
+ "foot": [
+  {
+   "lang": "zh",
+   "size": "1440x900",
+   "rest": {
+    "shift": 0,
+    "top": 900,
+    "vh": 900,
+    "hidden": true
+   },
+   "bottom": {
+    "shift": 401,
+    "lines": [
+     {
+      "t": "零肉身造物|Zero-Flesh Creation",
+      "h": 29,
+      "fs": 14,
+      "wrapped": false,
+      "over": false
+     },
+     {
+      "t": "一家彻底摒弃了碳基雇员的纯硅基作坊",
+      "h": 24,
+      "fs": 12,
+      "wrapped": false,
+      "over": false
+     },
+     {
+      "t": "Send a pigeon (email)飞鸽传书（发邮件）",
+      "h": 44,
+      "fs": 9.5,
+      "wrapped": false,
+      "over": false
+     },
+     {
+      "t": "可观测宇宙 › 拉尼亚凯亚超星系团 › 银河系 郊区第三颗蓝色水球",
+      "h": 22,
+      "fs": 11,
+      "wrapped": false,
+      "over": false
+     }
+    ],
+    "mail": {
+     "top": 608.390625,
+     "bottom": 652.390625,
+     "h": 44,
+     "hit": true
+    },
+    "lastBottom": 707,
+    "room": 193
+   },
+   "errs": []
+  },
+  {
+   "lang": "en",
+   "size": "1440x900",
+   "rest": {
+    "shift": 0,
+    "top": 900,
+    "vh": 900,
+    "hidden": true
+   },
+   "bottom": {
+    "shift": 407,
+    "lines": [
+     {
+      "t": "Zero-Flesh Creation",
+      "h": 25,
+      "fs": 12,
+      "wrapped": false,
+      "over": false
+     },
+     {
+      "t": "A workshop that let every carbon-based employee go.",
+      "h": 19,
+      "fs": 9.5,
+      "wrapped": false,
+      "over": false
+     },
+     {
+      "t": "Pure silicon.",
+      "h": 19,
+      "fs": 9.5,
+      "wrapped": false,
+      "over": false
+     },
+     {
+      "t": "Send a pigeon (email)飞鸽传书（发邮件）",
+      "h": 44,
+      "fs": 9.5,
+      "wrapped": false,
+      "over": false
+     },
+     {
+      "t": "Observable Universe › Laniakea Supercluster › Milky Way, the quiet suburbs › the third blue marble",
+      "h": 18,
+      "fs": 9,
+      "wrapped": false,
+      "over": false
+     }
+    ],
+    "mail": {
+     "top": 612.1875,
+     "bottom": 656.1875,
+     "h": 44,
+     "hit": true
+    },
+    "lastBottom": 707,
+    "room": 193
+   },
+   "errs": []
+  },
+  {
+   "lang": "zh",
+   "size": "375x667",
+   "rest": {
+    "shift": 0,
+    "top": 667,
+    "vh": 667,
+    "hidden": true
+   },
+   "bottom": {
+    "shift": 389,
+    "lines": [
+     {
+      "t": "零肉身造物|Zero-Flesh Creation",
+      "h": 27,
+      "fs": 13,
+      "wrapped": false,
+      "over": false
+     },
+     {
+      "t": "一家彻底摒弃了碳基雇员的纯硅基作坊",
+      "h": 22,
+      "fs": 11,
+      "wrapped": false,
+      "over": false
+     },
+     {
+      "t": "Send a pigeon (email)飞鸽传书（发邮件）",
+      "h": 44,
+      "fs": 9,
+      "wrapped": false,
+      "over": false
+     },
+     {
+      "t": "可观测宇宙 › 拉尼亚凯亚超星系团 › 银河系 郊区第三颗蓝色水球",
+      "h": 20,
+      "fs": 10,
+      "wrapped": false,
+      "over": false
+     }
+    ],
+    "mail": {
+     "top": 377.296875,
+     "bottom": 421.296875,
+     "h": 44,
+     "hit": true
+    },
+    "lastBottom": 474,
+    "room": 193
+   },
+   "errs": []
+  },
+  {
+   "lang": "en",
+   "size": "375x667",
+   "rest": {
+    "shift": 0,
+    "top": 667,
+    "vh": 667,
+    "hidden": true
+   },
+   "bottom": {
+    "shift": 406,
+    "lines": [
+     {
+      "t": "Zero-Flesh Creation",
+      "h": 23,
+      "fs": 11,
+      "wrapped": false,
+      "over": false
+     },
+     {
+      "t": "A workshop that let every carbon-based employee go.",
+      "h": 15,
+      "fs": 7.68,
+      "wrapped": false,
+      "over": false
+     },
+     {
+      "t": "Pure silicon.",
+      "h": 16,
+      "fs": 8,
+      "wrapped": false,
+      "over": false
+     },
+     {
+      "t": "Send a pigeon (email)飞鸽传书（发邮件）",
+      "h": 44,
+      "fs": 9,
+      "wrapped": false,
+      "over": false
+     },
+     {
+      "t": "Observable Universe › Laniakea Supercluster ›",
+      "h": 16,
+      "fs": 8,
+      "wrapped": false,
+      "over": false
+     },
+     {
+      "t": "Milky Way, the quiet suburbs › the third blue marble",
+      "h": 15,
+      "fs": 7.68,
+      "wrapped": false,
+      "over": false
+     }
+    ],
+    "mail": {
+     "top": 365.46875,
+     "bottom": 409.46875,
+     "h": 44,
+     "hit": true
+    },
+    "lastBottom": 474,
+    "room": 193
+   },
+   "errs": []
+  }
+ ],
+ "strokes": [
+  {
+   "id": "a2",
+   "P": 1.88,
+   "full": {
+    "a": 1748,
+    "b": 1748,
+    "iou": 1,
+    "cover": 1
+   },
+   "static": {
+    "n": 496,
+    "bright": 0,
+    "cover": 1,
+    "dbg": null
+   }
+  },
+  {
+   "id": "a3",
+   "P": 2.88,
+   "full": {
+    "a": 2485,
+    "b": 2485,
+    "iou": 1,
+    "cover": 1
+   },
+   "static": {
+    "n": 1176,
+    "bright": 0,
+    "cover": 1,
+    "dbg": null
+   }
+  },
+  {
+   "id": "a4",
+   "P": 3.88,
+   "full": {
+    "a": 1508,
+    "b": 1508,
+    "iou": 1,
+    "cover": 1
+   },
+   "static": {
+    "n": 401,
+    "bright": 0,
+    "cover": 1,
+    "dbg": null
+   }
+  },
+  {
+   "id": "a5",
+   "P": 4.88,
+   "full": {
+    "a": 614,
+    "b": 614,
+    "iou": 1,
+    "cover": 1
+   },
+   "static": {
+    "n": 389,
+    "bright": 0,
+    "cover": 1,
+    "dbg": null
+   }
+  },
+  {
+   "id": "a6",
+   "P": 5.88,
+   "full": {
+    "a": 872,
+    "b": 872,
+    "iou": 1,
+    "cover": 1
+   },
+   "static": {
+    "n": 411,
+    "bright": 0,
+    "cover": 1,
+    "dbg": null
+   }
+  },
+  {
+   "id": "motto",
+   "P": 7,
+   "full": {
+    "a": 8923,
+    "b": 8923,
+    "iou": 1,
+    "cover": 1
+   },
+   "static": {
+    "n": 2536,
+    "bright": 0,
+    "cover": 1,
+    "dbg": null
+   }
+  },
+  {
+   "id": "s0",
+   "P": 7,
+   "full": {
+    "a": 275,
+    "b": 275,
+    "iou": 1,
+    "cover": 1
+   },
+   "static": {
+    "n": 139,
+    "bright": 0,
+    "cover": 1,
+    "dbg": null
+   }
+  },
+  {
+   "id": "s1",
+   "P": 7,
+   "full": {
+    "a": 998,
+    "b": 998,
+    "iou": 1,
+    "cover": 1
+   },
+   "static": {
+    "n": 307,
+    "bright": 0,
+    "cover": 1,
+    "dbg": null
+   }
+  },
+  {
+   "id": "s2",
+   "P": 7,
+   "full": {
+    "a": 297,
+    "b": 297,
+    "iou": 1,
+    "cover": 1
+   },
+   "static": {
+    "n": 101,
+    "bright": 0,
+    "cover": 1,
+    "dbg": null
+   }
+  },
+  {
+   "id": "s3",
+   "P": 7,
+   "full": {
+    "a": 228,
+    "b": 228,
+    "iou": 1,
+    "cover": 1
+   },
+   "static": {
+    "n": 110,
+    "bright": 0,
+    "cover": 1,
+    "dbg": null
+   }
+  },
+  {
+   "id": "s4",
+   "P": 7,
+   "full": {
+    "a": 335,
+    "b": 335,
+    "iou": 1,
+    "cover": 1
+   },
+   "static": {
+    "n": 116,
+    "bright": 0,
+    "cover": 1,
+    "dbg": null
+   }
+  }
+ ],
+ "reverse": [
+  {
+   "act": 2,
+   "P": {
+    "forward": 1.72,
+    "back": 1.72
+   },
+   "frame": {
+    "n": 1296000,
+    "mean": 0,
+    "p999": 0,
+    "big": 0,
+    "bigFrac": 0
+   },
+   "text": {
+    "a": 866,
+    "b": 866,
+    "iou": 1,
+    "cover": 1
+   }
+  },
+  {
+   "act": 3,
+   "P": {
+    "forward": 2.72,
+    "back": 2.72
+   },
+   "frame": {
+    "n": 1296000,
+    "mean": 0,
+    "p999": 0,
+    "big": 1,
+    "bigFrac": 0.000001
+   },
+   "text": {
+    "a": 1446,
+    "b": 1446,
+    "iou": 1,
+    "cover": 1
+   }
+  }
+ ],
+ "en": [
+  {
+   "act": 1,
+   "diff": {
+    "n": 1291442,
+    "mean": 0.001,
+    "p999": 0,
+    "big": 10,
+    "bigFrac": 0.000008
+   },
+   "skip": 1,
+   "text": {
+    "a": 4629,
+    "b": 4629,
+    "iou": 1
+   }
+  },
+  {
+   "act": 2,
+   "diff": {
+    "n": 1282992,
+    "mean": 0,
+    "p999": 0,
+    "big": 0,
+    "bigFrac": 0
+   },
+   "skip": 3,
+   "text": {
+    "a": 4263,
+    "b": 4263,
+    "iou": 1
+   }
+  },
+  {
+   "act": 3,
+   "diff": {
+    "n": 1283057,
+    "mean": 0,
+    "p999": 0,
+    "big": 0,
+    "bigFrac": 0
+   },
+   "skip": 3,
+   "text": {
+    "a": 2452,
+    "b": 2452,
+    "iou": 1
+   }
+  },
+  {
+   "act": 4,
+   "diff": {
+    "n": 1283057,
+    "mean": 0,
+    "p999": 0,
+    "big": 0,
+    "bigFrac": 0
+   },
+   "skip": 3,
+   "text": {
+    "a": 4178,
+    "b": 4178,
+    "iou": 1
+   }
+  },
+  {
+   "act": 5,
+   "diff": {
+    "n": 1283057,
+    "mean": 0.256,
+    "p999": 29,
+    "big": 2721,
+    "bigFrac": 0.002121
+   },
+   "skip": 3,
+   "text": {
+    "a": 1067,
+    "b": 1067,
+    "iou": 1
+   }
+  },
+  {
+   "act": 6,
+   "diff": {
+    "n": 1283057,
+    "mean": 0.028,
+    "p999": 5,
+    "big": 113,
+    "bigFrac": 0.000088
+   },
+   "skip": 3,
+   "text": {
+    "a": 1131,
+    "b": 1131,
+    "iou": 1
+   }
+  }
+ ],
+ "dom": [
+  {
+   "w": "千手院",
+   "inDom": true,
+   "find": true
+  },
+  {
+   "w": "赛博杂货铺",
+   "inDom": true,
+   "find": true
+  },
+  {
+   "w": "标本",
+   "inDom": true,
+   "find": true
+  },
+  {
+   "w": "文物",
+   "inDom": true,
+   "find": true
+  },
+  {
+   "w": "法典",
+   "inDom": true,
+   "find": true
+  },
+  {
+   "w": "零肉身造物",
+   "inDom": true,
+   "find": true
+  }
+ ],
+ "shots": [
+  {
+   "name": "首屏",
+   "P": 1,
+   "file": "中文-chromium-1440x900-首屏.png",
+   "comets": 0,
+   "errs": []
+  },
+  {
+   "name": "顶栏小字",
+   "file": "中文-chromium-顶栏.png"
+  },
+  {
+   "name": "第二幕",
+   "P": 1.88,
+   "file": "中文-chromium-1440x900-第二幕.png",
+   "comets": 0,
+   "errs": []
+  },
+  {
+   "name": "第三幕",
+   "P": 2.88,
+   "file": "中文-chromium-1440x900-第三幕.png",
+   "comets": 0,
+   "errs": []
+  },
+  {
+   "name": "第四幕",
+   "P": 3.88,
+   "file": "中文-chromium-1440x900-第四幕.png",
+   "comets": 0,
+   "errs": []
+  },
+  {
+   "name": "第五幕",
+   "P": 4.88,
+   "file": "中文-chromium-1440x900-第五幕.png",
+   "comets": 0,
+   "errs": []
+  },
+  {
+   "name": "第六幕",
+   "P": 5.88,
+   "file": "中文-chromium-1440x900-第六幕.png",
+   "comets": 0,
+   "errs": []
+  },
+  {
+   "name": "开天",
+   "P": 7,
+   "file": "中文-chromium-1440x900-开天.png",
+   "comets": 0,
+   "errs": []
+  },
+  {
+   "name": "第二幕写到一半",
+   "P": 1.72,
+   "file": "中文-chromium-1440x900-第二幕写到一半.png",
+   "comets": 3,
+   "errs": []
+  },
+  {
+   "name": "第三幕写到一半",
+   "P": 2.72,
+   "file": "中文-chromium-1440x900-第三幕写到一半.png",
+   "comets": 5,
+   "errs": []
+  },
+  {
+   "name": "开天写到一半",
+   "P": 6.8,
+   "file": "中文-chromium-1440x900-开天写到一半.png",
+   "comets": 21,
+   "errs": []
+  },
+  {
+   "name": "矮屏退路 B",
+   "file": "中文-chromium-375x667-退路B.png",
+   "mode": "list"
+  },
+  {
+   "name": "栏目页 zahuopu",
+   "file": "栏目页-chromium-zahuopu.png",
+   "svg": false
+  },
+  {
+   "name": "栏目页 specimens",
+   "file": "栏目页-chromium-specimens.png",
+   "svg": "标本"
+  },
+  {
+   "name": "栏目页 artifacts",
+   "file": "栏目页-chromium-artifacts.png",
+   "svg": "文物"
+  },
+  {
+   "name": "栏目页 codex",
+   "file": "栏目页-chromium-codex.png",
+   "svg": "法典"
+  }
+ ],
+ "fails": [],
+ "notes": []
+}

@@ -2,7 +2,7 @@
  "engine": "webkit",
  "base": "http://127.0.0.1:4321",
  "before": "https://zeroflesh.github.io",
- "at": "2026-11-30T18:38:01.638Z",
+ "at": "2026-11-30T18:54:33.041Z",
  "scan": [
   {
    "size": "390x844",
@@ -25,7 +25,7 @@
    "worstAt": "P 6.5、时钟 72：ring–whale",
    "fails": 0,
    "failList": [],
-   "ms": 8865,
+   "ms": 5229,
    "errors": [],
    "spots": 0,
    "extra": false
@@ -51,7 +51,7 @@
    "worstAt": "P 6.5、时钟 72：ring–whale",
    "fails": 0,
    "failList": [],
-   "ms": 4547,
+   "ms": 2766,
    "errors": [],
    "spots": 0,
    "extra": false
@@ -77,7 +77,7 @@
    "worstAt": "P 6.5、时钟 72：ring–whale",
    "fails": 0,
    "failList": [],
-   "ms": 3597,
+   "ms": 1978,
    "errors": [],
    "spots": 0,
    "extra": false
@@ -103,7 +103,7 @@
    "worstAt": "P 6.5、时钟 72：ring–whale",
    "fails": 0,
    "failList": [],
-   "ms": 3260,
+   "ms": 1889,
    "errors": [],
    "spots": 0,
    "extra": false
@@ -550,7 +550,7 @@
      "gap": -59.5
     }
    ],
-   "ms": 3047,
+   "ms": 1882,
    "errors": [],
    "spots": 14,
    "extra": false
@@ -997,7 +997,7 @@
      "gap": -137.2
     }
    ],
-   "ms": 6635,
+   "ms": 3644,
    "errors": [],
    "spots": 14,
    "extra": false
@@ -2228,8 +2228,8 @@
   {
    "kind": "phone",
    "step": "画布拉回",
-   "mean": 73.8,
-   "bright": 0.459,
+   "mean": 82.1,
+   "bright": 0.486,
    "dpr": 1.6,
    "tier": "mid",
    "size": "390x844",
@@ -2245,8 +2245,8 @@
   {
    "kind": "phone",
    "step": "横过来",
-   "mean": 81.6,
-   "bright": 0.492,
+   "mean": 83.3,
+   "bright": 0.496,
    "dpr": 1.6,
    "tier": "mid",
    "size": "844x390",
@@ -2335,7 +2335,7 @@
    "rt": {
     "w": 835,
     "h": 900,
-    "id": 17,
+    "id": 16,
     "dpr": 1,
     "cw": 835,
     "ch": 900
@@ -2361,7 +2361,7 @@
    "rt": {
     "w": 1440,
     "h": 900,
-    "id": 19,
+    "id": 18,
     "dpr": 1,
     "cw": 1440,
     "ch": 900
@@ -2387,7 +2387,7 @@
    "rt": {
     "w": 900,
     "h": 1440,
-    "id": 21,
+    "id": 20,
     "dpr": 1,
     "cw": 900,
     "ch": 1440
@@ -2413,7 +2413,7 @@
    "rt": {
     "w": 1440,
     "h": 900,
-    "id": 23,
+    "id": 22,
     "dpr": 1,
     "cw": 1440,
     "ch": 900
@@ -2439,7 +2439,7 @@
    "rt": {
     "w": 1440,
     "h": 900,
-    "id": 23,
+    "id": 22,
     "dpr": 1,
     "cw": 1440,
     "ch": 900
@@ -2464,7 +2464,7 @@
    "rt": {
     "w": 1440,
     "h": 900,
-    "id": 23,
+    "id": 22,
     "dpr": 1,
     "cw": 1440,
     "ch": 900
