@@ -466,7 +466,7 @@ export function createGenesis(opts: GenesisOpts) {
   // 河贴在无穷远、不动：光雾和尘带开场分成几条、一帧一条画进一张图（热身那一阵），之后每帧只查图。屏幕变了（河跟着重新摆）就重画
   const hazeMesh = new Mesh(worldGeo, new ShaderMaterial({ uniforms: RV, vertexShader: G.WORLD_VERT, fragmentShader: RIV_AT + RIV_SHAPE + HAZE_FRAG, depthTest: false, depthWrite: false }));
   hazeMesh.frustumCulled = false;
-  const HAZE_N = 8;
+  const HAZE_N = 4;
   let hazeK = HAZE_N;      // 画到第几条了
   const hazeLeft = () => HAZE_N - hazeK;
   function hazeStep() {
@@ -1174,7 +1174,22 @@ export function createGenesis(opts: GenesisOpts) {
   let flushReq = false, flushes = 0, flushMsSum = 0, flushAt = -1;
   let onWarmFlush: ((ms: number) => void) | null = null;
   const isBusy = () => !!dive || !!opts.busy?.();
+  // v4.1：第一帧一画完，所有着色器一起交给浏览器在后台编（它自己开几个线程），编好再一样一样热。以前轮到谁谁才现编，画面就停在那儿等，加了银河等得更久：
+  // 这台电脑（CPU 压慢 4 倍）开场没放完就点「目录」，起步前要顿 0.7–1 秒，加了银河 1.2–1.4 秒；一起编只顿 0.06 秒，开场头 7 秒的长帧从 13 个剩 7 个，第一帧不晚
+  let batch = 0, sent = 0, sentAt = 0, compiling = false;   // batch：该交第几批了（字载好又多几样，再交一批）
+  function compileAll() {
+    sent = batch;
+    renderer.setRenderTarget(sceneRT);   // 输出都是线性的：画进图、画到画布用的是同一份程序
+    for (const o of [scene, textScene, hazeMesh]) renderer.compile(o, camera);
+    renderer.setRenderTarget(null);
+    sentAt = performance.now();
+    compiling = true;
+  }
+  type Prog = { isReady(): boolean };   // 问一句编好没有，不用等
+  /** 这样东西的着色器编好没有 */
+  const ready = (o: Object3D) => ((renderer.properties.get((o as Mesh).material) as { currentProgram?: Prog }).currentProgram?.isReady() ?? true);
   function queueWarm(root: Object3D, to: Warm['to'][]) {
+    batch++;
     root.traverse((o) => {
       const any = o as Object3D & { isMesh?: boolean; isPoints?: boolean; material?: unknown };
       if (!(any.isMesh || any.isPoints) || !any.material || o.userData.warm) return;
@@ -1256,6 +1271,9 @@ export function createGenesis(opts: GenesisOpts) {
   function warmSome() {
     warmMs = 0;
     fitRiver(st.fin);
+    if (sent !== batch && frames > 0) { const t0 = performance.now(); compileAll(); warmMs = performance.now() - t0; if (!flushReq) return; }
+    // 编完没有（编了 4 秒还没完就不等了：照旧轮到谁谁现编）
+    else if (compiling) compiling = performance.now() - sentAt < 4000 && !!(renderer.info.programs as unknown as Prog[] | null)?.some((p) => !p.isReady());
     const left = warmLeft() > 0;
     if (flushReq) {
       flushReq = false;
@@ -1281,7 +1299,13 @@ export function createGenesis(opts: GenesisOpts) {
     // 开头定档那一阵隔一帧热一回：不热的那一帧量出来的才是干净的一帧（定档不用等热完，一秒上下就定）
     if (!Q.decided && frames & 1) return;
     const t0 = performance.now();
-    if (warmQ.length) { do warmOne(warmQ.shift()!); while (warmQ.length && performance.now() - t0 < 8); }
+    if (warmQ.length) {
+      // 还在编的时候：谁先编好先热谁，一个都没好就下一帧再看
+      for (let i = 0; i >= 0 && warmQ.length && performance.now() - t0 < 8;) {
+        i = compiling ? warmQ.findIndex((w) => ready(w.obj)) : 0;
+        if (i >= 0) warmOne(warmQ.splice(i, 1)[0]);
+      }
+    } else if (compiling) return;
     else if (hazeLeft()) hazeStep();
     else if (extraQ.length) extraOne();
     else probeStep();
@@ -1332,6 +1356,8 @@ export function createGenesis(opts: GenesisOpts) {
       // v3.6：用户在动：不量（量到的不是平常一帧）、不定（要换档也不许在走的时候换），等停下来重新收
       if (isBusy()) { Q.dts = []; Q.t0 = now; return; }
       if (Q.t0 < 0) Q.t0 = now;
+      // v4.1：后台在编着色器那一阵不量（机器忙着，量到的偏慢，会错降一档），那段时间扣掉
+      if (compiling) { Q.t0 += dtMs; return; }
       // 这一帧的间隔量的是上一帧：上一帧没热东西、没试画才算
       if (now - Q.t0 > QUALITY.skipMs && warmMs < 1) Q.dts.push(dtMs);
       // 收够 24 帧；帧慢的机器（一秒收不够）收够 8 帧、量满 0.8 秒也定
