@@ -1174,13 +1174,14 @@ export function createGenesis(opts: GenesisOpts) {
   let flushReq = false, flushes = 0, flushMsSum = 0, flushAt = -1;
   let onWarmFlush: ((ms: number) => void) | null = null;
   const isBusy = () => !!dive || !!opts.busy?.();
-  // v4.1：第一帧一画完，所有着色器一起交给浏览器在后台编（它自己开几个线程），编好再一样一样热。以前轮到谁谁才现编，画面就停在那儿等，加了银河等得更久：
-  // 这台电脑（CPU 压慢 4 倍）开场没放完就点「目录」，起步前要顿 0.7–1 秒，加了银河 1.2–1.4 秒；一起编只顿 0.06 秒，开场头 7 秒的长帧从 13 个剩 7 个，第一帧不晚
-  let batch = 0, sent = 0, sentAt = 0, compiling = false;   // batch：该交第几批了（字载好又多几样，再交一批）
-  function compileAll() {
-    sent = batch;
+  // v4.1：着色器不等轮到谁谁才现编（画面就停在那儿等）：第一帧一画完就一样一样交给浏览器，它在后台开几个线程一起编，谁先编好先热谁。
+  // 一口气全交出去，光交这一下就要半秒多：一帧最多忙 8 毫秒，慢的机器一帧交一样
+  const cQ: Object3D[] = [];
+  let sentAt = 0, compiling = false;
+  function compileSome(all: boolean) {
+    const t0 = performance.now();
     renderer.setRenderTarget(sceneRT);   // 输出都是线性的：画进图、画到画布用的是同一份程序
-    for (const o of [scene, textScene, hazeMesh]) renderer.compile(o, camera);
+    do renderer.compile(cQ.shift()!, camera, scene); while (cQ.length && (all || performance.now() - t0 < 8));
     renderer.setRenderTarget(null);
     sentAt = performance.now();
     compiling = true;
@@ -1189,11 +1190,11 @@ export function createGenesis(opts: GenesisOpts) {
   /** 这样东西的着色器编好没有 */
   const ready = (o: Object3D) => ((renderer.properties.get((o as Mesh).material) as { currentProgram?: Prog }).currentProgram?.isReady() ?? true);
   function queueWarm(root: Object3D, to: Warm['to'][]) {
-    batch++;
     root.traverse((o) => {
       const any = o as Object3D & { isMesh?: boolean; isPoints?: boolean; material?: unknown };
       if (!(any.isMesh || any.isPoints) || !any.material || o.userData.warm) return;
       o.userData.warm = true;
+      cQ.push(o);
       // 只热它真会画进去的那张图：天水、火舌、浮尘不画进倒影（天水还要读倒影那张图，画进它自己就成了「读写同一张图」，WebKit 会报错、那一下不画）；
       // 水里那份字只画进倒影
       for (const t of to) {
@@ -1268,10 +1269,17 @@ export function createGenesis(opts: GenesisOpts) {
   }
   /** 要走之前得热完的还剩几样（three 那些、试画）；页尾小地球不算在里头（extraQ，停下来再热） */
   const warmLeft = () => warmQ.length + hazeLeft() + (probe.done ? 0 : PROBE_PS.length - probe.i);
+  const CC = +(new URLSearchParams(location.search).get('cc') ?? 1);   // TRYCC
   function warmSome() {
     warmMs = 0;
+    if (frames === 0 && cQ.length && CC === 3) compileSome(true);   // TRYCC
+    if (frames === 0 && cQ.length && CC === 2) {   // TRYCC
+      const early: Object3D[] = [], late: Object3D[] = [];
+      for (const o of cQ) (o !== galaxy && o !== hazeMesh && o.visible && o.parent === scene ? early : late).push(o);
+      cQ.length = 0; cQ.push(...early); compileSome(true); cQ.push(...late);
+    }
     fitRiver(st.fin);
-    if (sent !== batch && frames > 0) { const t0 = performance.now(); compileAll(); warmMs = performance.now() - t0; if (!flushReq) return; }
+    if (cQ.length && frames > 0 && (flushReq || !isBusy())) { const t0 = performance.now(); compileSome(flushReq); warmMs = performance.now() - t0; if (!flushReq) return; }
     // 编完没有（编了 4 秒还没完就不等了：照旧轮到谁谁现编）
     else if (compiling) compiling = performance.now() - sentAt < 4000 && !!(renderer.info.programs as unknown as Prog[] | null)?.some((p) => !p.isReady());
     const left = warmLeft() > 0;
@@ -1317,6 +1325,7 @@ export function createGenesis(opts: GenesisOpts) {
     flushReq = true;
     return true;
   }
+  cQ.push(hazeMesh);
   queueWarm(scene, ['refl', 'main']);
   queueWarm(textScene, ['canvas']);
   if (sceneRT) queueWarm(blitScene, ['canvas']);
