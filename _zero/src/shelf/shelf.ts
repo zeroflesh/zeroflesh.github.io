@@ -166,7 +166,7 @@ export function createShelf(canvas: HTMLCanvasElement, items: ShelfItem[], o: { 
   quad.frustumCulled = false;
   quadScene.add(quad);
   let frameRT: WebGLRenderTarget | null = null, accA: WebGLRenderTarget | null = null, accB: WebGLRenderTarget | null = null, moveRT: WebGLRenderTarget | null = null;
-  /** 动着的那几帧画多大（低档机器先画小一点再放大，停下来照样叠成全尺寸的精修） */
+  /** 动着的那几帧画多大（慢的机器先画小一点再放大，停下来照样叠成全尺寸的精修） */
   let moveScale = tier === 'low' ? 0.6 : 1;
 
   let L: Layout | null = null;
@@ -174,6 +174,9 @@ export function createShelf(canvas: HTMLCanvasElement, items: ShelfItem[], o: { 
   let pw = 0, ph = 0;                    // 画布像素
   let dpr = o.dpr;
   const stats = { frames: 0, acc: 0, accN: ACC[tier].n, mode: 'none' as 'none' | 'move' | 'acc' | 'done', shadowMs: 0, drawMs: 0, lastMs: 0, moveScale: tier === 'low' ? 0.6 : 1 };
+
+  /** 有显卡、像素粗（电脑的屏）：动着的时候宁可再画小一号、开上抗锯齿——一帧跟不开的大一号一样快，边是平的 */
+  const soft = () => tier !== 'low' && dpr < 2.5;
 
   function makeTargets() {
     for (const t of [frameRT, accA, accB, moveRT]) t?.dispose();
@@ -183,7 +186,9 @@ export function createShelf(canvas: HTMLCanvasElement, items: ShelfItem[], o: { 
     accA = new WebGLRenderTarget(pw, ph, { ...opt, type: half ? HalfFloatType : UnsignedByteType });
     accB = new WebGLRenderTarget(pw, ph, { ...opt, type: half ? HalfFloatType : UnsignedByteType });
     accValid = false;
-    if (moveScale < 1) moveRT = new WebGLRenderTarget(Math.max(1, Math.round(pw * moveScale)), Math.max(1, Math.round(ph * moveScale)), { minFilter: LinearFilter, magFilter: LinearFilter, generateMipmaps: false, type: UnsignedByteType });
+    // 动着的时候只混得上两三帧，彩色的边在像素粗的屏上会起锯齿：那儿开抗锯齿（v4.0；手机像素细，用不着）
+    const coarse = soft() && dpr * moveScale < 1.6;
+    if (moveScale < 1 || coarse) moveRT = new WebGLRenderTarget(Math.max(1, Math.round(pw * moveScale)), Math.max(1, Math.round(ph * moveScale)), { minFilter: LinearFilter, magFilter: LinearFilter, generateMipmaps: false, type: UnsignedByteType, samples: !coarse ? 0 : moveScale < 1 ? 4 : 2, resolveDepthBuffer: false });
   }
 
   /** 一厘米多少像素、每格摆哪、搁板多宽：全从 DOM 量来（page.ts 量好交进来） */
@@ -386,7 +391,7 @@ export function createShelf(canvas: HTMLCanvasElement, items: ShelfItem[], o: { 
     } else {
       jitter(0);
       U.uFrame.value = 0;
-      if (moveRT) {
+      if (moveRT && moveScale < 1) {
         renderer.setRenderTarget(moveRT);
         renderer.render(scene, cam);
         quad.material = blitMat;
@@ -406,7 +411,8 @@ export function createShelf(canvas: HTMLCanvasElement, items: ShelfItem[], o: { 
       const px = new Uint8Array(4);
       gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
       const ms = performance.now() - t0;
-      if (ms > 45 && moveScale > 0.6) { moveScale = ms > 90 ? 0.5 : 0.7; makeTargets(); accValid = false; stats.moveScale = moveScale; }
+      const [mid, min] = soft() ? [0.6, 0.46] : [0.7, 0.5], to = Math.min(moveScale, ms > 90 ? min : ms > 45 ? mid : 1);
+      if (tier !== 'low' && to < moveScale) { moveScale = to; makeTargets(); accValid = false; stats.moveScale = moveScale; }
     }
     stats.frames++;
     stats.mode = 'move';
