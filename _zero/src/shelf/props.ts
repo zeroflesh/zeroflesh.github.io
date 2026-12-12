@@ -10,7 +10,7 @@ import { type Mesh, type V3, bend, both, bounds, circle, crown, detail, disc, fi
 export const FIN = { clay: 0, glaze: 1, peel: 2, enamel: 3, lacquer: 4, paper: 5, leaf: 6, ink: 7, wood: 8, glass: 9, flesh: 10 } as const;
 
 /** m：网格；ry：往哪边转；x0、z0：摆在格子中线偏多少、离墙多远；h：多高（抬起来按它的 8%） */
-export interface Prop { m: Mesh; ry: number; x0: number; z0: number; h: number; tex?: 'wood' | 'glyph' }
+export interface Prop { m: Mesh; ry: number; x0: number; z0: number; h: number; glyph?: boolean }
 export type PropKind = 'juicer' | 'mirror' | 'compass' | 'one' | 'house' | 'book';
 
 export { CELL, BOARD } from './dims';
@@ -28,9 +28,9 @@ const at = (m: Mesh, x: number, y: number, z = 0, rz = 0) => xform(m, { rz, t: [
 
 /** 摆上搁板：都朝同一边转 14°（看得见侧面的厚度，正面的构图还在），左右居中——x0 是转完以后要往左挪多少。
  *  ms 从前往后排：前面的先画，被盖住的底板就不白算 */
-function pose(ms: Mesh[], tex?: Prop['tex']): Prop {
+function pose(ms: Mesh[], glyph = false): Prop {
   const m = merge(...ms), ry = -14 * D2R, { lo, hi } = bounds(xform(m, { ry }));
-  return { m, ry, x0: -(lo[0] + hi[0]) / 2, z0: 2.9, h: T, tex };
+  return { m, ry, x0: -(lo[0] + hi[0]) / 2, z0: 2.9, h: T, glyph };
 }
 
 // ———————————————— 有图标的三个：照真图标 ————————————————
@@ -50,7 +50,7 @@ function one(): Prop {
     ...[397, 497, 597, 697, 797].map((y) => bar(242, 762, y, 6, '#E2D6C4', 0)),
     sheet,
   ), { rz: -4 * D2R, t: [(502 - 512) * u, (512 - 506) * u, 0] });
-  return pose([leaf(u), paper, wood], 'wood');
+  return pose([leaf(u), paper, wood]);
 }
 
 /** 落叶：自己的坐标（从叶柄那头到叶尖 0..1、离中脉多远），两半各斜一点（中脉是谷），叶尖、叶柄翘起来 */
@@ -202,6 +202,6 @@ function compass(): Prop {
 }
 
 /** 以后新上的货还没做图标的：一块白瓷方块，正面印它的 glyph（墨色大字，贴图在 shelf.ts 里现画） */
-export function glyphTile(): Prop { return pose([plate()], 'glyph'); }
+export function glyphTile(): Prop { return pose([plate()], true); }
 
 export const PROPS: Record<PropKind, () => Prop> = { juicer, mirror, compass, one, house, book };

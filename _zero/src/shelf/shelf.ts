@@ -9,7 +9,7 @@
 import {
   DepthTexture, DoubleSide, LessEqualCompare, LinearFilter, Matrix4, Mesh, NearestFilter, NoBlending, OrthographicCamera, PlaneGeometry,
   Scene, ShaderMaterial, UnsignedByteType, UnsignedIntType, Vector3, WebGLRenderTarget, WebGLRenderer, HalfFloatType, BufferGeometry,
-  Float32BufferAttribute, CanvasTexture, Object3D, type Texture,
+  Float32BufferAttribute, CanvasTexture, DataTexture, Object3D, type Texture,
 } from 'three';
 import { geom, paint, rbox, type Mesh as RawMesh } from './geo';
 import { PROPS, FIN, T, glyphTile, type Prop, type PropKind } from './props';
@@ -100,14 +100,23 @@ export function createShelf(canvas: HTMLCanvasElement, items: ShelfItem[], o: { 
     U[`u${k}Map`] = { value: s.rt.texture };
     U[`u${k}Cmp`] = { value: s.rt.depthTexture };
   }
-  // 一张空图：没有贴图的也得给 uGlyph 绑一张
-  const blank = new CanvasTexture(document.createElement('canvas'));
+  // 木纹：一个像素一个像素算出来（每条纹盖住多少就多深），不走 2D 画布——画布转贴图，有的浏览器要停下来等显卡。谁都绑这一张：用不用得着看料子
+  const N = 512, px = new Uint8Array(N * N * 4);
+  for (const [c, a, ph, w] of GRAIN) for (let j = 0; j < N; j++) {
+    const x = (c + a * Math.sin(((j + 0.5) / N) * Math.PI * 2 + ph)) * N / 1024, hw = (w * 1.15 * N) / 2048;
+    for (let i = Math.max(0, Math.floor(x - hw)); i < Math.min(N, x + hw); i++) {
+      const k = ((N - 1 - j) * N + i) * 4 + 3;
+      px[k] += Math.round((255 - px[k]) * (Math.min(i + 1, x + hw) - Math.max(i, x - hw)));
+    }
+  }
+  const wood = new DataTexture(px, N, N);
+  wood.minFilter = wood.magFilter = LinearFilter; wood.needsUpdate = true;
   const mats: ShaderMaterial[] = [];
   /** kind：0 物件、搁板（颜色和料子跟着顶点走） 6 正面印字的方块 7 墙。tex：木纹 / 印的字，铺在方块正面那一整块上 */
-  const material = (kind: number, tex?: Texture) => {
+  const material = (kind: number, tex: Texture = wood) => {
     const sm = new ShaderMaterial({
       vertexShader: SCENE_VS, fragmentShader: SCENE_FS, defines: defs,
-      uniforms: { ...U, uKind: { value: kind }, uRect: { value: [-T / 2, -T / 2, T, T] }, uGlyph: { value: tex ?? blank } },
+      uniforms: { ...U, uKind: { value: kind }, uRect: { value: [-T / 2, -T / 2, T, T] }, uGlyph: { value: tex } },
     });
     mats.push(sm);
     return sm;
@@ -123,31 +132,20 @@ export function createShelf(canvas: HTMLCanvasElement, items: ShelfItem[], o: { 
   // —— 货：每样一块立着的图标（没做图标的摆白瓷方块、正面印 glyph）。一样货一个网格，画一次 ——
   interface Placed { root: Object3D; prop: Prop; lift: number; liftH: number }
   const placed: Placed[] = [];
-  const canvasTex = (draw: (x: CanvasRenderingContext2D) => void, size: number) => {
-    const c = document.createElement('canvas'); c.width = c.height = size;
-    draw(c.getContext('2d')!);
-    const t = new CanvasTexture(c); t.minFilter = LinearFilter; t.generateMipmaps = false;
-    return t;
-  };
-  const glyphTex = (ch: string) => canvasTex((x) => {
+  const glyphTex = (ch: string) => {
+    const c = document.createElement('canvas'); c.width = c.height = 256;
+    const x = c.getContext('2d')!;
     x.fillStyle = '#000'; x.textAlign = 'center'; x.textBaseline = 'middle';
     x.font = '400 150px "Zero Hei SC", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Microsoft YaHei UI", sans-serif';
     x.fillText(ch, 128, 136);
-  }, 256);
-  const woodTex = () => canvasTex((x) => {
-    const k = 512 / 1024;
-    x.lineJoin = 'round'; x.strokeStyle = '#000';
-    for (const [c, a, ph, w] of GRAIN) {
-      x.lineWidth = w * k * 1.15; x.beginPath();
-      for (let y = 0; y <= 1024; y += 32) { const px = (c + a * Math.sin((y / 1024) * Math.PI * 2 + ph)) * k; if (y) x.lineTo(px, y * k); else x.moveTo(px, 0); }
-      x.stroke();
-    }
-  }, 512);
+    const t = new CanvasTexture(c); t.minFilter = LinearFilter; t.generateMipmaps = false;
+    return t;
+  };
   const plain = material(0);
   for (const it of items) {
     const prop = it.kind ? PROPS[it.kind]() : glyphTile();
     const root = new Object3D();
-    const mesh = new Mesh(geom(prop.m), prop.tex === 'wood' ? material(0, woodTex()) : prop.tex === 'glyph' ? material(6, glyphTex(it.glyph)) : plain);
+    const mesh = new Mesh(geom(prop.m), prop.glyph ? material(6, glyphTex(it.glyph)) : plain);
     mesh.rotation.y = prop.ry;
     mesh.position.x = prop.x0;
     root.add(mesh);
