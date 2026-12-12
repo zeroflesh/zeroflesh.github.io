@@ -1,142 +1,62 @@
-# v3.9 验收（webkit）
-
-网址 http://127.0.0.1:4321，改前 http://127.0.0.1:4323，2026-11-30T18:48:23.072Z
-
-## 货架第一帧（从 DOMContentLoaded 算，5 次）
-
-| | 每次（毫秒） | 中位 | 上限 | 档位 |
-|---|---|---|---|---|
-| 电脑 1440×900 | 245 / 240 / 240 / 241 / 245 | 241 | 只量 | high |
-| 手机 390×844 | 239 / 244 / 238 / 247 / 237 | 239 | 只量 | mid |
-
-## 钉钟点：墙、饱和的颜色
-
-| 尺寸 | 语言 | 钟点 | 墙色 | 墙的相对亮度（最暗那点） | 朱红像素 | 别的饱和色 |
-|---|---|---|---|---|---|---|
-| 手机390 | zh | 07:00 | #faf7f3 | 0.9332 | 2921 | 0 |
-| 手机390 | zh | 10:00 | #f8f9fa | 0.9461 | 2893 | 0 |
-| 手机390 | zh | 12:30 | #f8f9fa | 0.9461 | 2886 | 0 |
-| 手机390 | zh | 15:00 | #f8f9fa | 0.9461 | 2895 | 0 |
-| 手机390 | zh | 17:45 | #faf7f0 | 0.9314 | 2963 | 0 |
-| 手机390 | zh | 19:00 | #f0e9df | 0.8213 | 2960 | 0 |
-| 手机390 | zh | 23:00 | #eee7dc | 0.805 | 2932 | 0 |
-| 手机390 | en | 07:00 | #faf7f3 | 0.9332 | 2921 | 0 |
-| 手机390 | en | 10:00 | #f8f9fa | 0.9461 | 2893 | 0 |
-| 手机390 | en | 12:30 | #f8f9fa | 0.9461 | 2886 | 0 |
-| 手机390 | en | 15:00 | #f8f9fa | 0.9461 | 2895 | 0 |
-| 手机390 | en | 17:45 | #faf7f0 | 0.9314 | 2963 | 0 |
-| 手机390 | en | 19:00 | #f0e9df | 0.8213 | 2960 | 0 |
-| 手机390 | en | 23:00 | #eee7dc | 0.805 | 2932 | 0 |
-| 电脑1440 | zh | 07:00 | #faf7f3 | 0.9332 | 1432 | 0 |
-| 电脑1440 | zh | 10:00 | #f8f9fa | 0.9461 | 1427 | 0 |
-| 电脑1440 | zh | 12:30 | #f8f9fa | 0.9461 | 1427 | 0 |
-| 电脑1440 | zh | 15:00 | #f8f9fa | 0.9461 | 1428 | 0 |
-| 电脑1440 | zh | 17:45 | #faf7f0 | 0.9314 | 1439 | 0 |
-| 电脑1440 | zh | 19:00 | #f0e9df | 0.8213 | 1448 | 0 |
-| 电脑1440 | zh | 23:00 | #eee7dc | 0.805 | 1448 | 0 |
-| 电脑1440 | en | 07:00 | #faf7f3 | 0.9332 | 1432 | 0 |
-| 电脑1440 | en | 10:00 | #f8f9fa | 0.9461 | 1427 | 0 |
-| 电脑1440 | en | 12:30 | #f8f9fa | 0.9461 | 1427 | 0 |
-| 电脑1440 | en | 15:00 | #f8f9fa | 0.9461 | 1428 | 0 |
-| 电脑1440 | en | 17:45 | #faf7f0 | 0.9314 | 1439 | 0 |
-| 电脑1440 | en | 19:00 | #f0e9df | 0.8213 | 1448 | 0 |
-| 电脑1440 | en | 23:00 | #eee7dc | 0.805 | 1448 | 0 |
-
-## 影子对（每格物件包围盒右 / 左两条里比墙暗 6% 的像素；条不出自己那一格）
-
-判的是「单独摆」：货架上只摆这一样（?solo=），别的五样藏起来——早晚斜照的时候邻居的影子会拖进这一格。「整排」是六样都摆着量的，只写不判。
-
-### 手机390
-
-| 钟点 | gongshi | inch | tp | qianye | baozuseng | tiexie |
-|---|---|---|---|---|---|---|
-| 07:00 单独摆 | 2315 / 0 | 6889 / 0 | 3115 / 0 | 8458 / 0 | 3420 / 0 | 5044 / 0 |
-| 12:30 单独摆 | 0 / 2 | 2 / 57 | 0 / 0 | 159 / 264 | 0 / 120 | 0 / 3 |
-| 17:45 单独摆 | 383 / 2742 | 83 / 7220 | 31 / 3473 | 182 / 8497 | 309 / 4325 | 255 / 4772 |
-| 07:00 整排 | 2304 / 0 | 6875 / 1165 | 3115 / 1111 | 8448 / 0 | 3402 / 2243 | 4838 / 2394 |
-| 12:30 整排 | 0 / 2 | 2 / 56 | 0 / 0 | 159 / 251 | 0 / 120 | 0 / 3 |
-| 17:45 整排 | 508 / 2747 | 406 / 7180 | 28 / 3460 | 3779 / 8493 | 3899 / 4329 | 33 / 4775 |
-
-### 电脑1440
-
-| 钟点 | gongshi | inch | tp | qianye | baozuseng | tiexie |
-|---|---|---|---|---|---|---|
-| 07:00 单独摆 | 1110 / 0 | 3391 / 0 | 1525 / 0 | 4030 / 0 | 1671 / 0 | 2418 / 0 |
-| 12:30 单独摆 | 0 / 2 | 0 / 23 | 1 / 0 | 0 / 220 | 0 / 48 | 0 / 2 |
-| 17:45 单独摆 | 194 / 1353 | 66 / 3583 | 15 / 1730 | 78 / 4227 | 140 / 2092 | 127 / 2284 |
-| 07:00 整排 | 1105 / 0 | 3380 / 574 | 1529 / 532 | 4023 / 0 | 1660 / 1128 | 2322 / 1165 |
-| 12:30 整排 | 0 / 2 | 0 / 23 | 1 / 0 | 0 / 215 | 0 / 47 | 0 / 2 |
-| 17:45 整排 | 266 / 1352 | 228 / 3551 | 14 / 1739 | 1790 / 4225 | 1880 / 2092 | 17 / 2285 |
+# 探测（webkit）
 
 
-## 24 个整点（390 宽）
+## 电脑 high
 
-| 钟点 | 光 | 方位 / 高度 | 墙 | 字背后最暗（墙的几成） | 货架里的影子 |
-|---|---|---|---|---|---|
-| 00:00 | 灯 | -25° / 50° | #eee7dc | 100.0% | 35.7% |
-| 01:00 | 灯 | -25° / 50° | #eee7dc | 100.0% | 35.7% |
-| 02:00 | 灯 | -25° / 50° | #eee7dc | 100.0% | 35.7% |
-| 03:00 | 灯 | -25° / 50° | #eee7dc | 100.0% | 35.7% |
-| 04:00 | 灯 | -25° / 50° | #eee7dc | 100.0% | 35.7% |
-| 05:00 | 灯 | -25° / 50° | #eee7dc | 100.0% | 35.7% |
-| 06:00 | 太阳 | -68° / 9° | #fbf6ed | 100.0% | 20.4% |
-| 07:00 | 太阳 | -65.9° / 20.7° | #faf7f3 | 100.0% | 23.7% |
-| 08:00 | 太阳 | -59.6° / 31.6° | #f8f9f9 | 100.0% | 26.0% |
-| 09:00 | 太阳 | -49.6° / 41.2° | #f8f9fa | 100.0% | 27.6% |
-| 10:00 | 太阳 | -36.4° / 48.7° | #f8f9fa | 100.0% | 28.5% |
-| 11:00 | 太阳 | -21° / 53.7° | #f8f9fa | 100.0% | 29.1% |
-| 12:00 | 太阳 | -4.3° / 55.9° | #f8f9fa | 100.0% | 29.4% |
-| 13:00 | 太阳 | 12.7° / 55.2° | #f8f9fa | 100.0% | 29.4% |
-| 14:00 | 太阳 | 29° / 51.5° | #f8f9fa | 100.0% | 28.9% |
-| 15:00 | 太阳 | 43.3° / 45.2° | #f8f9fa | 100.0% | 28.1% |
-| 16:00 | 太阳 | 55° / 36.6° | #f8f9fa | 100.0% | 26.9% |
-| 17:00 | 太阳 | 63.2° / 26.3° | #f9f8f7 | 100.0% | 25.7% |
-| 18:00 | 太阳 | 67.5° / 14.9° | #fbf6ef | 100.0% | 22.5% |
-| 19:00 | 灯 | -25° / 50° | #f0e9df | 100.0% | 38.9% |
-| 20:00 | 灯 | -25° / 50° | #eee7dc | 100.0% | 35.7% |
-| 21:00 | 灯 | -25° / 50° | #eee7dc | 100.0% | 35.7% |
-| 22:00 | 灯 | -25° / 50° | #eee7dc | 100.0% | 35.7% |
-| 23:00 | 灯 | -25° / 50° | #eee7dc | 100.0% | 35.7% |
+显卡：Apple GPU
+- 第 1 回 v3.9：模型 113，建 95，排版 3，**第一帧 799**，等画完 887；drawElements 622，generateMipmap 66，linkProgram 35，clear 14，texStorage2D 13，texImage2D:null 12，compileShader 12，bufferData 3
+- 第 1 回 v4.0 头一版：模型 199，建 102，排版 4，**第一帧 2033**，等画完 153；drawElements 1228，texSubImage2D 664，generateMipmap 37，linkProgram 32，texStorage2D 14，clear 14，texImage2D:null 12，compileShader 11
+- 第 1 回 v4.0 木纹直接算：模型 93，建 103，排版 4，**第一帧 592**，等画完 536；drawElements 513，clear 15，texStorage2D 13，texImage2D:null 12，compileShader 7，linkProgram 7
+- 第 2 回 v3.9：模型 107，建 93，排版 4，**第一帧 156**，等画完 850；drawElements 63，generateMipmap 16，texStorage2D 14，texImage2D:null 13，clear 13，linkProgram 9，compileShader 6
+- 第 2 回 v4.0 头一版：模型 125，建 113，排版 4，**第一帧 578**，等画完 125；texSubImage2D 433，drawElements 51，texStorage2D 16，generateMipmap 15，texImage2D:null 13，clear 13，linkProgram 8，compileShader 6
+- 第 2 回 v4.0 木纹直接算：模型 114，建 103，排版 5，**第一帧 131**，等画完 533；drawElements 49，texStorage2D 15，clear 14，texImage2D:null 13，linkProgram 8，compileShader 7，bufferData 3
+- 第 3 回 v3.9：模型 98，建 95，排版 4，**第一帧 159**，等画完 836；drawElements 65，generateMipmap 15，texImage2D:null 14，texStorage2D 14，clear 14，linkProgram 8，compileShader 6，bufferData 2
+- 第 3 回 v4.0 头一版：模型 104，建 98，排版 5，**第一帧 623**，等画完 142；texSubImage2D 473，drawElements 52，generateMipmap 16，clear 15，texStorage2D 14，texImage2D:null 13，linkProgram 8，compileShader 6，bufferData 2
+- 第 3 回 v4.0 木纹直接算：模型 111，建 110，排版 4，**第一帧 133**，等画完 528；drawElements 55，clear 15，texStorage2D 14，texImage2D:null 13，linkProgram 9，compileShader 5
+- 第 4 回 v3.9：模型 91，建 94，排版 3，**第一帧 161**，等画完 831；drawElements 60，clear 16，generateMipmap 15，texStorage2D 14，texImage2D:null 12，linkProgram 10，compileShader 5
+- 第 4 回 v4.0 头一版：模型 101，建 95，排版 4，**第一帧 571**，等画完 118；texSubImage2D 427，drawElements 53，generateMipmap 15，texStorage2D 14，clear 13，texImage2D:null 12，linkProgram 9，compileShader 6，bufferData 2
+- 第 4 回 v4.0 木纹直接算：模型 109，建 117，排版 4，**第一帧 131**，等画完 525；drawElements 49，texStorage2D 15，texImage2D:null 13，clear 13，linkProgram 8，compileShader 6
 
-## 静、点太阳
+## 电脑 high 不开 MSAA
 
-- 停稳以后 3 秒：14 → 14 帧
-- 点太阳：3.078 秒走完，期间画了 51 帧（16.6 帧每秒，mid 档）；放到一半再点一下：没重来；回来以后方位差 0°、高度差 0°
+显卡：Apple GPU
+- 第 1 回 v3.9：模型 108，建 116，排版 3，**第一帧 625**，等画完 70；drawElements 525，texStorage2D 18，generateMipmap 17，texImage2D:null 13，compileShader 7，linkProgram 7，clear 5，bufferData 3
+- 第 1 回 v4.0 头一版：模型 111，建 97，排版 4，**第一帧 1105**，等画完 38；drawElements 957，texSubImage2D 67，texImage2D:null 14，texStorage2D 14，generateMipmap 14，clear 7，linkProgram 7，compileShader 5
+- 第 1 回 v4.0 木纹直接算：模型 111，建 104，排版 4，**第一帧 571**，等画完 75；drawElements 501，texStorage2D 14，texImage2D:null 13，linkProgram 8，clear 7，compileShader 6
+- 第 2 回 v3.9：模型 105，建 97，排版 3，**第一帧 150**，等画完 70；drawElements 64，generateMipmap 15，texImage2D:null 13，texStorage2D 13，linkProgram 9，clear 6，compileShader 5，bufferData 2
+- 第 2 回 v4.0 头一版：模型 103，建 97，排版 4，**第一帧 199**，等画完 40；texSubImage2D 65，drawElements 51，texStorage2D 15，generateMipmap 15，texImage2D:null 13，clear 7，linkProgram 7，compileShader 6
+- 第 2 回 v4.0 木纹直接算：模型 103，建 106，排版 4，**第一帧 119**，等画完 75；drawElements 50，texStorage2D 15，texImage2D:null 13，clear 7，compileShader 7，linkProgram 7
+- 第 3 回 v3.9：模型 108，建 104，排版 4，**第一帧 149**，等画完 70；drawElements 59，texStorage2D 14，generateMipmap 14，texImage2D:null 12，linkProgram 7，clear 6，compileShader 6
+- 第 3 回 v4.0 头一版：模型 96，建 97，排版 4，**第一帧 203**，等画完 39；texSubImage2D 66，drawElements 51，texStorage2D 16，generateMipmap 15，texImage2D:null 13，compileShader 7，linkProgram 7，clear 6，bufferData 2
+- 第 3 回 v4.0 木纹直接算：模型 107，建 106，排版 4，**第一帧 120**，等画完 76；drawElements 50，texStorage2D 13，texImage2D:null 11，linkProgram 9，compileShader 6，clear 5
+- 第 4 回 v3.9：模型 118，建 104，排版 3，**第一帧 149**，等画完 70；drawElements 60，generateMipmap 15，texStorage2D 14，texImage2D:null 13，clear 7，linkProgram 7，compileShader 6
+- 第 4 回 v4.0 头一版：模型 102，建 97，排版 3，**第一帧 201**，等画完 39；texSubImage2D 66，drawElements 52，generateMipmap 15，texStorage2D 14，texImage2D:null 12，compileShader 7，linkProgram 7，clear 5
+- 第 4 回 v4.0 木纹直接算：模型 111，建 111，排版 4，**第一帧 121**，等画完 76；drawElements 52，texStorage2D 14，texImage2D:null 13，compileShader 7，linkProgram 7，clear 5
 
-## 入口
+## 手机 mid
 
-- 手机390：货架 6 格（最小边 119 像素）、货单 6 行（最小边 228 像素）
-- 电脑1440：货架 6 格（最小边 167 像素）、货单 6 行（最小边 189 像素）
-- Tab 电脑1440：走到货单第 1、2、3、4、5、6 行，停到货架格子 0 回，焦点圈 都有
-- WebKit iPhone 真点「tp」：落到 https://qianshoulab.github.io/gongshi/tp/
+显卡：Apple GPU
+- 第 1 回 v3.9：模型 93，建 94，排版 3，**第一帧 568**，等画完 147；drawElements 464，linkProgram 30，generateMipmap 16，clear 11，texStorage2D 7，compileShader 7，texImage2D:null 6
+- 第 1 回 v4.0 头一版：模型 106，建 101，排版 5，**第一帧 1020**，等画完 77；drawElements 816，texSubImage2D 102，linkProgram 28，generateMipmap 15，clear 11，compileShader 9，texStorage2D 8，texImage2D:null 7
+- 第 1 回 v4.0 木纹直接算：模型 96，建 105，排版 4，**第一帧 489**，等画完 145；drawElements 428，clear 11，texStorage2D 8，texImage2D:null 7，linkProgram 7，compileShader 4
+- 第 2 回 v3.9：模型 105，建 102，排版 4，**第一帧 136**，等画完 149；drawElements 61，generateMipmap 15，clear 10，texImage2D:null 7，texStorage2D 7，linkProgram 7，compileShader 3
+- 第 2 回 v4.0 头一版：模型 100，建 96，排版 4，**第一帧 217**，等画完 75；texSubImage2D 98，drawElements 48，generateMipmap 15，clear 10，texImage2D:null 7，texStorage2D 7，linkProgram 7，compileShader 5，bufferData 2
+- 第 2 回 v4.0 木纹直接算：模型 96，建 104，排版 4，**第一帧 106**，等画完 144；drawElements 46，clear 10，texStorage2D 7，texImage2D:null 6，linkProgram 6，compileShader 4
+- 第 3 回 v3.9：模型 128，建 94，排版 3，**第一帧 136**，等画完 150；drawElements 62，generateMipmap 15，clear 10，texImage2D:null 7，texStorage2D 7，linkProgram 7，compileShader 4，bufferData 2
+- 第 3 回 v4.0 头一版：模型 107，建 97，排版 4，**第一帧 222**，等画完 76；texSubImage2D 98，drawElements 46，generateMipmap 15，clear 12，texImage2D:null 9，texStorage2D 9，linkProgram 7，compileShader 4，bufferData 3
+- 第 3 回 v4.0 木纹直接算：模型 106，建 105，排版 5，**第一帧 106**，等画完 142；drawElements 45，clear 12，texImage2D:null 7，texStorage2D 7，linkProgram 7，compileShader 5
+- 第 4 回 v3.9：模型 102，建 97，排版 3，**第一帧 137**，等画完 147；drawElements 62，generateMipmap 15，clear 12，texStorage2D 7，texImage2D:null 6，compileShader 6，linkProgram 5
+- 第 4 回 v4.0 头一版：模型 98，建 96，排版 4，**第一帧 219**，等画完 75；texSubImage2D 99，drawElements 50，generateMipmap 15，clear 11，texStorage2D 8，texImage2D:null 7，compileShader 6，linkProgram 6
+- 第 4 回 v4.0 木纹直接算：模型 104，建 108，排版 4，**第一帧 110**，等画完 148；drawElements 46，clear 10，texImage2D:null 8，texStorage2D 7，linkProgram 6，compileShader 5，uniformMatrix4fv 2
 
-## 对齐（字的中线 − 物件的中线，像素）
+## 整页（真验收的 first）
 
-| 尺寸 | 语言 | 每格 | 最多 | 横向溢出 |
-|---|---|---|---|---|
-| 390×844 | zh | 0.01 / 0.01 / 0.01 / 0 / 0.01 / 0.01 | 0.01 | 否 |
-| 390×844 | en | 0 / 0 / 0 / 0.01 / 0 / 0 | 0.01 | 否 |
-| 768×1024 | zh | 0 / 0 / 0 / 0.01 / 0 / 0 | 0.01 | 否 |
-| 768×1024 | en | 0.01 / 0 / 0.01 / 0 / 0.01 / 0 | 0.01 | 否 |
-| 1440×900 | zh | 0.01 / 0.01 / 0.01 / 0 / 0.01 / 0.01 | 0.01 | 否 |
-| 1440×900 | en | 0 / 0 / 0 / 0.01 / 0 / 0.01 | 0.01 | 否 |
+```
+货架第一帧（从 DOMContentLoaded 算）、点太阳的帧率
+  电脑 1440×900：374 / 371 / 391 / 376 / 391 毫秒，中位 376（high 档，805 KB）；v3.9 409 / 392 / 388 / 392 / 396，中位 392（768 KB）
+  手机 390×844：468 / 384 / 377 / 376 / 382 毫秒，中位 382（mid 档，805 KB）；v3.9 389 / 387 / 395 / 399 / 381，中位 389（768 KB）
+  点太阳 电脑 1440×900：12.1 / 12.1 / 11.2 帧每秒，中位 12.1；v3.9 10.4 / 11.4 / 11.3，中位 11.3
+  点太阳 手机 390×844：7.6 / 7.6 / 7.6 帧每秒，中位 7.6；v3.9 7.2 / 7.5 / 7.5，中位 7.5
+全过
 
-## 没有 WebGL、减少动效
-
-- 没有 WebGL：状态 fallback，白格子 6 个（榨镜角一算铁），都点得着：是，货单 6 行
-- 减少动效：开场动画 没有
-
-## 别的页（跟改前逐像素比，差 > 2 级算一个）
-
-| 页 | 尺寸 | 差的像素 | 占 |
-|---|---|---|---|
-| /specimens/ | 390×844 | 0 | 0.0000% |
-| /artifacts/ | 390×844 | 0 | 0.0000% |
-| /codex/ | 390×844 | 0 | 0.0000% |
-| /specimens/ | 1440×900 | 0 | 0.0000% |
-| /artifacts/ | 1440×900 | 0 | 0.0000% |
-| /codex/ | 1440×900 | 0 | 0.0000% |
-
-## 没过的（0）
-
-- 没有
+```
