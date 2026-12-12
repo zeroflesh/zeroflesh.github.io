@@ -1151,6 +1151,7 @@ async function boot() {
     ffHeld: () => glide.held,
     to: (p: number, kind: GlideKind = 'tick') => goTo(p, kind),
     cost: () => ({ measure: g?.measureMs ?? 0, names: namesMs, words: g?.wordsMs ?? 0 }),
+    sky: () => g?.sky(),   // v4.1：「开天」那条河摆在哪、各层多少颗（v41-check.mjs）
     // v3.5：一份星尘字聚到哪了（测速每帧看，比 dust() 轻）；开头定档定到哪了；照自动降档降一步（黑屏回归用）；帧数读数（?fps 那一份）
     f: (id: string) => g?.words.f(id) ?? 0,
     // v3.7 光书：中文那份写到哪了；验收「一笔不少」：光书一律摆成写完的样子；片尾字幕：画面往上挪了多少、字幕每一行的框

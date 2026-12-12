@@ -168,7 +168,7 @@ export function createGenesis(opts: GenesisOpts) {
   const hazeRT = new WebGLRenderTarget(2, 2, { type: UnsignedByteType, depthBuffer: false, generateMipmaps: false, minFilter: LinearFilter, magFilter: LinearFilter });
   const RV = {
     uRiv: { value: new Vector4(0, 0, 1, 0) }, uRivK: { value: new Vector4(0, 1, 1, 0) },
-    uWin: { value: Array.from({ length: 8 }, () => new Vector4(0, 0, 1e4, 1e4)) },
+    uWin: { value: Array.from({ length: 7 }, () => new Vector4(0, 0, 1e4, 1e4)) }, uWhale: { value: new Vector4() },
     uHaze: { value: hazeRT.texture }, uHazeB: { value: new Vector4(0, 0, 1, 1) },
   };
   const additive = (m: ShaderMaterial) => {
@@ -895,7 +895,7 @@ export function createGenesis(opts: GenesisOpts) {
     rivKey = key;
     const riv = riverFit(f, size.h, phoneLay.tall >= 0.5), [hx, hy, hw, hh] = riv.haze;
     RV.uRiv.value.set(riv.heart[0], riv.heart[1], riv.dir[0], riv.dir[1]);
-    RV.uRivK.value.set(riv.bend, riv.tail, riv.width, 0);
+    RV.uRivK.value.set(riv.bend, riv.tail, riv.width, 1e4);
     RV.uHazeB.value.set(hx, hy, 1 / hw, 1 / hh);
     (galMat.uniforms.uBox.value as Vector4).set(...riv.box);
     (galMat.uniforms.uSpan.value as Vector4).set(riv.span[0], riv.span[1], riv.pxRad, riv.near);
@@ -930,9 +930,10 @@ export function createGenesis(opts: GenesisOpts) {
     // 鲸、太阳身边也清一清（跟着它们走）：从现在这个镜头的屏幕换到最后那个镜头的正切平面
     if (marks.ok && marks.whale.ax != null) {
       const a0 = toTan(marks.whale.ax, marks.whale.ay!, f), b0 = toTan(marks.whale.bx!, marks.whale.by!, f);
-      room(W[6], (a0[0] + b0[0]) / 2, (a0[1] + b0[1]) / 2, Math.abs(a0[0] - b0[0]) / 2, Math.abs(a0[1] - b0[1]) / 2 + marks.whale.r * 0.3 * px);
+      RV.uWhale.value.set(a0[0], a0[1], b0[0], b0[1]);
+      RV.uRivK.value.w = 1 / (marks.whale.r * px + 0.016);
       const c0 = toTan(marks.sun.x, marks.sun.y, f), r0 = marks.sun.r * 1.15 * px;
-      room(W[7], c0[0], c0[1], r0, r0);
+      room(W[6], c0[0], c0[1], r0, r0);
     }
     galMat.uniforms.uDpr.value = dpr;
     (galMat.uniforms.uLook.value as Vector2).set(par.x, par.y);
@@ -1515,7 +1516,8 @@ export function createGenesis(opts: GenesisOpts) {
     const t = clock;
     const driftX = opts.reduced ? 0 : 0.32 * Math.sin(t * 0.031) + 0.12 * Math.sin(t * 0.077);
     const driftY = opts.reduced ? 0 : 0.05 * Math.sin(t * 0.047);
-    const shake = st.shake * Math.sin(now * 0.09) * 1.4;
+    // v4.1：第五幕炸开那一下的尾巴走到「开天」还剩万分之三，按真实时间抖：停在天上、?t= 定住时钟，造物边上的像素还是一闪一闪。小到看不见的就当没有
+    const shake = st.shake > 2e-3 ? st.shake * Math.sin(now * 0.09) * 1.4 : 0;
     const tanV = st.tanV;
     const shift = 2 * st.hzf - 1;
     camera.position.set(driftX + par.x * 0.9, st.camY + driftY + par.y * 0.22 + shake, Z_FRONT + st.camD);
@@ -1676,6 +1678,11 @@ export function createGenesis(opts: GenesisOpts) {
     /** v3.6：进度 p 那一刻五样造物在屏幕上的位置（另一台镜头量，不碰画面）：开场把天上名字找落点那段程序先空跑几遍 */
     marksFor,
     get textReady() { return textReady; },
+    /** v4.1 验收：河摆在哪、存河的那张图多大、各层画了多少颗（scripts/v41-check.mjs 照 river.ts 的算法另算一遍会动的那两层，跟画面对） */
+    sky: () => ({
+      t: clock, riv: RV.uRiv.value.toArray(), box: (galMat.uniforms.uBox.value as Vector4).toArray(), span: (galMat.uniforms.uSpan.value as Vector4).toArray(),
+      lay: (galMat.uniforms.uLay.value as Vector4).toArray(), fin: st.fin, haze: [hazeRT.width, hazeRT.height, hazeLeft()],
+    }),
     /** v3.6：显卡程序热完、试画完、开头定完档、字露面了（home.ts 这之后才空跑天上名字那段程序） */
     get warmed() { return warmLeft() === 0 && extraQ.length === 0 && Q.decided && textReady; },
     drop: () => dropStep(),

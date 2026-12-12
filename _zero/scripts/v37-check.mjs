@@ -1,7 +1,9 @@
 // 零肉身造物 v3.7 验收（施工单 _ops/零肉身造物/v3.7施工单.md 的「测」）：光书、「进去」跟名字同一束光、片尾字幕、「开天」一色靛蓝 + 一点金。
 // 几部分（ONLY 挑着跑）：
 //   kaitian  「开天」停在展示位置的截图（中文、英文各一张；BEFORE 给了就把改前也截一张），脚本量：
-//            除了太阳那一块，饱和像素（HSV 饱和度 ≥ 0.25、亮度 ≥ 0.15）的色相都落在靛蓝（235°）±25° 里；整屏平均亮度（sRGB 亮度 Y'）比改前低一半以上；
+//            除了太阳那一块，饱和像素（HSV 饱和度 ≥ 0.25、亮度 ≥ 0.15）的色相都落在靛蓝（235°）±25° 里；
+//            整屏平均亮度（sRGB 亮度 Y'，满分 255）：手机不过 55、电脑不过 38（v4.1 施工单 384 定的：加了银河，比 v3.7 亮一点可以，别亮回 v3.6 的 90 / 74）；
+//            不带字的那张（?still）上，太阳那块以外亮度过 200 的像素不到天的 0.5%；
 //            地平线以下（除了片尾字幕的字，停在展示位置时它不在画面里）近黑、没有倒过来的字（有字、没字两张比，水里一点不差）。
 //   shots    中文界面截图：每一幕停在展示位置（带「进去」）、第二第三幕写到一半、「开天」、片尾字幕（滑到底）、矮屏退路 B（375×667）、
 //            四个栏目页标题、顶栏小字。
@@ -63,7 +65,8 @@ async function open(ctx, url) {
   page.on('console', (m) => { if (m.type() === 'error') page.errs.push(m.text().slice(0, 200)); });
   await page.goto(url, { waitUntil: 'load', timeout: 120000 });
   await page.waitForFunction(() => document.documentElement.dataset.gl, null, { timeout: 120000 });
-  await page.waitForFunction(() => window.__zero && window.__zero.frames() >= 3 && window.__zero.dust().on && (window.__zero.q?.()?.textReady ?? true), null, { timeout: 240000 });
+  // ?still 那张不搭字：不等字
+  await page.waitForFunction((bare) => window.__zero && window.__zero.frames() >= 3 && (bare || (window.__zero.dust().on && (window.__zero.q?.()?.textReady ?? true))), /[?&]still/.test(url), { timeout: 240000 });
   return page;
 }
 const frames = (page, n = 4) => page.evaluate((n) => new Promise((r) => { let k = 0; const f = () => (++k >= n ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }), n);
@@ -90,7 +93,7 @@ await ana.evaluate(() => {
     /** 「开天」：整屏平均亮度、饱和像素的色相、地平线以下 */
     async kaitian(b64, o) {
       const im = await load(b64), d = im.data, W = im.width, H = im.height, s = o.scale;
-      let sum = 0, lin = 0, sat = 0, inR = 0, below = [], exN = 0;
+      let sum = 0, lin = 0, sat = 0, inR = 0, below = [], exN = 0, skyN = 0, hot = 0;
       const out = [];
       const L = (v) => (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -104,9 +107,10 @@ await ana.evaluate(() => {
           else { sat++; const h = hueOf(r, g, b); if (hdist(h, 235) <= 25) inR++; else if (out.length < 400) out.push([x, y, Math.round(h)]); }
         }
         if (o.horizon && y / s > o.horizon + 4) below.push(Y * 255);
+        if (o.horizon && y / s < o.horizon) { skyN++; if (!sun && Y * 255 > 200) hot++; }
       }
       below.sort((a, b) => a - b);
-      return { meanLuma: +(sum / (W * H) * 255).toFixed(2), meanLin: +(lin / (W * H)).toFixed(5), satPx: sat, inRange: sat ? +(inR / sat).toFixed(5) : 1, outPx: sat - inR, sunPx: exN, outSample: out.slice(0, 12),
+      return { meanLuma: +(sum / (W * H) * 255).toFixed(2), meanLin: +(lin / (W * H)).toFixed(5), satPx: sat, inRange: sat ? +(inR / sat).toFixed(5) : 1, outPx: sat - inR, sunPx: exN, hot: skyN ? +(hot / skyN).toFixed(6) : null, outSample: out.slice(0, 12),
         belowP99: below.length ? +below[Math.floor(below.length * 0.99)].toFixed(1) : null, belowMax: below.length ? +below[below.length - 1].toFixed(1) : null, belowMean: below.length ? +(below.reduce((a, v) => a + v, 0) / below.length).toFixed(2) : null };
     },
     /** 两张图逐像素差：mean、99.9 分位、差超过 16 级的比例；rects 不算（CSS 像素，乘 scale）；area 只看这一块 */
@@ -253,6 +257,13 @@ if (ONLY.includes('kaitian')) {
           refl = await A('diff', b64, h64, { scale, area: { x: 0, y: meta.horizon + 4, w: MAIN.w, h: MAIN.h } });
         }
         row[tag] = { ...st, horizon: meta.horizon, sun: meta.sun.map((v) => Math.round(v)), reflText: refl, errs: page.errs.slice(0, 3) };
+        if (tag === 'after') {
+          const bare = await open(ctx, `${base}/?lang=${lang}&act=7&t=5&still`);
+          await bare.waitForTimeout(2500);
+          await frames(bare, 4);
+          row.bare = await A('kaitian', await shot(bare), { ...meta, scale });
+          delete row.bare.outSample;
+        }
       } catch (e) { row[tag] = { note: String(e).split('\n')[0].slice(0, 200) }; }
       await ctx.close();
     }
@@ -260,11 +271,10 @@ if (ONLY.includes('kaitian')) {
     if (a && a.meanLuma != null) {
       row.drop = b && b.meanLuma ? +(1 - a.meanLuma / b.meanLuma).toFixed(3) : null;
       if (a.inRange < 0.995) fail(`开天 ${lang}：除了太阳，饱和像素只有 ${(a.inRange * 100).toFixed(2)}% 在靛蓝 ±25° 里`);
-      // v3.8 起改前（线上）已经是压暗以后的 v3.7：改前本来就一色靛蓝（饱和像素 99% 以上在靛蓝里）的，只看没再亮回去（不比改前亮 5% 以上）
-      const beforeDark = b && b.inRange != null && b.inRange >= 0.99;
-      row.beforeDark = !!beforeDark;
-      if (beforeDark) { if (a.meanLuma > b.meanLuma * 1.05) fail(`开天 ${lang}：整屏平均亮度 ${b.meanLuma} → ${a.meanLuma}，比改前（已经压暗的那一版）亮了`); }
-      else if (row.drop != null && row.drop < 0.5) fail(`开天 ${lang}：整屏平均亮度只降了 ${(row.drop * 100).toFixed(1)}%（要一半以上）`);
+      // v4.1（施工单 384）：以前是「比改前亮 5% 就不过」，加了银河以后改成看绝对值：手机 ≤ 55、电脑 ≤ 38；太阳以外快到头的像素不到天的 0.5%
+      const cap = MAIN.w < 600 ? 55 : 38;
+      if (a.meanLuma > cap) fail(`开天 ${lang}：整屏平均亮度 ${a.meanLuma}，过了 ${cap}`);
+      if (row.bare && row.bare.hot > 0.005) fail(`开天 ${lang}：不带字那张，太阳以外亮度过 200 的像素占天的 ${(row.bare.hot * 100).toFixed(2)}%`);
       if (a.belowP99 != null && a.belowP99 > 24) fail(`开天 ${lang}：地平线以下不够暗（99 分位 ${a.belowP99}）`);
       // 有字、没字两张，地平线以下差超过 16 级的像素：字的倒影会是成百上千个；几个是星（英文那句话由星聚成，藏字的时候那几颗星回天上去了）
       if (a.reflText && a.reflText.big > 30) fail(`开天 ${lang}：地平线以下有字的倒影（差超过 16 级的像素 ${a.reflText.big} 个）`);
@@ -583,8 +593,8 @@ if (ONLY.includes('shots')) {
 
 await browser.close();
 // —— 报告 ——
-md.push('## 「开天」压暗', '', '| 语言 | 改前平均亮度 | 改后 | 降了 | 饱和像素在靛蓝 ±25° 里 | 外头几个 | 地平线以下 99 分位 / 最亮 | 水里的字（差 > 16 级的像素） |', '|---|---|---|---|---|---|---|---|');
-for (const r of res.kaitian) md.push(`| ${r.lang} | ${r.before?.meanLuma ?? '—'} | ${r.after?.meanLuma ?? '—'} | ${r.drop != null ? (r.drop * 100).toFixed(1) + '%' : '—'} | ${r.after?.inRange != null ? (r.after.inRange * 100).toFixed(2) + '%' : '—'} | ${r.after?.outPx ?? '—'} | ${r.after?.belowP99 ?? '—'} / ${r.after?.belowMax ?? '—'} | ${r.after?.reflText?.big ?? '—'} |`);
+md.push('## 「开天」压暗', '', '| 语言 | 改前平均亮度 | 改后 | 降了 | 饱和像素在靛蓝 ±25° 里 | 外头几个 | 地平线以下 99 分位 / 最亮 | 水里的字（差 > 16 级的像素） | 不带字：太阳以外过 200 的 |', '|---|---|---|---|---|---|---|---|---|');
+for (const r of res.kaitian) md.push(`| ${r.lang} | ${r.before?.meanLuma ?? '—'} | ${r.after?.meanLuma ?? '—'} | ${r.drop != null ? (r.drop * 100).toFixed(1) + '%' : '—'} | ${r.after?.inRange != null ? (r.after.inRange * 100).toFixed(2) + '%' : '—'} | ${r.after?.outPx ?? '—'} | ${r.after?.belowP99 ?? '—'} / ${r.after?.belowMax ?? '—'} | ${r.after?.reflText?.big ?? '—'} | ${r.bare?.hot != null ? (r.bare.hot * 100).toFixed(3) + '%' : '—'} |`);
 md.push('', '## 「进去」跟名字一个色', '', '| 语言 | 幕 | 名字 | 进去 | 色相差 |', '|---|---|---|---|---|');
 for (const r of res.go) md.push(`| ${r.lang} | ${r.act} | ${r.name?.hue ?? '—'}° ${r.name?.rgb ? `(${r.name.rgb})` : ''} | ${r.go?.hue ?? '—'}° ${r.go?.rgb ? `(${r.go.rgb})` : ''} | ${r.dh ?? '—'}° |`);
 md.push('', '## 片尾字幕', '', '| 尺寸 | 语言 | 停在开天看得到字幕吗 | 滑到底几行 | 折行 | 最后一行离可见区域底边 | 飞鸽传书点得着 |', '|---|---|---|---|---|---|---|');

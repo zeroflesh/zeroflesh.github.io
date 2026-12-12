@@ -238,7 +238,7 @@ export const GALAXY = {
   deep: [6.76, 7] as [number, number],       // 中层、近层、远处几团小星系
   /** 河怎么走：从河心 heart 往 through 那头（鲸身上）；都是最后那个镜头的屏幕坐标（-1..1，y 朝上）。
    *  bend 往右下弯多少；tail 往鲸那头淡得多慢；width 多宽。wide 电脑；tall 细长的手机；short 矮的手机 */
-  wide: { heart: [-0.18, 0.3], through: [0.28, 0.63], bend: 0.1, tail: 1.5, width: 1 },
+  wide: { heart: [-0.18, 0.3], through: [0.28, 0.63], bend: 0.1, tail: 2.2, width: 1 },
   tall: { heart: [-0.15, 0.33], through: [0.5, 0.6], bend: 0.06, tail: 1, width: 1 },
   short: { heart: [-0.15, 0.33], through: [0.5, 0.6], bend: 0.06, tail: 1, width: 1 },
   /** 每档画多少颗：河（含河外面稀稀的）、中层、近层；galaxies 远处几团小星系 */
@@ -248,12 +248,13 @@ export const GALAXY = {
     low: { far: 12000, mid: 1400, near: 160 },
   },
   galaxies: 5,
-  /** 光雾（照真银河的照片量的，1 = 河心正中）：heart 河心那一团；disk 顺着河那条密的芯；wide 外面宽而淡的；bulge 河心往左上鼓出去的一大片；clump 星云团一片亮一片暗差多少 */
-  look: { heart: 1, disk: 0.29, wide: 0.05, bulge: 0.24, clump: 5.5 },
+  /** 光雾（照真银河的照片量的，1 = 河心正中）：heart 河心那一团；disk 顺着河那条密的芯；wide 外面宽而淡的；bulge 河心往左上鼓出去的一大片；clump 星云团一片亮一片暗差多少；
+   *  clouds 三片更亮的星云斑：[顺着河多远（弧度，河心是 0，往鲸那头是正）, 横着偏多少（正 = 右下）, 多亮, 多长] */
+  look: { heart: 1.5, disk: 0.52, wide: 0.09, bulge: 0.28, clump: 4, clouds: [[-0.3, 0.02, 0.6, 0.01], [-0.62, -0.01, 0.5, 0.008], [0.45, 0.01, 0.25, 0.004]] as [number, number, number, number][] },
   /** 暗尘带：lane 主沟多浓；up 往左上化开的那一大片多浓；low 右下那边多浓；contrast 浓淡差多少；rough 多碎（细一层还剩粗一层的多少） */
   dust: { lane: 1.7, up: 1, low: 0.5, contrast: 10, rough: 0.78 },
   haze: { high: 2048, mid: 2048, low: 1536 },   // 光雾和尘带存成的那张图最宽多少像素（高最多是它的一半）
-  maxPx: 9.5,                                // 近层最快的星一秒不过几个 CSS 像素（单子的底线是 12）
+  maxPx: 10.8,                                // 近层最快的星一秒不过几个 CSS 像素（单子的底线是 12）
 };
 /** 进度 P 那一刻，[a, b] 这一段走到哪了（0..1） */
 export function fadeOf(r: readonly [number, number], P: number) { return sst(r[0], r[1], P); }

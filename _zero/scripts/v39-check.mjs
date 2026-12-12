@@ -17,6 +17,7 @@
 //   others  别的页没动：标本、文物、法典各一张整页图（390、1440），跟改前（BEFORE）逐像素比，差的像素 ≤ 0.1%
 //   first   货架第一帧（从 DOMContentLoaded 算，各 5 次取中位）：电脑 1440×900 ≤ 1 秒；手机尺寸 CPU 降速 4 倍 ≤ 2.5 秒（只 Chromium 能降速、判；别的内核只量）；
 //           同一台机器上跟 v3.9（OLD，默认拿仓库根目录那份还没换的产物现起一个）一轮新一轮旧地比：第一帧、点太阳那 3 秒的帧率、页面一共多大
+//   （最后接着跑 v41-check.mjs：首页「开天」那片天，v4.1）
 //   home    加到主屏幕：gongshi 三个页面（线上）× 中英——manifest、主屏名字、每张图标的尺寸和透明、Chromium 再问一句能不能装；照系统的裁法拼一张主屏幕
 // 跑法：node scripts/v39-check.mjs <输出目录>
 //   BASE 网站根（默认线上）  BEFORE 改前的网址（others 比）  OLD v3.9 的网址（first 比）  ENGINE chromium | webkit | firefox  ONLY 几部分  STRICT=0 只量不判
@@ -897,4 +898,11 @@ md.push('', `## 没过的（${res.fails.length}）`, '', ...(res.fails.length ? 
 writeFileSync(`${out}/v39-${ENGINE}.md`, md.join('\n') + '\n');
 save();
 console.log(res.fails.length ? `没过 ${res.fails.length} 项` : '全过');
-process.exit(STRICT && res.fails.length ? 1 : 0);
+// v4.1（施工单 384）：首页「开天」那片天的验收跟在后面跑（钥匙改不了工作流文件，挂在这儿）；结果 v41-<内核>.json / .md 和并排图放同一个目录。V41=0 不跑
+let sky = 0;
+if (process.env.V41 !== '0') {
+  await new Promise((r) => setTimeout(r, 300));
+  const { spawnSync } = await import('node:child_process');
+  sky = spawnSync(process.execPath, [fileURLToPath(new URL('./v41-check.mjs', import.meta.url)), out], { stdio: 'inherit', env: process.env }).status ?? 1;
+}
+process.exit(STRICT && (res.fails.length || sky) ? 1 : 0);

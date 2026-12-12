@@ -16,8 +16,9 @@ const f1 = (v: number) => (Number.isInteger(v) ? `${v}.` : String(v));
 /** 河在哪、字后面哪几块留暗（天、星点都用） */
 export const RIV_AT = /* glsl */ `
 uniform vec4 uRiv;      // 河心 xy；河往哪走（cos、sin）：从河心往鲸那头
-uniform vec4 uRivK;     // x 弯多少；y 往鲸那头淡得多慢（弧度）；z 河多宽（倍数）
-uniform vec4 uWin[8];   // 留暗的地方（正切平面）：那句话、五个名字、鲸、太阳；中心 xy，zw 是 1 / 半宽、1 / 半高（往外化开的那一圈算在里头）
+uniform vec4 uRivK;     // x 弯多少；y 往鲸那头淡得多慢（弧度）；z 河多宽（倍数）；w 鲸身边清多宽（1 / 弧度）
+uniform vec4 uWin[7];   // 留暗的地方（正切平面）：那句话、五个名字、太阳；中心 xy，zw 是 1 / 半宽、1 / 半高（往外化开的那一圈算在里头）
+uniform vec4 uWhale;    // 鲸身子那一条：头 xy、尾 zw
 /** 河的坐标：x 顺着河（河心 0，往鲸那头是正），y 横着（正 = 右下那一侧） */
 vec2 rivAt(vec2 T) {
   vec2 q = T - uRiv.xy;
@@ -27,11 +28,15 @@ vec2 rivAt(vec2 T) {
 /** 那句话、五个名字后面留暗（鲸和太阳身边也清一清：鲸从河里跳出来，金色不被冲淡）：0 = 不压，1 = 正压着 */
 float winAt(vec2 T) {
   float d = 1e3;
-  for (int i = 0; i < 8; i++) {
+  for (int i = 0; i < 7; i++) {
     vec2 q = (T - uWin[i].xy) * uWin[i].zw;
     q *= q;
     d = min(d, dot(q, q) + (i < 6 ? 0. : .35));
   }
+  // 鲸一直在转身：只清贴着身子那一圈，不拖着一大块影子走
+  vec2 a = T - uWhale.xy, b = uWhale.zw - uWhale.xy;
+  float q = length(a - b * clamp(dot(a, b) / max(dot(b, b), 1e-6), 0., 1.)) * uRivK.w;
+  d = min(d, q * q * q * q + .35);
   float k = 1. / (1. + 1.1 * d);
   return k * k * (3. - 2. * k);
 }
@@ -48,6 +53,7 @@ vec2 hazeAt(vec2 r) {
 `;
 
 const L = GALAXY.look, D = GALAXY.dust;
+const HAZE_HEAD = 0.6;   // 存图的时候亮度乘多少（河心最亮的地方正好不顶到头），查图的时候乘回来
 /** 河长什么样 */
 export const RIV_SHAPE = /* glsl */ `
 // 随机数用整数算：以前那个 hash12 在 Song 这台电脑的核显上，格子两边算出来差一点点，天上拉出一道直缝
@@ -76,8 +82,8 @@ float fb(vec2 p, int oct, float k) {
   }
   return s / w;
 }
-/** 顺着河：河心最亮，往鲸那头慢慢淡，另一头淡得快些 */
-float rivAlong(float u) { return u > 0. ? exp(-u / uRivK.y) : exp(u / (uRivK.y * .6)); }
+/** 顺着河：河心最亮，往两头慢慢淡 */
+float rivAlong(float u) { return exp(-abs(u) / uRivK.y); }
 /** 没有尘带的时候有多亮（1 = 河心正中）；c 是这儿的星云团（1 上下，一片亮一片暗）。照真银河的照片量的：横着切一刀，亮度是指数往下掉的——
  *  河心那一团每离开 .05 弧度（3 度）剩三分之一，顺着河长一倍多；外面一层宽而淡的，每 .13 弧度剩三分之一；河心往左上还鼓出一大片 */
 float rivGlow(vec2 r, float c) {
@@ -86,7 +92,10 @@ float rivGlow(vec2 r, float c) {
   float disk = ${f1(L.disk)} * al * exp(-sqrt(v * v + .0006) / .07) * c;
   float wide = ${f1(L.wide)} * al * exp(-sqrt(v * v + .002) / .13) * (.5 + .5 * c);
   float bulge = ${f1(L.bulge)} * exp(-(u * u / .055 + (v + .085) * (v + .085) / .012)) * (.4 + .6 * c);
-  return heart + disk + wide + bulge;
+  // 几片更亮的星云斑：河心左下一片、再往左一片、鲸身子底下一片——河两头都亮着，看着才是一条穿过去的河，不是中间一团
+  vec3 cu = u - vec3(${L.clouds.map((k) => f1(k[0])).join(', ')}), cv = v - vec3(${L.clouds.map((k) => f1(k[1])).join(', ')});
+  float cloud = dot(exp(-cu * cu / vec3(${L.clouds.map((k) => f1(k[3])).join(', ')}) - cv * cv / .0012), vec3(${L.clouds.map((k) => f1(k[2])).join(', ')}));
+  return heart + disk + wide + bulge + cloud * c;
 }
 /** 尘带有多浓（光学厚度：透过来的光是 exp(-它)），还没算纹理 */
 float rivLane(vec2 r) {
@@ -94,9 +103,9 @@ float rivLane(vec2 r) {
   // 主沟：贴着最亮的那一瓣（右下）边界清楚，另一边（左上）慢慢化开，化成碎碎的一大片
   float t = x > 0. ? ${f1(D.lane)} * exp(-x * x / .0005) + ${f1(D.low)} * exp(-x / .1) : ${f1(D.lane)} * exp(-x * x / .0012) + ${f1(D.up)} * exp(x / .16);
   // 两条岔：往鲸那头的一条往左上岔开，河心那头的一条斜着切到右下去
-  float y1 = x + .34 * max(u - .1, 0.), y2 = x - .42 * max(-u - .1, 0.);
+  float y1 = x + .34 * max(u - .1, 0.), y2 = x - .42 * max(-u - .2, 0.);
   t += exp(-y1 * y1 / .0009) * smoothstep(.1, .2, u) * smoothstep(.9, .4, u);
-  return t + 1.1 * exp(-y2 * y2 / .0007) * smoothstep(-.1, -.18, u) * smoothstep(-.6, -.3, u);
+  return t + .8 * exp(-y2 * y2 / .0003) * smoothstep(-.2, -.3, u) * smoothstep(-.8, -.5, u);
 }
 /** 加上纹理 f。真的星际尘就是这样：浓淡按倍数起伏，粗细几层都有，浓的一团漆黑，外围一丝丝化开 */
 float rivDust(float lane, float f) { return min(lane * exp(${f1(D.contrast)} * f), 9.); }
@@ -111,8 +120,8 @@ void main() {
   float f = fb(r * vec2(6.2, 8.) + 3.1, 7, ${f1(D.rough)});
   float c = exp(${f1(L.clump)} * fb(r * vec2(5.5, 8.) + 41.7, 5, .72));
   float e = rivGlow(r, c) * exp(-rivDust(rivLane(r), f));
-  // 开 .62 次方：「开天」那套压暗（kaiGrade）把暗部压掉很多，先抬回来，外面那层淡的才看得见；再开一次平方存进 8 位里，暗处不断层
-  float x = sqrt(min(.85 * pow(e, .62), 1.));
+  // 开 .62 次方：「开天」那套压暗（kaiGrade）把暗部压掉很多，先抬回来，外面那层淡的才看得见；再开一次平方存进 8 位里，暗处不断层。头上留了余量，河心不会顶成一片平的
+  float x = sqrt(min(${f1(HAZE_HEAD)} * pow(e, .62), 1.));
   // 图的四边收到全黑：河伸到画面外面很远的地方也不露出一道边
   vec2 m = smoothstep(vec2(0.), vec2(.05), uv) * smoothstep(vec2(0.), vec2(.05), 1. - uv);
   gl_FragColor = vec4(vec2(x * m.x * m.y, clamp(f * 1.2 + .5, 0., 1.)) + (float(uh4(ivec2(gl_FragCoord.xy)).x >> 8u) * 5.9604645e-8 - .5) / 255., 0., 1.);
@@ -124,8 +133,8 @@ export const GALAXY_READ = /* glsl */ `
 uniform float uCssPx;      // 一个 CSS 像素多少弧度（细颗粒的大小）
 vec3 galaxy(vec2 T) {
   vec2 h = hazeAt(rivAt(T));
-  if (h.x < .1) return vec3(0.);          // 河够不着的地方到这儿就完了
-  float g = 2. * h.x * h.x;
+  if (h.x < .09) return vec3(0.);         // 河够不着的地方到这儿就完了
+  float g = ${f1(+(1.7 / HAZE_HEAD).toFixed(4))} * h.x * h.x;
   // 名字、那句话后面也是一团尘：留暗的那几块跟着尘的纹理走，边是碎的，看不出一块方的阴影
   float w = winAt(T + h.y * vec2(.3, .26));
   if (w > .004) g *= exp(-.62 * w * (1. + 1.2 * exp(${f1(D.contrast)} * h.y)));
@@ -196,7 +205,7 @@ void main() {
     vec4 s = rnd(id + int(n) * 7919, 3);
     float z = mix(z1, z0, k);
     // 近层在画面里头一点的地方冒出来：从看得见到滑出画面 20 秒以上
-    vec2 far = mix(uBox.xy, uBox.zw, near ? s.xy * .88 + .06 : s.xy) - uRiv.xy;
+    vec2 far = mix(uBox.xy, uBox.zw, near ? s.xy * .76 + .12 : s.xy) - uRiv.xy;
     T = uRiv.xy + far * (z1 / z);
     T -= uLook * px * (near ? 16. : 5.) / z;          // 鼠标视差：近的多动一点
     I = smoothstep(0., .16, k) * smoothstep(1., .86, k) * uDeepIn;
