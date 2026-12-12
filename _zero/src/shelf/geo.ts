@@ -32,38 +32,34 @@ export function both(m: Mesh): Mesh {
   return merge(m, { p: m.p, n: m.n.map((v) => -v), i, c: m.c });
 }
 
+// 下面几个是第一帧之前要跑完的：顶点一多，每个点少建一个小数组、少算一回 hypot 都看得出来，所以内层循环写得直
 /** 合并几份网格 */
 export function merge(...ms: Mesh[]): Mesh {
-  const out: Mesh = { p: [], n: [], i: [] };
-  if (ms.some((m) => m.c)) out.c = [];
-  for (const m of ms) {
-    const base = out.p.length / 3;
-    for (const v of m.p) out.p.push(v);
-    for (const v of m.n) out.n.push(v);
-    for (const k of m.i) out.i.push(k + base);
-    if (out.c) { if (m.c) for (const v of m.c) out.c.push(v); else for (let k = 0; k < m.p.length / 3; k++) out.c.push(1, 1, 1, 0); }
-  }
+  const join = (f: (m: Mesh) => number[]) => ([] as number[]).concat(...ms.map(f));
+  const i = ms[0].i.slice();
+  let base = ms[0].p.length / 3;
+  for (let q = 1; q < ms.length; q++) { const a = ms[q].i; for (let k = 0; k < a.length; k++) i.push(a[k] + base); base += ms[q].p.length / 3; }
+  const out: Mesh = { p: join((m) => m.p), n: join((m) => m.n), i };
+  if (ms.some((m) => m.c)) out.c = join((m) => m.c ?? Array.from({ length: (m.p.length / 3) * 4 }, (_, k) => (k % 4 === 3 ? 0 : 1)));
   return out;
 }
 
 /** 变换：先缩放（可以不等比）、再绕 x、y、z 转（弧度），再挪 */
 export function xform(m: Mesh, o: { s?: V3; rx?: number; ry?: number; rz?: number; t?: V3 }): Mesh {
-  const s = o.s ?? [1, 1, 1], t = o.t ?? [0, 0, 0];
-  const rot = (v: V3): V3 => {
-    let [x, y, z] = v;
-    if (o.rx) { const c = Math.cos(o.rx), sn = Math.sin(o.rx); [y, z] = [y * c - z * sn, y * sn + z * c]; }
-    if (o.ry) { const c = Math.cos(o.ry), sn = Math.sin(o.ry); [x, z] = [x * c + z * sn, -x * sn + z * c]; }
-    if (o.rz) { const c = Math.cos(o.rz), sn = Math.sin(o.rz); [x, y] = [x * c - y * sn, x * sn + y * c]; }
-    return [x, y, z];
-  };
-  const p: number[] = [], n: number[] = [];
-  for (let k = 0; k < m.p.length; k += 3) {
-    const v = rot([m.p[k] * s[0], m.p[k + 1] * s[1], m.p[k + 2] * s[2]]);
-    p.push(v[0] + t[0], v[1] + t[1], v[2] + t[2]);
-    // 法线：不等比缩放要除以缩放
-    let nn = rot([m.n[k] / s[0], m.n[k + 1] / s[1], m.n[k + 2] / s[2]]);
-    const l = Math.hypot(...nn) || 1; nn = [nn[0] / l, nn[1] / l, nn[2] / l];
-    n.push(...nn);
+  const [sx, sy, sz] = o.s ?? [1, 1, 1], [tx, ty, tz] = o.t ?? [0, 0, 0];
+  const ca = Math.cos(o.rx ?? 0), sa = Math.sin(o.rx ?? 0), cb = Math.cos(o.ry ?? 0), sb = Math.sin(o.ry ?? 0), cc = Math.cos(o.rz ?? 0), sc = Math.sin(o.rz ?? 0);
+  // 转 x、y、z 三回乘成一个矩阵
+  const a0 = cc * cb, a1 = cc * sb * sa - sc * ca, a2 = cc * sb * ca + sc * sa;
+  const b0 = sc * cb, b1 = sc * sb * sa + cc * ca, b2 = sc * sb * ca - cc * sa;
+  const c0 = -sb, c1 = cb * sa, c2 = cb * ca;
+  const P = m.p, Q = m.n, L = P.length, p: number[] = [], n: number[] = [];
+  for (let k = 0; k < L; k += 3) {
+    const x = P[k] * sx, y = P[k + 1] * sy, z = P[k + 2] * sz;
+    p.push(a0 * x + a1 * y + a2 * z + tx, b0 * x + b1 * y + b2 * z + ty, c0 * x + c1 * y + c2 * z + tz);
+  }
+  for (let k = 0; k < L; k += 3) {
+    const x = Q[k] / sx, y = Q[k + 1] / sy, z = Q[k + 2] / sz, l = Math.sqrt(x * x + y * y + z * z) || 1;      // 法线：不等比缩放要除以缩放
+    n.push((a0 * x + a1 * y + a2 * z) / l, (b0 * x + b1 * y + b2 * z) / l, (c0 * x + c1 * y + c2 * z) / l);
   }
   return { p, n, i: m.i, c: m.c };
 }
@@ -106,29 +102,18 @@ export function lathe(prof: V2[], seg = 64, rib?: (th: number, v: number) => num
     const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
     return [dy, -dx];
   });
-  const cols = seg + 1;
+  const cols = seg + 1, C: number[] = [], Z: number[] = [];
+  for (let j = 0; j <= seg; j++) { const th = (j / seg) * Math.PI * 2; C.push(Math.cos(th)); Z.push(Math.sin(th)); }
   for (let k = 0; k < L; k++) {
-    const v = k / (L - 1);
+    const [r, y] = prof[k], [a, b] = n2[k], v = k / (L - 1);
+    if (!rib || r <= 1e-4) { for (let j = 0; j <= seg; j++) { p.push(r * C[j], y, r * Z[j]); n.push(a * C[j], b, a * Z[j]); } continue; }
     for (let j = 0; j <= seg; j++) {
-      const th = (j / seg) * Math.PI * 2;
-      const c = Math.cos(th), s = Math.sin(th);
-      const f = rib ? rib(th, v) : 1;
-      const r = prof[k][0] * f;
-      p.push(r * c, prof[k][1], r * s);
-      let nx = n2[k][0] * c, ny = n2[k][1], nz = n2[k][0] * s;
-      if (rib && prof[k][0] > 1e-4) {
-        // 棱：半径随角度变，法线往切向歪一点（数值求导）
-        const e = 1e-3, f2 = rib(th + e, v);
-        const dr = (prof[k][0] * (f2 - f)) / e;                     // dr/dθ
-        const tx = -s * r + c * dr, tz = c * r + s * dr;             // 沿 θ 的切线
-        const tl = Math.hypot(tx, tz) || 1;
-        // 法线减去它在切线上的分量，再朝「切线的外法线」偏
-        const ox = tz / tl, oz = -tx / tl;                          // 水平面里垂直于切线、朝外
-        const h = Math.hypot(nx, nz);
-        nx = ox * h; nz = oz * h;
-      }
-      const l = Math.hypot(nx, ny, nz) || 1;
-      n.push(nx / l, ny / l, nz / l);
+      const th = (j / seg) * Math.PI * 2, c = C[j], s = Z[j], e = 1e-3;
+      const f = rib(th, v), q = r * f, dr = (r * (rib(th + e, v) - f)) / e;      // 棱：半径随角度变（dr/dθ 数值求导），法线往切向歪一点
+      const tx = c * dr - s * q, tz = s * dr + c * q;               // 沿 θ 的切线
+      const h = Math.abs(a) / (Math.sqrt(tx * tx + tz * tz) || 1);
+      p.push(q * c, y, q * s);
+      n.push(tz * h, b, -tx * h);                                   // 水平面里垂直于切线、朝外
     }
   }
   for (let k = 0; k < L - 1; k++) for (let j = 0; j < seg; j++) {
@@ -194,16 +179,13 @@ export function sweep(
     return [d[0] / l, d[1] / l, d[2] / l];
   };
   for (let k = 0; k <= steps; k++) {
-    const t = k / steps, c = path(t), T = tanAt(t);
-    const [u, v] = frame(t, T), [su, sv] = scale(t);
+    const t = k / steps, [cx, cy, cz] = path(t), [[ux, uy, uz], [vx, vy, vz]] = frame(t, tanAt(t)), [su, sv] = scale(t);
     for (let j = 0; j < S; j++) {
-      const [x, y] = sec[j];
-      p.push(c[0] + u[0] * x * su + v[0] * y * sv, c[1] + u[1] * x * su + v[1] * y * sv, c[2] + u[2] * x * su + v[2] * y * sv);
-      // 法线：截面法线按缩放修正
-      let nx = sn[j][0] / su, ny = sn[j][1] / sv; const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l;
-      const N: V3 = [u[0] * nx + v[0] * ny, u[1] * nx + v[1] * ny, u[2] * nx + v[2] * ny];
-      const ln = Math.hypot(...N) || 1;
-      n.push(N[0] / ln, N[1] / ln, N[2] / ln);
+      const x = sec[j][0] * su, y = sec[j][1] * sv;
+      p.push(cx + ux * x + vx * y, cy + uy * x + vy * y, cz + uz * x + vz * y);
+      const a = sn[j][0] / su, b = sn[j][1] / sv;                   // 法线：截面法线按缩放修正
+      const nx = ux * a + vx * b, ny = uy * a + vy * b, nz = uz * a + vz * b, l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+      n.push(nx / l, ny / l, nz / l);
     }
   }
   for (let k = 0; k < steps; k++) for (let j = 0; j < S; j++) {
@@ -262,11 +244,12 @@ export function torus(R: number, r: number, a0 = 0, a1 = Math.PI * 2, seg = 64, 
   return sweep(path, frame, circle(r, tube), seg, undefined, !full);
 }
 
-/** 网格的包围盒 */
-export function bounds(m: Mesh) {
-  const lo: V3 = [Infinity, Infinity, Infinity], hi: V3 = [-Infinity, -Infinity, -Infinity];
-  for (let k = 0; k < m.p.length; k += 3) for (let a = 0; a < 3; a++) { lo[a] = Math.min(lo[a], m.p[k + a]); hi[a] = Math.max(hi[a], m.p[k + a]); }
-  return { lo, hi };
+/** 绕 y 轴转 ry 以后，左右到哪 */
+export function spanX(m: Mesh, ry: number): [number, number] {
+  const c = Math.cos(ry), s = Math.sin(ry), P = m.p;
+  let lo = Infinity, hi = -Infinity;
+  for (let k = 0; k < P.length; k += 3) { const x = P[k] * c + P[k + 2] * s; if (x < lo) lo = x; if (x > hi) hi = x; }
+  return [lo, hi];
 }
 
 // —— v4.0「立体孪生」：一圈轮廓 → 一块倒了角的板；弯、上色 ——
