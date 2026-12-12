@@ -166,8 +166,13 @@ export function createShelf(canvas: HTMLCanvasElement, items: ShelfItem[], o: { 
   quad.frustumCulled = false;
   quadScene.add(quad);
   let frameRT: WebGLRenderTarget | null = null, accA: WebGLRenderTarget | null = null, accB: WebGLRenderTarget | null = null, moveRT: WebGLRenderTarget | null = null;
-  /** 动着的那几帧画多大（慢的机器先画小一点再放大，停下来照样叠成全尺寸的精修） */
-  let moveScale = tier === 'low' ? 0.6 : 1;
+  // 动着的那几帧画多大（停下来照样叠成全尺寸的精修）。shrink：慢的机器先画小一点再放大；没有显卡的一上来就 0.6，别的掐表定（drawMove）。
+  // crisp（v4.0）：彩色的边在像素粗的屏（电脑）上起锯齿，换成再小一号、开 4 倍抗锯齿的画法——有显卡的一帧一样快；拿处理器画的慢好几倍，掐表认出来、换回去。
+  let shrink = tier === 'low' ? 0.6 : 1, crisp = false;
+  const CRISP: Record<number, number> = { 1: 1, 0.7: 0.6, 0.5: 0.46 };
+  /** 现在画多大、几倍抗锯齿 */
+  const moveSize = (): [number, number] => (crisp && dpr < 2.5 && dpr * CRISP[shrink] < 1.6 ? [CRISP[shrink], 4] : [shrink, 0]);
+  let moveScale = shrink;
 
   let L: Layout | null = null;
   let soloI = -1;
@@ -175,20 +180,22 @@ export function createShelf(canvas: HTMLCanvasElement, items: ShelfItem[], o: { 
   let dpr = o.dpr;
   const stats = { frames: 0, acc: 0, accN: ACC[tier].n, mode: 'none' as 'none' | 'move' | 'acc' | 'done', shadowMs: 0, drawMs: 0, lastMs: 0, moveScale: tier === 'low' ? 0.6 : 1 };
 
-  /** 有显卡、像素粗（电脑的屏）：动着的时候宁可再画小一号、开上抗锯齿——一帧跟不开的大一号一样快，边是平的 */
-  const soft = () => tier !== 'low' && dpr < 2.5;
-
   function makeTargets() {
-    for (const t of [frameRT, accA, accB, moveRT]) t?.dispose();
-    moveRT = null;
+    for (const t of [frameRT, accA, accB]) t?.dispose();
     const opt = { minFilter: NearestFilter, magFilter: NearestFilter, generateMipmaps: false, depthBuffer: false };
     frameRT = new WebGLRenderTarget(pw, ph, { ...opt, type: UnsignedByteType, depthBuffer: true });
     accA = new WebGLRenderTarget(pw, ph, { ...opt, type: half ? HalfFloatType : UnsignedByteType });
     accB = new WebGLRenderTarget(pw, ph, { ...opt, type: half ? HalfFloatType : UnsignedByteType });
     accValid = false;
-    // 动着的时候只混得上两三帧，彩色的边在像素粗的屏上会起锯齿：那儿开抗锯齿（v4.0；手机像素细，用不着）
-    const coarse = soft() && dpr * moveScale < 1.6;
-    if (moveScale < 1 || coarse) moveRT = new WebGLRenderTarget(Math.max(1, Math.round(pw * moveScale)), Math.max(1, Math.round(ph * moveScale)), { minFilter: LinearFilter, magFilter: LinearFilter, generateMipmaps: false, type: UnsignedByteType, samples: !coarse ? 0 : moveScale < 1 ? 4 : 2, resolveDepthBuffer: false });
+    makeMove();
+  }
+  /** 动着的时候画的那张（比全尺寸小、或者开抗锯齿的时候才要） */
+  function makeMove() {
+    moveRT?.dispose();
+    moveRT = null;
+    const [s, n] = moveSize();
+    stats.moveScale = moveScale = s;
+    if (s < 1 || n) moveRT = new WebGLRenderTarget(Math.max(1, Math.round(pw * s)), Math.max(1, Math.round(ph * s)), { minFilter: LinearFilter, magFilter: LinearFilter, generateMipmaps: false, type: UnsignedByteType, samples: n, resolveDepthBuffer: false });
   }
 
   /** 一厘米多少像素、每格摆哪、搁板多宽：全从 DOM 量来（page.ts 量好交进来） */
@@ -365,7 +372,7 @@ export function createShelf(canvas: HTMLCanvasElement, items: ShelfItem[], o: { 
   /** 动着的一帧。
    *  只是光在走（开场一扫、快进一天、灯闪）：画进一张图，跟上一帧按 45% 混（每帧换噪声角度、挪半个像素）——软影子的噪点在动的时候也压下去，
    *  停下来接着叠，不从头来；物件在动（抬起来）：直接画到画布上，不混（混了物件会拖影）。低档先画小一点再放大。 */
-  let moveTimed = 0, emaN = 0, accValid = false;
+  let moveTimed = 0, bare = 0, best = Infinity, emaN = 0, accValid = false;
   function drawMove(ema = false) {
     if (!L) return;
     const t0 = performance.now();
@@ -405,14 +412,23 @@ export function createShelf(canvas: HTMLCanvasElement, items: ShelfItem[], o: { 
       stats.acc = 0;
       accValid = false;
     }
-    // 头几帧掐一回真表（读回一个像素，等显卡画完）：一帧超过 45 毫秒，动的时候改画小一点
-    if (moveTimed < 3 && stats.frames > 0) {
+    // 头几帧掐一回真表（读回一个像素，等显卡画完）。头三帧定大小：一帧超过 45 毫秒画 0.7 倍、超过 90 画一半。
+    // 再两帧试抗锯齿：第三帧是不开的底，后两帧里快的那帧要是多出六成，换回去（头两帧不拿来比：浏览器正跟着墙色重刷整页）
+    if (tier !== 'low' && stats.frames > 0 && (moveTimed < 3 || (ema && moveTimed < 5))) {
       moveTimed++;
       const px = new Uint8Array(4);
       gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
-      const ms = performance.now() - t0;
-      const [mid, min] = soft() ? [0.6, 0.46] : [0.7, 0.5], to = Math.min(moveScale, ms > 90 ? min : ms > 45 ? mid : 1);
-      if (tier !== 'low' && to < moveScale) { moveScale = to; makeTargets(); accValid = false; stats.moveScale = moveScale; }
+      const ms = performance.now() - t0, was = String(moveSize());
+      if (moveTimed <= 3) {
+        shrink = Math.min(shrink, ms > 90 ? 0.5 : ms > 45 ? 0.7 : 1);
+        crisp = moveTimed === 3;
+        bare = ms;
+      } else {
+        best = Math.min(best, ms);
+        if (moveTimed === 5 || ms > 4 * bare) crisp = best < 1.6 * bare + 4;
+        if (!crisp) moveTimed = 5;
+      }
+      if (String(moveSize()) !== was) makeMove();
     }
     stats.frames++;
     stats.mode = 'move';
