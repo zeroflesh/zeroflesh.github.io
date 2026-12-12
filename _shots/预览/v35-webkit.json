@@ -1,0 +1,1291 @@
+{
+ "engine": "webkit",
+ "base": "http://127.0.0.1:4321",
+ "at": "2026-12-12T12:56:39.255Z",
+ "limit": 3600,
+ "strict": true,
+ "speed": [
+  {
+   "size": "390x844",
+   "act": 2,
+   "input": "touch",
+   "mode": "sky",
+   "seenMs": 2853,
+   "ms": 2816,
+   "momMs": 153,
+   "momStop": "prog",
+   "momPx": 12,
+   "prog": 2,
+   "settle": {
+    "u": 0.3495,
+    "u0": 0,
+    "vpx": 0,
+    "lastDir": 1,
+    "src": "touch",
+    "target": 1.88,
+    "n": 1
+   },
+   "glide": {
+    "kind": "settle",
+    "sync": "end",
+    "touch": true,
+    "synced": true,
+    "v0": 0,
+    "s0": 0
+   },
+   "startMs": 2,
+   "glideMs": 2814,
+   "landMs": 2853,
+   "clearMs": 2274,
+   "from": 1,
+   "to": 1.88,
+   "P": 1.88,
+   "fs": [
+    1
+   ],
+   "ok": true
+  },
+  {
+   "size": "390x844",
+   "act": 3,
+   "input": "touch",
+   "mode": "sky",
+   "seenMs": 2176,
+   "ms": 2154,
+   "momMs": 97,
+   "momStop": "prog",
+   "momPx": 12,
+   "prog": 0,
+   "settle": {
+    "u": 2.019,
+    "u0": 1.6694,
+    "vpx": 1.571,
+    "lastDir": 1,
+    "src": "touch",
+    "target": 2.88,
+    "n": 3
+   },
+   "glide": {
+    "kind": "settle",
+    "sync": "end",
+    "touch": true,
+    "synced": true,
+    "v0": 0.0012412547957571653,
+    "s0": 2.9999999999999996
+   },
+   "startMs": 0,
+   "glideMs": 2154,
+   "landMs": 2176,
+   "clearMs": 1191,
+   "from": 1.989,
+   "to": 2.88,
+   "P": 2.88,
+   "fs": [
+    1
+   ],
+   "ok": true
+  },
+  {
+   "size": "390x844",
+   "act": 4,
+   "input": "touch",
+   "mode": "sky",
+   "seenMs": 2813,
+   "ms": 2778,
+   "momMs": 100,
+   "momStop": "prog",
+   "momPx": 12,
+   "prog": 0,
+   "settle": {
+    "u": 3.519,
+    "u0": 3.1694,
+    "vpx": 1.346,
+    "lastDir": 1,
+    "src": "touch",
+    "target": 3.88,
+    "n": 3
+   },
+   "glide": {
+    "kind": "settle",
+    "sync": "end",
+    "touch": true,
+    "synced": true,
+    "v0": 0.0009382170659003668,
+    "s0": 3
+   },
+   "startMs": 0,
+   "glideMs": 2778,
+   "landMs": 2813,
+   "clearMs": 1517,
+   "from": 3.011,
+   "to": 3.88,
+   "P": 3.88,
+   "fs": [
+    1
+   ],
+   "ok": true
+  },
+  {
+   "size": "390x844",
+   "act": 5,
+   "input": "touch",
+   "mode": "sky",
+   "seenMs": 2854,
+   "ms": 2797,
+   "momMs": 108,
+   "momStop": "prog",
+   "momPx": 12,
+   "prog": 0,
+   "settle": {
+    "u": 5.1955,
+    "u0": 4.846,
+    "vpx": 1.37,
+    "lastDir": 1,
+    "src": "touch",
+    "target": 4.88,
+    "n": 2
+   },
+   "glide": {
+    "kind": "settle",
+    "sync": "end",
+    "touch": true,
+    "synced": true,
+    "v0": 0.0010818050690294663,
+    "s0": 3
+   },
+   "startMs": 0,
+   "glideMs": 2557,
+   "landMs": 2854,
+   "clearMs": 1598,
+   "from": 3.958,
+   "to": 4.88,
+   "P": 4.88,
+   "fs": [
+    1
+   ],
+   "ok": true
+  },
+  {
+   "size": "390x844",
+   "act": 6,
+   "input": "touch",
+   "mode": "sky",
+   "seenMs": 2696,
+   "ms": 2665,
+   "momMs": 110,
+   "momStop": "prog",
+   "momPx": 12,
+   "prog": 0,
+   "settle": {
+    "u": 6.7192,
+    "u0": 6.3697,
+    "vpx": 1.468,
+    "lastDir": 1,
+    "src": "touch",
+    "target": 5.88,
+    "n": 2
+   },
+   "glide": {
+    "kind": "settle",
+    "sync": "end",
+    "touch": true,
+    "synced": true,
+    "v0": 0.0010231984293162663,
+    "s0": 3
+   },
+   "startMs": 0,
+   "glideMs": 2665,
+   "landMs": 2696,
+   "clearMs": 1485,
+   "from": 4.971,
+   "to": 5.88,
+   "P": 5.88,
+   "fs": [
+    1
+   ],
+   "ok": true
+  },
+  {
+   "size": "390x844",
+   "act": 7,
+   "input": "touch",
+   "mode": "sky",
+   "seenMs": 3243,
+   "ms": 3100,
+   "momMs": 111,
+   "momStop": "prog",
+   "momPx": 12,
+   "prog": 0,
+   "settle": {
+    "u": 8.3957,
+    "u0": 8.0462,
+    "vpx": 1.495,
+    "lastDir": 1,
+    "src": "touch",
+    "target": 7,
+    "n": 2
+   },
+   "glide": {
+    "kind": "settle",
+    "sync": "end",
+    "touch": true,
+    "synced": true,
+    "v0": 0.0009319690038073674,
+    "s0": 2.7838373757723724
+   },
+   "startMs": 0,
+   "glideMs": 3100,
+   "landMs": 3243,
+   "clearMs": 2452,
+   "from": 5.962,
+   "to": 7,
+   "P": 7,
+   "fs": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    0.997
+   ],
+   "ok": true
+  },
+  {
+   "size": "360x780",
+   "act": 2,
+   "input": "touch",
+   "mode": "sky",
+   "seenMs": 2324,
+   "ms": 2263,
+   "momMs": 112,
+   "momStop": "prog",
+   "momPx": 11,
+   "prog": 1,
+   "settle": {
+    "u": 0.35,
+    "u0": 0,
+    "vpx": 1.366,
+    "lastDir": 1,
+    "src": "touch",
+    "target": 1.88,
+    "n": 2
+   },
+   "glide": {
+    "kind": "settle",
+    "sync": "end",
+    "touch": true,
+    "synced": true,
+    "v0": 0.00116717213491407,
+    "s0": 3
+   },
+   "startMs": 1,
+   "glideMs": 2262,
+   "landMs": 2324,
+   "clearMs": 1186,
+   "from": 1,
+   "to": 1.88,
+   "P": 1.88,
+   "fs": [
+    1
+   ],
+   "ok": true
+  },
+  {
+   "size": "360x780",
+   "act": 3,
+   "input": "touch",
+   "mode": "sky",
+   "seenMs": 2367,
+   "ms": 2318,
+   "momMs": 89,
+   "momStop": "prog",
+   "momPx": 11,
+   "prog": 0,
+   "settle": {
+    "u": 2.0205,
+    "u0": 1.6705,
+    "vpx": 1.333,
+    "lastDir": 1,
+    "src": "touch",
+    "target": 2.88,
+    "n": 3
+   },
+   "glide": {
+    "kind": "settle",
+    "sync": "end",
+    "touch": true,
+    "synced": true,
+    "v0": 0.0011396011396011395,
+    "s0": 3
+   },
+   "startMs": 0,
+   "glideMs": 2318,
+   "landMs": 2367,
+   "clearMs": 1225,
+   "from": 2,
+   "to": 2.88,
+   "P": 2.88,
+   "fs": [
+    1
+   ],
+   "ok": true
+  },
+  {
+   "size": "360x780",
+   "act": 4,
+   "input": "touch",
+   "mode": "sky",
+   "seenMs": 2928,
+   "ms": 2869,
+   "momMs": 89,
+   "momStop": "prog",
+   "momPx": 11,
+   "prog": 0,
+   "settle": {
+    "u": 3.5205,
+    "u0": 3.1705,
+    "vpx": 1.25,
+    "lastDir": 1,
+    "src": "touch",
+    "target": 3.88,
+    "n": 3
+   },
+   "glide": {
+    "kind": "settle",
+    "sync": "end",
+    "touch": true,
+    "synced": true,
+    "v0": 0.000942684766214178,
+    "s0": 2.9574283286695957
+   },
+   "startMs": 0,
+   "glideMs": 2869,
+   "landMs": 2928,
+   "clearMs": 1605,
+   "from": 2.966,
+   "to": 3.88,
+   "P": 3.88,
+   "fs": [
+    1
+   ],
+   "ok": true
+  },
+  {
+   "size": "360x780",
+   "act": 5,
+   "input": "touch",
+   "mode": "sky",
+   "seenMs": 2658,
+   "ms": 2580,
+   "momMs": 88,
+   "momStop": "prog",
+   "momPx": 11,
+   "prog": 0,
+   "settle": {
+    "u": 5.1962,
+    "u0": 4.8462,
+    "vpx": 1.368,
+    "lastDir": 1,
+    "src": "touch",
+    "target": 4.88,
+    "n": 3
+   },
+   "glide": {
+    "kind": "settle",
+    "sync": "end",
+    "touch": true,
+    "synced": true,
+    "v0": 0.0011689291101055807,
+    "s0": 3
+   },
+   "startMs": 0,
+   "glideMs": 2340,
+   "landMs": 2658,
+   "clearMs": 1492,
+   "from": 3.968,
+   "to": 4.88,
+   "P": 4.88,
+   "fs": [
+    1
+   ],
+   "ok": true
+  },
+  {
+   "size": "360x780",
+   "act": 6,
+   "input": "touch",
+   "mode": "sky",
+   "seenMs": 2582,
+   "ms": 2517,
+   "momMs": 85,
+   "momStop": "prog",
+   "momPx": 11,
+   "prog": 0,
+   "settle": {
+    "u": 6.7205,
+    "u0": 6.3705,
+    "vpx": 1.397,
+    "lastDir": 1,
+    "src": "touch",
+    "target": 5.88,
+    "n": 3
+   },
+   "glide": {
+    "kind": "settle",
+    "sync": "end",
+    "touch": true,
+    "synced": true,
+    "v0": 0.0010535888563570225,
+    "s0": 3
+   },
+   "startMs": 0,
+   "glideMs": 2517,
+   "landMs": 2582,
+   "clearMs": 1380,
+   "from": 4.996,
+   "to": 5.88,
+   "P": 5.88,
+   "fs": [
+    1
+   ],
+   "ok": true
+  },
+  {
+   "size": "360x780",
+   "act": 7,
+   "input": "touch",
+   "mode": "sky",
+   "seenMs": 3194,
+   "ms": 3100,
+   "momMs": 89,
+   "momStop": "prog",
+   "momPx": 11,
+   "prog": 0,
+   "settle": {
+    "u": 8.3962,
+    "u0": 8.0462,
+    "vpx": 1.221,
+    "lastDir": 1,
+    "src": "touch",
+    "target": 7,
+    "n": 2
+   },
+   "glide": {
+    "kind": "settle",
+    "sync": "end",
+    "touch": true,
+    "synced": true,
+    "v0": 0.0008239221535620427,
+    "s0": 2.4467697165502007
+   },
+   "startMs": 0,
+   "glideMs": 3100,
+   "landMs": 3194,
+   "clearMs": 2540,
+   "from": 5.956,
+   "to": 7,
+   "P": 7,
+   "fs": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    0.997
+   ],
+   "ok": true
+  },
+  {
+   "size": "430x932",
+   "act": 2,
+   "input": "touch",
+   "mode": "sky",
+   "seenMs": 2875,
+   "ms": 2815,
+   "momMs": 147,
+   "momStop": "prog",
+   "momPx": 13,
+   "prog": 1,
+   "settle": {
+    "u": 0.3498,
+    "u0": 0,
+    "vpx": 0,
+    "lastDir": 1,
+    "src": "touch",
+    "target": 1.88,
+    "n": 1
+   },
+   "glide": {
+    "kind": "settle",
+    "sync": "end",
+    "touch": true,
+    "synced": true,
+    "v0": 0,
+    "s0": 0
+   },
+   "startMs": 1,
+   "glideMs": 2814,
+   "landMs": 2875,
+   "clearMs": 2291,
+   "from": 1,
+   "to": 1.88,
+   "P": 1.88,
+   "fs": [
+    1
+   ],
+   "ok": true
+  },
+  {
+   "size": "430x932",
+   "act": 3,
+   "input": "touch",
+   "mode": "sky",
+   "seenMs": 2507,
+   "ms": 2491,
+   "momMs": 96,
+   "momStop": "prog",
+   "momPx": 13,
+   "prog": 1,
+   "settle": {
+    "u": 2.0193,
+    "u0": 1.6695,
+    "vpx": 1.56,
+    "lastDir": 1,
+    "src": "touch",
+    "target": 2.88,
+    "n": 2
+   },
+   "glide": {
+    "kind": "settle",
+    "sync": "end",
+    "touch": true,
+    "synced": true,
+    "v0": 0.0011158798283261802,
+    "s0": 2.9999999999999996
+   },
+   "startMs": 1,
+   "glideMs": 2490,
+   "landMs": 2507,
+   "clearMs": 1330,
+   "from": 1.954,
+   "to": 2.88,
+   "P": 2.88,
+   "fs": [
+    1
+   ],
+   "ok": true
+  },
+  {
+   "size": "430x932",
+   "act": 4,
+   "input": "touch",
+   "mode": "sky",
+   "seenMs": 2679,
+   "ms": 2603,
+   "momMs": 121,
+   "momStop": "prog",
+   "momPx": 13,
+   "prog": 1,
+   "settle": {
+    "u": 3.5193,
+    "u0": 3.1695,
+    "vpx": 1.655,
+    "lastDir": 1,
+    "src": "touch",
+    "target": 3.88,
+    "n": 2
+   },
+   "glide": {
+    "kind": "settle",
+    "sync": "end",
+    "touch": true,
+    "synced": true,
+    "v0": 0.0010446682742950666,
+    "s0": 3
+   },
+   "startMs": 0,
+   "glideMs": 2603,
+   "landMs": 2679,
+   "clearMs": 1450,
+   "from": 2.974,
+   "to": 3.88,
+   "P": 3.88,
+   "fs": [
+    1
+   ],
+   "ok": true
+  },
+  {
+   "size": "430x932",
+   "act": 5,
+   "input": "touch",
+   "mode": "sky",
+   "seenMs": 2644,
+   "ms": 2606,
+   "momMs": 117,
+   "momStop": "prog",
+   "momPx": 13,
+   "prog": 0,
+   "settle": {
+    "u": 5.1953,
+    "u0": 4.8455,
+    "vpx": 1.546,
+    "lastDir": 1,
+    "src": "touch",
+    "target": 4.88,
+    "n": 3
+   },
+   "glide": {
+    "kind": "settle",
+    "sync": "end",
+    "touch": true,
+    "synced": true,
+    "v0": 0.0011061457457634616,
+    "s0": 3
+   },
+   "startMs": 0,
+   "glideMs": 2366,
+   "landMs": 2644,
+   "clearMs": 1521,
+   "from": 4.008,
+   "to": 4.88,
+   "P": 4.88,
+   "fs": [
+    1
+   ],
+   "ok": true
+  },
+  {
+   "size": "430x932",
+   "act": 6,
+   "input": "touch",
+   "mode": "sky",
+   "seenMs": 2881,
+   "ms": 2846,
+   "momMs": 121,
+   "momStop": "prog",
+   "momPx": 13,
+   "prog": 1,
+   "settle": {
+    "u": 6.72,
+    "u0": 6.3702,
+    "vpx": 1.48,
+    "lastDir": 1,
+    "src": "touch",
+    "target": 5.88,
+    "n": 2
+   },
+   "glide": {
+    "kind": "settle",
+    "sync": "end",
+    "touch": true,
+    "synced": true,
+    "v0": 0.0009341075485988387,
+    "s0": 2.9545675155770175
+   },
+   "startMs": 1,
+   "glideMs": 2845,
+   "landMs": 2881,
+   "clearMs": 1553,
+   "from": 4.98,
+   "to": 5.88,
+   "P": 5.88,
+   "fs": [
+    1
+   ],
+   "ok": true
+  },
+  {
+   "size": "430x932",
+   "act": 7,
+   "input": "touch",
+   "mode": "sky",
+   "seenMs": 3257,
+   "ms": 3100,
+   "momMs": 124,
+   "momStop": "prog",
+   "momPx": 13,
+   "prog": 0,
+   "settle": {
+    "u": 8.3959,
+    "u0": 8.0461,
+    "vpx": 1.723,
+    "lastDir": 1,
+    "src": "touch",
+    "target": 7,
+    "n": 2
+   },
+   "glide": {
+    "kind": "settle",
+    "sync": "end",
+    "touch": true,
+    "synced": true,
+    "v0": 0.0009732348403654556,
+    "s0": 2.94871527287539
+   },
+   "startMs": 0,
+   "glideMs": 3100,
+   "landMs": 3257,
+   "clearMs": 2393,
+   "from": 5.977,
+   "to": 7,
+   "P": 7,
+   "fs": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    0.997
+   ],
+   "ok": true
+  },
+  {
+   "size": "390x664",
+   "act": 2,
+   "input": "touch",
+   "mode": "sky",
+   "seenMs": 2355,
+   "ms": 2338,
+   "momMs": 108,
+   "momStop": "prog",
+   "momPx": 9,
+   "prog": 1,
+   "settle": {
+    "u": 0.3494,
+    "u0": 0,
+    "vpx": 1.125,
+    "lastDir": 1,
+    "src": "touch",
+    "target": 1.88,
+    "n": 2
+   },
+   "glide": {
+    "kind": "settle",
+    "sync": "end",
+    "touch": true,
+    "synced": true,
+    "v0": 0.0011295180722891566,
+    "s0": 3
+   },
+   "startMs": 1,
+   "glideMs": 2337,
+   "landMs": 2355,
+   "clearMs": 1259,
+   "from": 1,
+   "to": 1.88,
+   "P": 1.88,
+   "fs": [
+    1
+   ],
+   "ok": true
+  },
+  {
+   "size": "390x664",
+   "act": 3,
+   "input": "touch",
+   "mode": "sky",
+   "seenMs": 2485,
+   "ms": 2472,
+   "momMs": 72,
+   "momStop": "prog",
+   "momPx": 9,
+   "prog": 0,
+   "settle": {
+    "u": 2.0196,
+    "u0": 1.6702,
+    "vpx": 1.071,
+    "lastDir": 1,
+    "src": "touch",
+    "target": 2.88,
+    "n": 4
+   },
+   "glide": {
+    "kind": "settle",
+    "sync": "end",
+    "touch": true,
+    "synced": true,
+    "v0": 0.0010757314974182443,
+    "s0": 2.9999999999999996
+   },
+   "startMs": 0,
+   "glideMs": 2472,
+   "landMs": 2485,
+   "clearMs": 1300,
+   "from": 1.993,
+   "to": 2.88,
+   "P": 2.88,
+   "fs": [
+    1
+   ],
+   "ok": true
+  },
+  {
+   "size": "390x664",
+   "act": 4,
+   "input": "touch",
+   "mode": "sky",
+   "seenMs": 2654,
+   "ms": 2593,
+   "momMs": 78,
+   "momStop": "prog",
+   "momPx": 9,
+   "prog": 0,
+   "settle": {
+    "u": 3.5196,
+    "u0": 3.1702,
+    "vpx": 1.164,
+    "lastDir": 1,
+    "src": "touch",
+    "target": 3.88,
+    "n": 3
+   },
+   "glide": {
+    "kind": "settle",
+    "sync": "end",
+    "touch": true,
+    "synced": true,
+    "v0": 0.0010313422257951913,
+    "s0": 3
+   },
+   "startMs": 0,
+   "glideMs": 2593,
+   "landMs": 2654,
+   "clearMs": 1372,
+   "from": 2.989,
+   "to": 3.88,
+   "P": 3.88,
+   "fs": [
+    1
+   ],
+   "ok": true
+  },
+  {
+   "size": "390x664",
+   "act": 5,
+   "input": "touch",
+   "mode": "sky",
+   "seenMs": 2630,
+   "ms": 2606,
+   "momMs": 91,
+   "momStop": "prog",
+   "momPx": 9,
+   "prog": 0,
+   "settle": {
+    "u": 5.1958,
+    "u0": 4.8464,
+    "vpx": 1.129,
+    "lastDir": 1,
+    "src": "touch",
+    "target": 4.88,
+    "n": 3
+   },
+   "glide": {
+    "kind": "settle",
+    "sync": "end",
+    "touch": true,
+    "synced": true,
+    "v0": 0.0011331038439472173,
+    "s0": 3
+   },
+   "startMs": 0,
+   "glideMs": 2366,
+   "landMs": 2630,
+   "clearMs": 1521,
+   "from": 3.986,
+   "to": 4.88,
+   "P": 4.88,
+   "fs": [
+    1
+   ],
+   "ok": true
+  },
+  {
+   "size": "390x664",
+   "act": 6,
+   "input": "touch",
+   "mode": "sky",
+   "seenMs": 2757,
+   "ms": 2679,
+   "momMs": 90,
+   "momStop": "prog",
+   "momPx": 9,
+   "prog": 1,
+   "settle": {
+    "u": 6.7199,
+    "u0": 6.3705,
+    "vpx": 1.101,
+    "lastDir": 1,
+    "src": "touch",
+    "target": 5.88,
+    "n": 3
+   },
+   "glide": {
+    "kind": "settle",
+    "sync": "end",
+    "touch": true,
+    "synced": true,
+    "v0": 0.0009756075680233967,
+    "s0": 3
+   },
+   "startMs": 1,
+   "glideMs": 2678,
+   "landMs": 2757,
+   "clearMs": 1434,
+   "from": 5.009,
+   "to": 5.88,
+   "P": 5.88,
+   "fs": [
+    1
+   ],
+   "ok": true
+  },
+  {
+   "size": "390x664",
+   "act": 7,
+   "input": "touch",
+   "mode": "sky",
+   "seenMs": 3138,
+   "ms": 3101,
+   "momMs": 97,
+   "momStop": "prog",
+   "momPx": 9,
+   "prog": 1,
+   "settle": {
+    "u": 8.3961,
+    "u0": 8.0467,
+    "vpx": 1,
+    "lastDir": 1,
+    "src": "touch",
+    "target": 7,
+    "n": 3
+   },
+   "glide": {
+    "kind": "settle",
+    "sync": "end",
+    "touch": true,
+    "synced": true,
+    "v0": 0.0007926442612555485,
+    "s0": 2.4520169201660584
+   },
+   "startMs": 1,
+   "glideMs": 3100,
+   "landMs": 3138,
+   "clearMs": 2572,
+   "from": 5.998,
+   "to": 7,
+   "P": 7,
+   "fs": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    0.996
+   ],
+   "ok": true
+  },
+  {
+   "size": "1440x900",
+   "act": 2,
+   "input": "wheel",
+   "mode": "sky",
+   "seenMs": 2968,
+   "ms": 2914,
+   "momMs": 0,
+   "momStop": "wheel",
+   "glide": {
+    "kind": "settle",
+    "sync": "frame",
+    "touch": false,
+    "synced": false,
+    "v0": 0.00037037037037037035,
+    "s0": 1.1844484241978357
+   },
+   "startMs": 100,
+   "glideMs": 2814,
+   "landMs": 2968,
+   "clearMs": 2247,
+   "from": 1,
+   "to": 1.88,
+   "P": 1.88,
+   "fs": [
+    1
+   ],
+   "ok": true
+  },
+  {
+   "size": "1440x900",
+   "act": 3,
+   "input": "wheel",
+   "mode": "sky",
+   "seenMs": 3117,
+   "ms": 3083,
+   "momMs": 0,
+   "momStop": "wheel",
+   "glide": {
+    "kind": "settle",
+    "sync": "frame",
+    "touch": false,
+    "synced": false,
+    "v0": 0.0001037037037037037,
+    "s0": 0.3150426206172558
+   },
+   "startMs": 120,
+   "glideMs": 2963,
+   "landMs": 3117,
+   "clearMs": 2555,
+   "from": 1.905,
+   "to": 2.88,
+   "P": 2.88,
+   "fs": [
+    1
+   ],
+   "ok": true
+  },
+  {
+   "size": "1440x900",
+   "act": 4,
+   "input": "wheel",
+   "mode": "sky",
+   "seenMs": 3170,
+   "ms": 3080,
+   "momMs": 0,
+   "momStop": "wheel",
+   "glide": {
+    "kind": "settle",
+    "sync": "frame",
+    "touch": false,
+    "synced": false,
+    "v0": 0.00012345679012345677,
+    "s0": 0.37483156775971227
+   },
+   "startMs": 116,
+   "glideMs": 2964,
+   "landMs": 3170,
+   "clearMs": 2542,
+   "from": 2.904,
+   "to": 3.88,
+   "P": 3.88,
+   "fs": [
+    1
+   ],
+   "ok": true
+  },
+  {
+   "size": "1440x900",
+   "act": 5,
+   "input": "wheel",
+   "mode": "sky",
+   "seenMs": 3161,
+   "ms": 3103,
+   "momMs": 0,
+   "momStop": "wheel",
+   "glide": {
+    "kind": "settle",
+    "sync": "frame",
+    "touch": false,
+    "synced": false,
+    "v0": 0.00003214400514304082,
+    "s0": 0.08979315780970216
+   },
+   "startMs": 142,
+   "glideMs": 2721,
+   "landMs": 3161,
+   "clearMs": 2663,
+   "from": 3.906,
+   "to": 4.88,
+   "P": 4.88,
+   "fs": [
+    1
+   ],
+   "ok": true
+  },
+  {
+   "size": "1440x900",
+   "act": 6,
+   "input": "wheel",
+   "mode": "sky",
+   "seenMs": 3230,
+   "ms": 3119,
+   "momMs": 0,
+   "momStop": "wheel",
+   "glide": {
+    "kind": "settle",
+    "sync": "frame",
+    "touch": false,
+    "synced": false,
+    "v0": 0.000010147133434804667,
+    "s0": 0.030993432067469143
+   },
+   "startMs": 172,
+   "glideMs": 2947,
+   "landMs": 3230,
+   "clearMs": 2600,
+   "from": 4.915,
+   "to": 5.88,
+   "P": 5.88,
+   "fs": [
+    1
+   ],
+   "ok": true
+  },
+  {
+   "size": "1440x900",
+   "act": 7,
+   "input": "wheel",
+   "mode": "sky",
+   "seenMs": 3348,
+   "ms": 3231,
+   "momMs": 0,
+   "momStop": "wheel",
+   "glide": {
+    "kind": "settle",
+    "sync": "frame",
+    "touch": false,
+    "synced": false,
+    "v0": 0.00005835667600373483,
+    "s0": 0.1650175695563324
+   },
+   "startMs": 131,
+   "glideMs": 3100,
+   "landMs": 3348,
+   "clearMs": 3047,
+   "from": 5.904,
+   "to": 7,
+   "P": 7,
+   "fs": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    0.994
+   ],
+   "ok": true
+  }
+ ],
+ "extra": [
+  {
+   "size": "390x844",
+   "what": "首屏点「目录」→「开天」",
+   "seenMs": 2690,
+   "ms": 2600,
+   "glideMs": 2600,
+   "landMs": 2690,
+   "clearMs": 2406,
+   "ok": true
+  },
+  {
+   "size": "390x844",
+   "what": "第二幕点刻度 → 第六幕",
+   "seenMs": 3171,
+   "ms": 3100,
+   "glideMs": 3100,
+   "landMs": 3171,
+   "clearMs": 2865,
+   "ok": true
+  },
+  {
+   "size": "390x844",
+   "what": "惯性不停（蹭 1.5 秒）第3幕",
+   "seenMs": 2322,
+   "ms": 2267,
+   "momMs": 1544,
+   "momPx": 694,
+   "stops": 0,
+   "after": {
+    "P": 2.8796,
+    "at": 2,
+    "dy": 0,
+    "gliding": false
+   },
+   "ok": true
+  },
+  {
+   "size": "390x844",
+   "what": "惯性不停（蹭 1.5 秒）第7幕",
+   "seenMs": 3247,
+   "ms": 3100,
+   "momMs": 1598,
+   "momPx": 696,
+   "stops": 0,
+   "after": {
+    "P": 7,
+    "at": 6,
+    "dy": 0,
+    "gliding": false
+   },
+   "ok": true
+  },
+  {
+   "size": "1440x900",
+   "what": "首屏点「目录」→「开天」",
+   "seenMs": 2724,
+   "ms": 2600,
+   "glideMs": 2600,
+   "landMs": 2724,
+   "clearMs": 2537,
+   "ok": true
+  },
+  {
+   "size": "1440x900",
+   "what": "第二幕点刻度 → 第六幕",
+   "seenMs": 3141,
+   "ms": 3100,
+   "glideMs": 3100,
+   "landMs": 3141,
+   "clearMs": 2915,
+   "ok": true
+  }
+ ],
+ "frames": [],
+ "shots": [
+  {
+   "name": "这一版 mid",
+   "base": "http://127.0.0.1:4321",
+   "q": "&tier=mid",
+   "tier": "mid",
+   "dpr": 1.6,
+   "textDpr": 1.6,
+   "lapVar": 59.8,
+   "doorLap": 86.6,
+   "file": "画质-webkit-这一版_mid.png"
+  },
+  {
+   "name": "v3.2 mid",
+   "base": "http://127.0.0.1:4322",
+   "q": "&tier=mid",
+   "tier": "mid",
+   "dpr": 1.6,
+   "textDpr": null,
+   "lapVar": 59.1,
+   "doorLap": 215.7,
+   "file": "画质-webkit-v3.2_mid.png"
+  },
+  {
+   "name": "改前 mid",
+   "base": "https://zeroflesh.github.io",
+   "q": "&tier=mid",
+   "tier": "mid",
+   "dpr": 1.6,
+   "textDpr": 1.6,
+   "lapVar": 59.8,
+   "doorLap": 86.6,
+   "file": "画质-webkit-改前_mid.png"
+  },
+  {
+   "name": "改前 降到底（画面 1.02 倍）",
+   "base": "https://zeroflesh.github.io",
+   "q": "&tier=mid&dpr=1.02",
+   "tier": "mid",
+   "dpr": 1.02,
+   "textDpr": 1.02,
+   "lapVar": 23.6,
+   "doorLap": 34.5,
+   "file": "画质-webkit-改前_降到底（画面_1.02_倍）.png"
+  }
+ ],
+ "fails": [],
+ "ok": true
+}
