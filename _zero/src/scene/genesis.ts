@@ -1478,6 +1478,8 @@ export function createGenesis(opts: GenesisOpts) {
       }
       renderer.autoClear = true;
     } else {
+      // v4.1：three 换尺寸时画面宽高四舍五入、这一句往下取整。手机低档 390 × 1.25 = 487.5，转过屏以后就一直按 488 画进 487 宽的画布：每帧说一遍，转前转后一个样
+      renderer.setRenderTarget(null);
       renderer.render(scene, camera);
       if (withText && textOn) {
         sd.frame(Math.round(size.w * dpr), Math.round(size.h * dpr), null, camera.near, camera.far);
