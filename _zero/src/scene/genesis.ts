@@ -1176,8 +1176,8 @@ export function createGenesis(opts: GenesisOpts) {
   const isBusy = () => !!dive || !!opts.busy?.();
   // v4.1：以前着色器轮到谁谁才现编，画面就停在那儿等（Song 那台电脑，开场头 7 秒停七八下，最长 0.35 秒）。现在第一帧画出来之前就全交给浏览器：
   // 那一帧反正要等「天和水」那一大份编一秒多，别的在后台跟它一起编完，第一帧不晚，后面一下都不停。后来才有的（字载好以后那几份）也是先交、编好再热。
-  // 浏览器不会在后台编的，一口气全交反而把第一帧拖到最后：照旧轮到谁编谁
-  const cQ: Object3D[] = [], bg = renderer.extensions.has('KHR_parallel_shader_compile');
+  // 只有电脑这么办。手机照旧轮到谁编谁：苹果显卡编得快，量出来先全交没有好处，第一帧还晚 0.08 秒；浏览器不会在后台编的，全交会把第一帧拖到最后
+  const cQ: Object3D[] = [], bg = !direct && renderer.extensions.has('KHR_parallel_shader_compile');
   let sentAt = 0, compiling = false;
   function compileSome(all: boolean) {
     const t0 = performance.now();
