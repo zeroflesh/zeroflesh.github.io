@@ -2,7 +2,7 @@
  "base": "http://127.0.0.1:4321",
  "engine": "webkit",
  "device": "iPhone 13",
- "at": "2026-12-12T06:04:14.807Z",
+ "at": "2026-12-12T06:45:15.896Z",
  "total": 16,
  "failed": [],
  "consoleErrors": [],
@@ -14,8 +14,8 @@
   {
    "name": "「目录」快进",
    "ok": true,
-   "ms": 2,
-   "took": 7550,
+   "ms": 3,
+   "took": 6645,
    "end": {
     "P": 7,
     "y": 8567,
@@ -28,7 +28,7 @@
   {
    "name": "天上「千手院」",
    "ok": true,
-   "ms": 4,
+   "ms": 5,
    "url": "https://qianshoulab.github.io/qianshou/",
    "errors": []
   },
@@ -42,28 +42,28 @@
   {
    "name": "天上「标本」",
    "ok": true,
-   "ms": 5,
+   "ms": 4,
    "url": "/specimens/",
    "errors": []
   },
   {
    "name": "天上「文物」",
    "ok": true,
-   "ms": 4,
+   "ms": 3,
    "url": "/artifacts/",
    "errors": []
   },
   {
    "name": "天上「法典」",
    "ok": true,
-   "ms": 4,
+   "ms": 3,
    "url": "/codex/",
    "errors": []
   },
   {
    "name": "天上点「千手院」那样造物本身",
    "ok": true,
-   "ms": 2,
+   "ms": 1,
    "url": "https://qianshoulab.github.io/qianshou/",
    "errors": []
   },
@@ -105,7 +105,7 @@
   {
    "name": "第6幕「进去」",
    "ok": true,
-   "ms": 3,
+   "ms": 6,
    "url": "/codex/",
    "errors": []
   },
