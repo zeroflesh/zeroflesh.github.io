@@ -873,11 +873,13 @@ export function createGenesis(opts: GenesisOpts) {
     return scan((p, t) => marksAt(p, t).feet, { from: o.from ?? 1, to: o.to ?? 7, step: o.step ?? 0.05, clocks: o.clocks ?? [5], built: BUILT, minGap: o.minGap ?? 8 });
   }
 
-  /** 那句话在屏幕上哪（中心、宽高，都是屏幕的几分之几）：那块天留暗 */
-  function setTextBox(cx: number, cy: number, w: number, h: number) {
+  /** 那句话在屏幕上哪（中心、宽高，都是屏幕的几分之几）：那块天留暗。ink：字真正占多宽（w 是排版那个框，横过来的手机上几乎一整屏宽），河照它留暗 */
+  function setTextBox(cx: number, cy: number, w: number, h: number, ink = w) {
     const tw = worldMat.uniforms.uTextWin.value as Vector4;
     tw.set((cx * 2 - 1) * aspect, 1 - cy * 2, Math.max(0.1, w * aspect * 0.62), Math.max(0.06, h * 0.9));
+    mottoAt = { cx, cy, w: ink, h: Math.max(0.067, h) };
   }
+  let mottoAt = { cx: 0.5, cy: 0.6, w: 0.5, h: 0.15 };
 
   // —— v4.1 银河：这块屏上河怎么走、那句话和五个名字后面哪几块留暗（都换算到最后那个镜头的正切平面上）——
   const tanV3 = new Vector3();
@@ -909,10 +911,10 @@ export function createGenesis(opts: GenesisOpts) {
   function setNameBoxes(b: ({ x: number; y: number; w: number; h: number } | null)[]) { for (let k = 0; k < 5; k++) nameBox[k] = b[k] ?? null; }
   /** 哪几块留暗：那句话、五个名字、鲸、太阳 */
   function darkRooms(s: State, dt: number) {
-    const f = s.fin, px = (2 * f.tanV) / size.h, W = RV.uWin.value, tw = worldMat.uniforms.uTextWin.value as Vector4;
+    const f = s.fin, px = (2 * f.tanV) / size.h, W = RV.uWin.value, tw = mottoAt;
     // 往外化开 .022 弧度（电脑上约 20 个像素）；on 是 0 就缩成一个点
     const room = (v: Vector4, x: number, y: number, hw: number, hh: number, on = 1) => v.set(x, y, 1 / Math.max(1e-4, on * (hw + 0.022)), 1 / Math.max(1e-4, on * (hh + 0.022)));
-    room(W[0], tw.x * f.tanV, (tw.y - f.shift) * f.tanV, (tw.z / 0.62) * f.tanV, (tw.w / 0.9) * f.tanV);
+    room(W[0], (tw.cx * 2 - 1) * f.aspect * f.tanV, (1 - tw.cy * 2 - f.shift) * f.tanV, tw.w * f.aspect * f.tanV, tw.h * f.tanV);
     // 名字跟着造物走、偶尔换地方：留暗的那块慢慢跟过去，不一下跳开（时钟定住、减少动效：直接到位）
     const a = opts.freezeT != null || opts.reduced ? 1 : 1 - Math.exp(-dt / 0.5);
     for (let k = 0; k < 5; k++) {
@@ -1646,6 +1648,8 @@ export function createGenesis(opts: GenesisOpts) {
     layout: () => layout(true),
     setTextBox,
     setNameBoxes,
+    /** v4.1：照页面现在的大小换好画布（没变就什么都不做）。转屏那一下页面先来量字在哪，画面的尺寸要等这一帧画之前才换，量之前先叫它换 */
+    fit: () => layout(),
     get P() { return P; },
     get state() { return st; },
     get opener() { return opener; },

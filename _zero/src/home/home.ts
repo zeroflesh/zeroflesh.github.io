@@ -136,7 +136,12 @@ function markEnd() {
   if (!g) return;
   const r = mottoEl.getBoundingClientRect();
   const W = Math.max(1, innerWidth), H = Math.max(1, vh());
-  g.setTextBox((r.left + r.right) / 2 / W, (r.top + r.bottom) / 2 / H, r.width / W, r.height / H);
+  // v4.1：字真正占多宽（每一行的字从哪到哪）
+  const rg = document.createRange();
+  rg.selectNodeContents(mottoEl);
+  let x0 = 1e9, x1 = -1e9;
+  for (const q of rg.getClientRects()) if (q.width > 1 && q.width < r.width - 1) { x0 = Math.min(x0, q.left); x1 = Math.max(x1, q.right); }
+  g.setTextBox((r.left + r.right) / 2 / W, (r.top + r.bottom) / 2 / H, r.width / W, r.height / H, x1 > x0 ? (x1 - x0) / W : undefined);
 }
 
 // —— 声音：门动一下响一声；第五幕炸开；第七幕石头升天（只加这一声）；进去。一口气快进时不一路响，只留石头升天那一声 ——
@@ -672,6 +677,7 @@ function frameNames(p: number) {
   if (mode === 'list') {
     updateHot();
     g.words.setSky([null, null, null, null, null], false);
+    g.setNameBoxes([null, null, null, null, null]);   // v4.1：名字不在天上，河里不给它们留暗（不清掉的话，留着上回摆名字的那几块）
     g.words.setList(listRows(), root.hasAttribute('data-list'));
     g.stardust.setVeil(root.hasAttribute('data-list') && dustOn ? 0.8 * listVeil() : 0);
     return;
@@ -1087,6 +1093,7 @@ async function boot() {
     const sig = `${uiLayer.clientWidth}x${uiLayer.clientHeight}x${stage.clientHeight}x${lang()}`;
     if (force !== true && sig === laySig) return;
     laySig = sig;
+    g?.fit();   // v4.1：画面先换成现在的大小，再量。以前转屏那一下拿旧尺寸去量：横屏转回竖屏，天上五个名字误判成「放不下」，挤成一排回不去
     markEnd(); measureNames(); decideMode(); relayoutText();
   };
   relayout(true);

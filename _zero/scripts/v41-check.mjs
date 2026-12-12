@@ -11,6 +11,7 @@
 //   same    没动的：第一到第六幕的展示位置、P = 6.2、6.4 跟改前比（同一个 ?t=、同一档），差过 16 级的像素不到 0.5%；
 //           地平线以下近黑（99 分位 ≤ 14）。
 //   warm    开场预热：热完以后河那张图已经画好；头一回走进「开天」的路上不再补画。
+//   turn    手机停在「开天」，竖 → 横 → 竖转一圈：河、那句话、五个名字都回到原来的样子（差过 16 级的像素不到 0.5%）。
 // 跑法：node scripts/v41-check.mjs <输出目录>
 //   BASE 网站根（默认线上）  BEFORE 改前的网址（sky、same 比；不给就不比）  ENGINE chromium | webkit | firefox  STRICT=0 只量不判
 //   PW_MODULE 本地调试指到别的 playwright  CHANNEL 本地调试用 msedge / chrome  TIER 钉一档（默认手机尺寸 mid、电脑 high；软件渲染的机器慢，same 用 low）
@@ -23,11 +24,11 @@ const out = process.argv[2] || 'v41';
 const BASE = (process.env.BASE || 'https://zeroflesh.github.io').replace(/\/$/, '');
 const BEFORE = (process.env.BEFORE || '').replace(/\/$/, '');
 const ENGINE = process.env.ENGINE || 'chromium';
-const ONLY = (process.env.ONLY41 || 'sky,depth,still,same,warm').split(',');
+const ONLY = (process.env.ONLY41 || 'sky,depth,still,same,warm,turn').split(',');
 const STRICT = process.env.STRICT !== '0';
 const SIZES = { phone: { w: 390, h: 844, phone: true, lumaMax: 55, cols: 12, rows: 16 }, pc: { w: 1440, h: 900, phone: false, lumaMax: 38, cols: 16, rows: 12 } };
 mkdirSync(out, { recursive: true });
-const res = { engine: ENGINE, base: BASE, before: BEFORE || null, at: new Date().toISOString(), gl: '', stars: null, sky: [], depth: [], still: [], same: [], warm: null, fails: [], notes: [] };
+const res = { engine: ENGINE, base: BASE, before: BEFORE || null, at: new Date().toISOString(), gl: '', stars: null, sky: [], depth: [], still: [], same: [], warm: null, turn: null, fails: [], notes: [] };
 const fail = (m) => { res.fails.push(m); console.log(`  ✗ ${m}`); };
 const save = () => writeFileSync(`${out}/v41-${ENGINE}.json`, JSON.stringify(res, null, 1));
 
@@ -356,10 +357,18 @@ if (ONLY.includes('same')) {
         const im = {};
         for (const [tag, base] of [['before', BEFORE], ['after', BASE]]) {
           let page = null;
-          try { page = await open(size, `${base}/?lang=${lang}&act=${p}&t=5&tier=${soft ? 'low' : tierFor(size)}`); im[tag] = await shot(page); } catch (e) { row.note = String(e).split('\n')[0].slice(0, 200); }
+          try {
+            page = await open(size, `${base}/?lang=${lang}&act=${p}&t=5&tier=${soft ? 'low' : tierFor(size)}`);
+            // 第五幕停下来以后还有一点余震，按真实时间上下抖（改前就这样），一张一个相位：改后多拍几张，跟改前那张比，取最像的
+            im[tag] = [];
+            for (let i = 0; i < (tag === 'after' && p === 4.88 ? 8 : 1); i++) im[tag].push(await shot(page));
+          } catch (e) { row.note = String(e).split('\n')[0].slice(0, 200); }
           if (page) await page.context().close().catch(() => {});
         }
-        if (im.before && im.after) Object.assign(row, await A('diff', im.before, im.after, { w: SIZES[size].w }));
+        if (im.before?.length) for (const b of im.after || []) {
+          const d = await A('diff', im.before[0], b, { w: SIZES[size].w });
+          if (row.big == null || d.big < row.big) Object.assign(row, d);
+        }
         if (row.big == null) fail(`${size} P=${p}：没拍成（${row.note}）`);
         else if (row.big > 0.005) fail(`${size} P=${p}：跟改前差过 16 级的像素占 ${(row.big * 100).toFixed(3)}%`);
         res.same.push(row);
@@ -378,6 +387,24 @@ if (ONLY.includes('same')) {
       if (page) await page.context().close().catch(() => {});
     }
   }
+}
+
+// ———————— turn ————————
+if (ONLY.includes('turn')) {
+  let page = null;
+  try {
+    page = await open('phone', `${BASE}/?lang=zh&act=7&t=40&tier=${soft ? 'low' : tierFor('phone')}`);
+    // 时钟定住：停稳了就一帧不变
+    const settle = async () => { let a = '', b = await shot(page); for (let i = 0; i < 15 && a !== b; i++) { a = b; await page.waitForTimeout(soft ? 2500 : 1200); b = await shot(page); } return b; };
+    const up = await settle();
+    for (const [width, height] of [[844, 390], [390, 844]]) { await page.setViewportSize({ width, height }); await page.waitForTimeout(soft ? 4000 : 1500); await settle(); }
+    const d = await A('diff', up, await settle(), { w: 390 });
+    res.turn = { big: d.big, list: await page.evaluate(() => document.documentElement.hasAttribute('data-bmode')) };
+    if (d.big > 0.005 || res.turn.list) fail(`手机转一圈回来不一样：差过 16 级的像素占 ${(d.big * 100).toFixed(3)}%${res.turn.list ? '，五个名字挤成一排没回到天上' : ''}`);
+    console.log(`转一圈：差过 16 级的像素 ${(d.big * 100).toFixed(4)}%`);
+  } catch (e) { fail(`转屏：${String(e).split('\n')[0].slice(0, 200)}`); }
+  if (page) await page.context().close().catch(() => {});
+  save();
 }
 
 // ———————— warm ————————
@@ -409,6 +436,7 @@ if (res.same.length) {
   md.push('', '## 没动的（跟改前比，差过 16 级的像素）', '', '| 画面 | 进度 | 占 |', '|---|---|---|');
   for (const r of res.same) md.push(r.below != null && r.p === 7 && r.big == null ? `| ${SIZES[r.size].w}×${SIZES[r.size].h} | 地平线以下（P = 7）99 分位 | ${r.below} |` : `| ${SIZES[r.size].w}×${SIZES[r.size].h} | ${r.p} | ${r.big != null ? (r.big * 100).toFixed(4) + '%' : r.note} |`);
 }
+if (res.turn) md.push('', `手机竖 → 横 → 竖转一圈：跟转之前差过 16 级的像素 ${(res.turn.big * 100).toFixed(4)}%。`);
 if (res.warm) md.push('', `预热：热完的时候河那张图 ${res.warm.haze[0]}×${res.warm.haze[1]}，还差 ${res.warm.haze[2]} 条。`);
 if (res.notes.length) md.push('', ...res.notes.map((n) => `- ${n}`));
 md.push('', `## 没过的（${res.fails.length}）`, '', ...(res.fails.length ? res.fails.map((f) => `- ${f}`) : ['- 没有']));
