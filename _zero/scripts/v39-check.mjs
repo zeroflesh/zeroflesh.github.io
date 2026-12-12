@@ -2,3 +2,4 @@
 process.env.BASE = 'https://zeroflesh.github.io';
 delete process.env.OLD;
 await import('./v39-real.mjs');
+// 线上第二版（c58c30a）
