@@ -1,6 +1,7 @@
 ---
 // /zahuopu 赛博杂货铺（02）。v3.9「白昼」（Song 11-30 14:37 选的 C，施工单 _ops/零肉身造物/v3.9施工单.md）：
-// 前两个成品是黑夜里的神殿，这一页反过来——山下一间白天开门的小卖部：白墙、白搁板，六样白色小物件晒太阳，影子跟着访客手机上的钟走。
+// 前两个成品是黑夜里的神殿，这一页反过来——山下一间白天开门的小卖部：白墙、白搁板，货摆在上面晒太阳，影子跟着访客手机上的钟走。
+// v4.0「立体孪生」（施工单 383，Song 12-12 选的 A）：六样货就是它们手机图标的立体版（src/shelf/props.ts）；3D 没画好之前、没有 3D 的时候，原地垫着平面的真图标。
 // 页头（照旧四样）→ 货架（3D 橱窗，只放名字和价钱；格子整块是真链接，给手指和鼠标）→ 货单（每样货原来的字一个不丢，键盘、读屏走这里）
 // → 去千手院那一条。电脑上左右两栏：左边页头 + 货单，右边货架（贴住不动）。
 // 每样货指向工具原来的网址，一个都不改。字一个不改（ui.ts 的 zahuopu.*、tools.ts 的六样货）；新加的只有太阳按钮给读屏的名字（zahuopu.replay）。
@@ -11,6 +12,11 @@ import { shop } from '../../data/tools';
 import { t } from '../../i18n/ui';
 import { QIANSHOU } from '../../data/sites';
 import { CELL, SPOT, BAND, SIDE } from '../../shelf/dims';
+import type { ImageMetadata } from 'astro';
+
+// 平面的真图标（256，scripts/icons/icons.mjs --flat 出的）；还没做图标的货照旧垫一只白格子、印 glyph
+const flat = import.meta.glob<{ default: ImageMetadata }>('../../shelf/icons/*.webp', { eager: true });
+const icon = (k?: string) => (k ? flat[`../../shelf/icons/${k}.webp`]?.default.src : undefined);
 
 const no = (i: number) => String(i + 1).padStart(2, '0');
 const rows = Math.ceil(shop.length / 3);
@@ -40,7 +46,7 @@ const zh = t('zh', 'zahuopu.h1');
           {shop.map((x, i) => (
             <li>
               <a class="cell" href={x.href} tabindex="-1" data-cell data-slug={x.slug} data-prop={x.prop} data-glyph={x.glyph}>
-                <span class="spot"><span class="tile" lang="zh-CN">{x.glyph}</span></span>
+                <span class="spot">{icon(x.prop) ? <img class="tile flat" src={icon(x.prop)} width="256" height="256" alt="" decoding="async" /> : <span class="tile" lang="zh-CN">{x.glyph}</span>}</span>
                 <span class="nm"><T en={x.name.en} zh={x.name.zh} /></span>
                 <span class="pr">{no(i)} · <span data-l="en">$0.00</span><span data-l="zh">¥0.00</span></span>
               </a>
@@ -129,15 +135,18 @@ const zh = t('zh', 'zahuopu.h1');
   .nm { grid-row: 3; align-self: end; font: 600 13px/18px var(--sans); color: var(--ink); max-width: calc(var(--cell) * var(--s) - 6px); }
   .nm :global([data-l="en"]) { display: block; font: 400 10px/16px var(--display); letter-spacing: .1em; text-transform: uppercase; }
   .pr { grid-row: 4; margin-top: 2px; font: 400 10.5px/16px var(--mono); letter-spacing: .1em; color: var(--ink-2); white-space: nowrap; }
-  /* 垫着的白格子（画好之前、没有 WebGL、JS 关了）：格子里印 glyph，墨色 */
+  /* 垫着的（画好之前、没有 WebGL、JS 关了）：平面的真图标，正好盖在立体版的正面上（一样大、一样歪），3D 淡进来以后它再退场——看着像图标自己长出了厚度。
+     还没做图标的货：白格子里印 glyph，墨色 */
   .tile { width: calc(7.4 * var(--s)); height: calc(7.4 * var(--s)); margin-bottom: 2px; display: grid; place-items: center; background: #fff; border: 1px solid var(--line);
-    font: 400 calc(3.6 * var(--s))/1 var(--display-zh); color: var(--ink); transition: opacity .6s var(--ease); }
+    font: 400 calc(3.6 * var(--s))/1 var(--display-zh); color: var(--ink); transition: opacity .4s .4s var(--ease); }
+  .tile.flat { width: calc(9.7 * var(--s)); height: calc(9.94 * var(--s)); margin-bottom: calc(.41 * var(--s)); background: none; border: 0; transform: translateX(calc(-.24 * var(--s))) skewY(1.6deg); }
   .shelf[data-state="ready"] .cv { opacity: 1; }
   .shelf[data-state="ready"] .tile { opacity: 0; }
-  /* 没有 3D：白格子收紧（不留影子那一截） */
+  /* 没有 3D：收紧（不留影子那一截），图标摆正、底下垫一点影子 */
   .shelf[data-state="fallback"] .cell, :global(html:not(.js)) .cell { grid-template-rows: auto 10px 36px auto; }
   .shelf[data-state="fallback"] .spot, :global(html:not(.js)) .spot { height: auto; padding-top: 12px; }
   .shelf[data-state="fallback"] .cv, :global(html:not(.js)) .cv { display: none; }
+  .shelf[data-state="fallback"] .tile.flat, :global(html:not(.js)) .tile.flat { height: calc(9.7 * var(--s)); margin-bottom: 0; transform: none; filter: drop-shadow(0 1px 1px rgb(60 50 40 / .16)) drop-shadow(0 6px 9px rgb(60 50 40 / .18)); }
   @media (hover: hover) { .cell:hover .nm { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; } }
 
   /* —— 货单：照高端化妆品成分表的路子——编号、栏头小号字距松，细线，留白多，只有墨和灰；不要卡片、圆角框、投影 —— */

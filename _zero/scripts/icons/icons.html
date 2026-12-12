@@ -1,0 +1,42 @@
+<!doctype html><html><head><meta charset="utf-8"><title>图标台</title>
+<script type="importmap">{"imports":{"three":"/three/three.module.js"}}</script></head><body>
+<script type="module">
+// v4.0 图标台的浏览器这一头（./icons.mjs 开的服务，TS 现剥类型）：借货架那份 createShelf，把镜头正对着方块，一张一张画出来。
+import { createShelf } from '/src/shelf/shelf';
+import { makeClock } from '/src/shelf/clock';
+import { detail, squircle } from '/src/shelf/geo';
+const clock = makeClock(), TILT = 6.5 * Math.PI / 180;
+
+/** kind：哪一件；size：多大；bleed：铺满（不要圆角和厚度，给会自己裁圆角的系统）；zoom：东西缩多少；t：几点的光 */
+window.icon = async ({ kind, size, bleed = false, zoom = 1, t = '10:00', type = 'image/png', quality, frames = 48, ss = 1 }) => {
+  detail.k = 2.5; detail.bleed = bleed ? 1.9 : 1;
+  const S = size * ss, cv = document.createElement('canvas');
+  const sh = createShelf(cv, [{ slug: kind, kind, glyph: '' }], { tier: 'high', dpr: 1, aa: false });
+  const [h, m] = t.split(':').map(Number), l = clock.light(h * 60 + m);
+  sh.layout({ w: S, h: S, s: S * zoom / 10, cells: [{ x: S / 2, line: S / 2 }], rows: [] }, 1);
+  const root = sh.placed[0].root, mesh = root.children[0];
+  mesh.position.x = 0; mesh.rotation.set(-TILT, 0, 0);
+  root.position.set(0, Math.sin(TILT) * 3, Math.cos(TILT) * 3); root.updateMatrixWorld(true);
+  sh.wall.scale.setScalar(1e-4); sh.wall.updateMatrixWorld(true);
+  sh.setLight(l, { wallHex: l.hex });
+  sh.stats.accN = frames; sh.restartAcc();
+  while (!sh.accumulate(false)) { /* 叠够为止 */ }
+  let out = cv;
+  if (ss > 1) { out = document.createElement('canvas'); out.width = out.height = size; const x = out.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(cv, 0, 0, size, size); }
+  const url = out.toDataURL(type, quality);
+  sh.dispose(); sh.gl.getExtension('WEBGL_lose_context')?.loseContext();
+  return url;
+};
+/** 真图标 → 同一个圆角、同一个大小的平面图（货架没画好之前垫着、没有 3D 的时候顶着） */
+window.flat = async ({ src, size, type = 'image/webp', quality }) => {
+  const im = new Image(); im.src = src; await im.decode();
+  const cv = document.createElement('canvas'); cv.width = cv.height = size;
+  const x = cv.getContext('2d'); x.imageSmoothingQuality = 'high';
+  detail.k = 2.5;
+  const { p } = squircle(size)(0);
+  x.beginPath(); p.forEach(([a, b], i) => (i ? x.lineTo(a + size / 2, size / 2 - b) : x.moveTo(a + size / 2, size / 2 - b))); x.closePath(); x.clip();
+  x.drawImage(im, 0, 0, size, size);
+  return cv.toDataURL(type, quality);
+};
+window.ready = true;
+</script></body></html>

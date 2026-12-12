@@ -1,4 +1,4 @@
-// v3.9 货架的着色器。
+// 货架的着色器（光和影子是 v3.9 的；物件的颜色、料子是 v4.0 加的）。
 // 光：太阳、夜灯、一盏很大很软的「天光」（从屋里那边来，给物件脚下、搁板和墙的夹角一点软软的暗），三盏都投真影子；外加一点不投影的环境光。
 // 影子：每盏光一张深度图（正交，跟着光的方向），PCSS——先在一圈里找挡光的东西、算它离受光面多远，再按这个距离决定糊多大一圈：
 // 贴着物件的地方实，离得远的地方虚。一张深度图同时出两样：颜色里打包的深度（找挡光的用），硬件比较的深度（糊的那一步用，每一下自带双线性）。
@@ -14,17 +14,17 @@ void main() { gl_FragColor = packDepthToRGBA(gl_FragCoord.z); }
 `;
 
 export const SCENE_VS = /* glsl */`
-attribute float aT;
+attribute vec4 aC;
 varying vec3 vW;
 varying vec3 vN;
 varying vec3 vO;
-varying float vT;
+varying vec4 vC;
 void main() {
   vec4 w = modelMatrix * vec4(position, 1.0);
   vW = w.xyz;
   vN = normalize(mat3(modelMatrix) * normal);
   vO = position;
-  vT = aT;
+  vC = aC;
   gl_Position = projectionMatrix * viewMatrix * w;
 }
 `;
@@ -50,19 +50,14 @@ uniform vec3 uExpo;
 uniform vec3 uWall;        // 页面上那面墙（sRGB 0..1）
 uniform vec3 uWallRad;     // 墙没影子时的光（线性，乘了曝光以前）：镜子照出来的亮度跟着它
 uniform vec3 uView;        // 朝镜头的方向
-uniform vec3 uSkyTint;     // 镜面照出来的那点天色
-uniform vec3 uAlbedo;
 uniform float uFrame;
-uniform float uSpec;       // 物件的高光有多少
-uniform vec4 uRect;        // glyph：贴图在物件坐标里的范围
+uniform vec4 uRect;        // 贴图（木纹、印的字）在物件坐标里的范围
 uniform sampler2D uGlyph;
-uniform int uKind;         // 0 白瓷 1 朱红 2 橙皮 3 铁屑 4 镜面 5 画心的纸 6 印字的盒子 7 墙
-uniform vec3 uMirrorC;     // 镜面中心（世界坐标）
-uniform float uMirrorR;
+uniform int uKind;         // 0 物件、搁板（颜色和料子跟着顶点走） 6 正面印字的方块 7 墙
 varying vec3 vW;
 varying vec3 vN;
 varying vec3 vO;
-varying float vT;
+varying vec4 vC;           // 颜色（线性反照率）、料子（./props.ts 的 FIN）
 
 const float KNEE = ${'0.78'};
 
@@ -103,21 +98,29 @@ float pcss(sampler2D dm, sampler2DShadow cm, mat4 M, vec4 P, vec2 B, vec3 wp, ve
 // 一点高光（宽、淡）：Blinn-Phong
 float blinn(vec3 N, vec3 L, vec3 V, float e) { vec3 H = normalize(L + V); return pow(max(dot(N, H), 0.0), e) * (e + 8.0) / 25.0; }
 
-// 白墙屋子：铁屑照出来的四周——上面、背后（墙）跟墙一样亮，脚下暗一截，光来的那边一团很亮（窗、灯）
-vec3 envRoom(vec3 R) {
-  float up = smoothstep(-0.55, 0.45, R.y);
-  vec3 c = uWallRad * mix(0.32, 1.0, up);
-  c += uSunCol * 2.4 * pow(max(dot(R, uSunDir), 0.0), 14.0);
-  c += uLampCol * 2.2 * pow(max(dot(R, uLampDir), 0.0), 12.0);
-  c += uFillCol * 1.2 * pow(max(dot(R, uFillDir), 0.0), 4.0);
+// 釉面、漆面上照出来的屋子：背后是白墙，前面的屋子暗一截（天花板比地板亮）；光从哪边来，哪边就有一扇窗（四格玻璃，软边），夜里是一盏圆灯
+float pane(vec2 q) {
+  q = abs(q);
+  return smoothstep(0.58, 0.46, q.x) * smoothstep(0.66, 0.54, q.y) * (1.0 - 0.75 * smoothstep(0.06, 0.025, min(q.x, q.y)));
+}
+vec3 envRoom(vec3 R, float vs, float vl) {
+  vec3 c = uWallRad * mix(mix(0.08, 0.5, smoothstep(-0.4, 0.8, R.y)), 0.9, smoothstep(0.25, -0.25, R.z));
+  float ds = dot(R, uSunDir), dl = dot(R, uLampDir);
+  if (ds > 0.2 && vs > 0.0) {
+    vec3 X = normalize(cross(vec3(0.0, 1.0, 0.0), uSunDir)), Y = cross(uSunDir, X);
+    c += uSunCol * 5.0 * vs * pane(vec2(dot(R, X), dot(R, Y)) / ds);
+  }
+  c += uLampCol * 6.0 * vl * smoothstep(0.9, 0.94, dl) + (uSunCol * max(ds, 0.0) * ds + uLampCol * max(dl, 0.0) * dl) * 0.35;
   return c;
 }
 
 float tone1(float x) { return x <= KNEE ? x : KNEE + (1.0 - KNEE) * (1.0 - exp(-(x - KNEE) / (1.0 - KNEE))); }
 vec3 tone(vec3 c) { return vec3(tone1(c.r), tone1(c.g), tone1(c.b)); }
+// 物件用的：太亮的地方一半按整体压（不然暖阳照在米色、木头上会压成柠檬黄）
+vec3 toneObj(vec3 c) { float m = max(c.r, max(c.g, c.b)); return mix(tone(c), c * (tone1(m) / max(m, 1e-4)), 0.55); }
 vec3 srgb(vec3 c) { c = clamp(c, 0.0, 1.0); return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
 
-// 橙皮上的小坑：值噪声
+// 值噪声：橙皮上的小坑、木纤维、纸纤维、果肉
 float hash3(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float vnoise(vec3 x) {
   vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
@@ -128,22 +131,32 @@ float vnoise(vec3 x) {
 void main() {
   vec3 N = normalize(vN);
   vec3 V = uView;
-  if (uKind == 3 && dot(N, V) < 0.0) N = -N;                          // 铁屑是一条薄带，两面都看得见
-  if (uKind == 2) {                                                   // 橙皮：法线按噪声的梯度歪一点
-    vec3 q = vO * 6.5;
-    float e = 0.04;
-    float h0 = vnoise(q);
-    vec3 g = vec3(vnoise(q + vec3(e, 0, 0)) - h0, vnoise(q + vec3(0, e, 0)) - h0, vnoise(q + vec3(0, 0, e)) - h0) / e;
-    N = normalize(N - 0.05 * (g - dot(g, N) * N));
+  float fin = floor(vC.a + 0.5);
+  vec3 alb = vC.rgb;
+  // 料子的细节：两层噪声，坐标按料子挑——不管什么料子，一共只算两回
+  if (fin == 2.0 || fin == 5.0 || fin == 8.0 || fin == 10.0) {
+    vec3 qa = vO * 16.0, qb = vO * 41.0;
+    if (fin == 8.0) { qa = vO * vec3(26.0, 0.9, 26.0); qb = vO * vec3(60.0, 2.6, 60.0); }
+    else if (fin == 2.0) { qa = vO * 13.0; qb = vO.zxy * 13.0 + 7.3; }
+    else if (fin == 10.0) qa = vO * 7.0;
+    float n0 = vnoise(qa), n1 = vnoise(qb);
+    if (fin == 2.0) {                                                 // 橙皮：法线按噪声歪一点，坑坑洼洼
+      vec3 X = normalize(cross(N, vec3(0.31, 0.95, 0.07)));
+      N = normalize(N + 0.1 * ((n0 - 0.5) * X + (n1 - 0.5) * cross(N, X)));
+    } else if (fin == 8.0) {                                          // 木：图标上那些纹（贴图）+ 顺着纹的细纤维
+      float ga = texture2D(uGlyph, (vO.xy - uRect.xy) / uRect.zw).a * smoothstep(-0.7, -0.25, vO.z);
+      alb *= (1.0 - ga * vec3(0.17, 0.22, 0.30)) * (0.95 + 0.15 * (n0 * 0.6 + n1 * 0.4));
+    } else if (fin == 5.0) alb *= 0.98 + 0.02 * (n0 + n1);            // 纸：一点点纤维
+    else alb *= 0.9 + 0.2 * n0;                                       // 果肉：一粒一粒的
   }
   float phi = ign(gl_FragCoord.xy + uFrame * 5.588238) * 6.2831853;
 
   // 三盏光的影子（光没开、背着光的就不算）
   float ns = dot(N, uSunDir), nl = dot(N, uLampDir), nf = dot(N, uFillDir);
   float vs = 0.0, vl = 0.0, vf = 0.0;
-  if (uSunCol.r + uSunCol.g + uSunCol.b > 0.001 && ns > -0.05) vs = pcss(uSunMap, uSunCmp, uSunMat, uSunP, uSunB, vW, N, uSunDir, phi, NB, NP, 18.0, 0.035);
-  if (uLampCol.r + uLampCol.g + uLampCol.b > 0.001 && nl > -0.05) vl = pcss(uLampMap, uLampCmp, uLampMat, uLampP, uLampB, vW, N, uLampDir, phi + 0.7, NB, NP, 16.0, 0.05);
-  if (nf > -0.05) vf = pcss(uFillMap, uFillCmp, uFillMat, uFillP, uFillB, vW, N, uFillDir, phi + 2.1, NBF, NPF, 12.0, 0.25);
+  if (uSunCol.r + uSunCol.g + uSunCol.b > 0.001 && ns > -0.1) vs = pcss(uSunMap, uSunCmp, uSunMat, uSunP, uSunB, vW, N, uSunDir, phi, NB, NP, 18.0, 0.035);
+  if (uLampCol.r + uLampCol.g + uLampCol.b > 0.001 && nl > -0.1) vl = pcss(uLampMap, uLampCmp, uLampMat, uLampP, uLampB, vW, N, uLampDir, phi + 0.7, NB, NP, 16.0, 0.05);
+  if (nf > -0.1) vf = pcss(uFillMap, uFillCmp, uFillMat, uFillP, uFillB, vW, N, uFillDir, phi + 2.1, NBF, NPF, 12.0, 0.25);
 
   if (uKind == 7) {
   // 墙：纯漫反射，albedo 1
@@ -157,42 +170,33 @@ void main() {
   return;
   }
   vec3 amb = mix(uAmbBot, uAmbTop, N.y * 0.5 + 0.5);
-  vec3 rad;
-  if (uKind == 3) {
-  // 铁屑：金属。底色钢灰，卷尖（vT → 1）一点回火色：先一丝麦黄，再紫，到尖上发蓝
-  float t = smoothstep(0.8, 1.0, vT);
-  vec3 steel = vec3(0.56, 0.58, 0.61);
-  vec3 temper = mix(mix(steel, vec3(0.62, 0.5, 0.3), smoothstep(0.0, 0.25, t)), vec3(0.38, 0.27, 0.56), smoothstep(0.25, 0.6, t));
-  temper = mix(temper, vec3(0.2, 0.32, 0.72), smoothstep(0.6, 1.0, t));
-  vec3 base = mix(steel, temper, t);
-  vec3 Rr = reflect(-V, N);
-  float fres = pow(1.0 - max(dot(N, V), 0.0), 5.0);
-  vec3 F = base + (1.0 - base) * fres;
-  rad = F * envRoom(Rr) * mix(1.0, 0.55 + 0.45 * vf, 0.8);
-  rad += F * (uSunCol * vs * blinn(N, uSunDir, V, 90.0) + uLampCol * vl * blinn(N, uLampDir, V, 70.0)) * 1.4;
-  rad += base * 0.06 * (uSunCol * max(ns, 0.0) * vs + uLampCol * max(nl, 0.0) * vl + amb);
-  } else if (uKind == 4) {
-  // 镜面：很淡的天色，上浅下深一点，两道斜光
-  vec3 lp = vW - uMirrorC;
-  float yy = lp.y / uMirrorR;
-  vec3 m = mix(uSkyTint * 0.9, mix(uSkyTint, vec3(1.0), 0.55), smoothstep(-1.0, 1.0, yy));
-  float sx = (lp.x * 0.82 + lp.y * 0.57) / uMirrorR;
-  float s1 = smoothstep(0.13, 0.03, abs(sx + 0.12)), s2 = smoothstep(0.05, 0.012, abs(sx - 0.2));
-  m = mix(m, vec3(1.0), 0.75 * s1 + 0.6 * s2);
-  rad = m * uWallRad * 1.02;
-  } else {
-  float wrap = 0.12;
+  // 底子：漫反射。叶子薄，背着光的那一面也透一点
+  float wrap = fin == 6.0 ? 0.3 : fin == 0.0 ? 0.12 : 0.0;
   float ds = clamp((ns + wrap) / (1.0 + wrap), 0.0, 1.0);
   float dl = clamp((nl + wrap) / (1.0 + wrap), 0.0, 1.0);
   float df = clamp((nf + wrap) / (1.0 + wrap), 0.0, 1.0);
-  vec3 dif = uSunCol * ds * vs + uLampCol * dl * vl + uFillCol * df * vf + amb * (0.72 + 0.28 * vf);
-  rad = uAlbedo * dif;
-  float e = uKind == 2 ? 46.0 : uKind == 1 ? 34.0 : 14.0;
-  rad += uSpec * (uSunCol * vs * blinn(N, uSunDir, V, e) * max(ns, 0.0) + uLampCol * vl * blinn(N, uLampDir, V, e) * max(nl, 0.0));
-  // 素坯的一点绒光：掠射的地方微微亮
-  rad += uAlbedo * amb * 0.05 * pow(1.0 - max(dot(N, V), 0.0), 3.0);
+  // 四周压暗（贴着别的东西的地方）：借天光那张影子；背着天光的面没得借，按一半算（慢慢过渡，不留棱）
+  float ao = mix(0.5, vf, smoothstep(0.0, 0.35, nf));
+  float occ = fin == 0.0 ? 0.72 + 0.28 * vf : 0.66 + 0.34 * ao;
+  vec3 rad = alb * (uSunCol * ds * vs + uLampCol * dl * vl + uFillCol * df * vf + amb * occ);
+  if (fin == 10.0) rad += alb * uWallRad * 0.42;                        // 果肉透光：里面自己亮一截
+  // 面上那一层（釉、漆、油）。看它的眼睛按离着 40 厘米算（镜头是正交的，按平行算一整面平的反光就是死的）
+  float coat = fin == 1.0 ? 0.9 : fin == 3.0 ? 0.9 : fin == 4.0 ? 1.3 : fin == 8.0 ? 0.2 : fin == 10.0 ? 1.0 : 0.0;
+  if (coat > 0.0) {
+    vec3 E = normalize(uView * 40.0 - vO);
+    float F = coat * (0.042 + 0.34 * pow(1.0 - max(dot(N, E), 0.0), 5.0));
+    rad = mix(rad, envRoom(reflect(-E, N), vs, vl) * (0.4 + 0.6 * ao), F);
+  } else {
+    rad += alb * amb * 0.05 * pow(1.0 - max(dot(N, V), 0.0), 3.0);    // 素坯、纸的一点绒光：掠射的地方微微亮
+    // 一片柔的高光：素坯很淡；橙皮宽一点、亮一点；叶子一点点
+    float e = fin == 2.0 ? 20.0 : 14.0, k = fin == 0.0 ? 0.03 : fin == 2.0 ? 0.16 : fin == 6.0 ? 0.05 : 0.0;
+    rad += k * (uSunCol * vs * blinn(N, uSunDir, V, e) * max(ns, 0.0) + uLampCol * vl * blinn(N, uLampDir, V, e) * max(nl, 0.0));
   }
-  vec3 col = srgb(tone(uExpo * rad));
+  if (fin == 9.0) {                                                   // 镜面：照着一片淡天（上深下浅画在顶点颜色里），影子在上面只有一点点；斜着一道亮
+    float band = smoothstep(1.5, 0.2, abs(vO.x + (vO.y - 0.92) * 0.45 + 1.5)) * 0.4;
+    rad = mix(alb, vec3(1.0), band) * uWallRad * (0.82 + 0.18 * max(vs, vl));
+  }
+  vec3 col = srgb(fin == 0.0 ? tone(uExpo * rad) : toneObj(uExpo * rad));
   if (uKind == 6) {
     vec2 uv = (vO.xy - uRect.xy) / uRect.zw;
     float ga = texture2D(uGlyph, uv).a;

@@ -1,4 +1,5 @@
-// v3.9 白昼杂货铺的货架（3D）：白墙、白搁板、六样白色小物件晒太阳，影子是真的，跟着访客手机上的钟走。
+// 白昼杂货铺的货架（3D，v3.9）：白墙、白搁板、六样货晒太阳，影子是真的，跟着访客手机上的钟走。
+// v4.0「立体孪生」（施工单 383）：六样货换成各自手机图标的立体版（模型在 ./props.ts），有颜色、有料子；墙、搁板、光、影子、动画照 v3.9 一个数没动。
 // 这个文件只管画；什么时候画、光在哪、手指鼠标的事在 ./page.ts。three 跟首页共用一份（同一个 chunk），这里只用首页本来就用的那几样类
 // （外加一个正交镜头），几何体在 ./geo.ts 里自己捏。
 //
@@ -10,8 +11,8 @@ import {
   Scene, ShaderMaterial, UnsignedByteType, UnsignedIntType, Vector3, WebGLRenderTarget, WebGLRenderer, HalfFloatType, BufferGeometry,
   Float32BufferAttribute, CanvasTexture, Object3D, type Texture,
 } from 'three';
-import { geom, rbox, bounds, type Mesh as RawMesh } from './geo';
-import { PROPS, glyphBox, type Prop, type PropKind, type Mat } from './props';
+import { geom, paint, rbox, type Mesh as RawMesh } from './geo';
+import { PROPS, FIN, T, glyphTile, type Prop, type PropKind } from './props';
 import { BOARD, CELL } from './dims';
 import { SHADOW_VS, SHADOW_FS, SCENE_VS, SCENE_FS, QUAD_VS, ACC_FS, BLIT_FS, toneInv, lin } from './glsl';
 import type { DayLight } from './clock';
@@ -24,17 +25,6 @@ export interface Layout { w: number; h: number; s: number; cells: { x: number; l
 const D2R = Math.PI / 180;
 /** 镜头往下看的角度：看得见搁板面上一条窄边 */
 const TILT = 6.5 * D2R;
-/** 材质：albedo（线性）、高光 */
-const MATS: Record<Mat | 'board', { a: [number, number, number]; spec: number; kind: number }> = {
-  clay: { a: [0.86, 0.855, 0.84], spec: 0.05, kind: 0 },
-  board: { a: [0.9, 0.9, 0.895], spec: 0.03, kind: 0 },
-  red: { a: [0.8, 0.062, 0.024], spec: 0.1, kind: 1 },          // #E8472B 的线性值
-  orange: { a: [0.8, 0.062, 0.024], spec: 0.16, kind: 2 },
-  steel: { a: [0.56, 0.58, 0.61], spec: 0, kind: 3 },
-  mirror: { a: [1, 1, 1], spec: 0, kind: 4 },
-  paper: { a: [0.76, 0.77, 0.775], spec: 0.02, kind: 5 },
-  glyph: { a: [0.86, 0.855, 0.84], spec: 0.05, kind: 6 },
-};
 /** 三盏投影的光：光源半径（度）、深度图多大（按档位） */
 const LIGHTS = {
   sun: { r: 4.4, size: { high: 2048, mid: 1536, low: 1024 } },
@@ -51,6 +41,15 @@ const SAMPLES = { high: { NB: 16, NP: 20, NBF: 8, NPF: 12 }, mid: { NB: 12, NP: 
 export function dirOf(az: number, el: number) {
   return new Vector3(Math.sin(az * D2R) * Math.cos(el * D2R), Math.sin(el * D2R), Math.cos(az * D2R) * Math.cos(el * D2R)).normalize();
 }
+
+/** ONE 图标桌面上的木纹（照 icon-1024.png 一条条量的）：[中线 x, 摆幅, 相位, 粗细]，1024 格；每条是一个周期正好一个图标高的正弦 */
+const GRAIN: [number, number, number, number][] = [
+  [11, 8, -2.62, 1], [33, 5, 1.22, 2], [44, 12, -1.11, 2], [62, 11, -0.23, 2], [110, 9, -0.32, 2], [223, 14, 0.93, 2], [244, 9, 2.38, 2], [266, 4, -0.24, 3],
+  [280, 9, -2.43, 3], [273, 9, 0.49, 1], [298, 6, -1.96, 2], [323, 14, -0.76, 2], [329, 7, -0.99, 2], [372, 7, 2.22, 2], [385, 9, -2.91, 2], [381, 14, 2.11, 2],
+  [393, 2, 0.33, 2], [437, 14, 0.8, 2], [451, 3, 1.4, 2], [467, 10, 1.45, 3], [491, 13, -1.36, 2], [518, 14, 2, 1], [554, 9, 2.58, 1], [595, 10, -1.97, 1], [584, 9, 1.3, 2],
+  [622, 6, 3.01, 2], [646, 13, -2.02, 2], [642, 6, -2.55, 3], [665, 13, 2.81, 1], [695, 6, 0.08, 2], [693, 11, 0.68, 2], [715, 7, -2.94, 2], [759, 10, 0.41, 2], [804, 6, -1.51, 2],
+  [805, 5, -0.21, 2], [822, 14, 1.06, 2], [837, 5, 0.35, 2], [857, 12, -2.64, 2], [876, 14, -2.06, 1], [893, 4, -2.43, 1], [918, 4, 2.68, 2], [994, 11, 0.82, 2], [1013, 5, -1.25, 2],
+];
 
 interface ShadowLight {
   key: 'sun' | 'lamp' | 'fill';
@@ -70,7 +69,7 @@ export function createShelf(canvas: HTMLCanvasElement, items: ShelfItem[], o: { 
   const scene = new Scene();
   const cam = new OrthographicCamera(-1, 1, 1, -1, 1, 400);
   const S = SAMPLES[tier];
-  // 一个着色器程序（开场只编一次）：材质的不同靠 uKind 这个 uniform 分
+  // 一个着色器程序（开场只编一次）：物件、墙靠 uKind 这个 uniform 分，料子跟着顶点走（./props.ts 的 FIN）
   const defs = { NB: S.NB, NP: S.NP, NBF: S.NBF, NPF: S.NPF };
 
   // —— 三张深度图 ——
@@ -89,8 +88,7 @@ export function createShelf(canvas: HTMLCanvasElement, items: ShelfItem[], o: { 
   const U: Record<string, { value: unknown }> = {
     uAmbTop: { value: new Vector3() }, uAmbBot: { value: new Vector3() }, uExpo: { value: new Vector3(1, 1, 1) },
     uWall: { value: new Vector3(0.97, 0.976, 0.98) }, uWallRad: { value: new Vector3(1, 1, 1) }, uView: { value: new Vector3(0, Math.sin(TILT), Math.cos(TILT)) },
-    uSkyTint: { value: new Vector3(0.82, 0.88, 0.95) }, uFrame: { value: 0 },
-    uMirrorC: { value: new Vector3() }, uMirrorR: { value: 3.4 },
+    uFrame: { value: 0 },
   };
   for (const k of ['Sun', 'Lamp', 'Fill'] as const) {
     const s = SL[k.toLowerCase() as 'sun'];
@@ -102,61 +100,62 @@ export function createShelf(canvas: HTMLCanvasElement, items: ShelfItem[], o: { 
     U[`u${k}Map`] = { value: s.rt.texture };
     U[`u${k}Cmp`] = { value: s.rt.depthTexture };
   }
-  const mats = new Map<string, ShaderMaterial>();
-  // 没字的盒子也得给 uGlyph 一张图（空的）
+  // 一张空图：没有贴图的也得给 uGlyph 绑一张
   const blank = new CanvasTexture(document.createElement('canvas'));
-  const material = (m: Mat | 'board' | 'wall', extra: Record<string, { value: unknown }> = {}) => {
-    const key = m + (extra.uGlyph ? ':' + (extra.uGlyph.value as Texture).id : '');
-    const hit = mats.get(key);
-    if (hit && !extra.uRect) return hit;
-    const spec = m === 'wall' ? { a: [1, 1, 1], spec: 0, kind: 7 } : MATS[m];
+  const mats: ShaderMaterial[] = [];
+  /** kind：0 物件、搁板（颜色和料子跟着顶点走） 6 正面印字的方块 7 墙。tex：木纹 / 印的字，铺在方块正面那一整块上 */
+  const material = (kind: number, tex?: Texture) => {
     const sm = new ShaderMaterial({
-      vertexShader: SCENE_VS, fragmentShader: SCENE_FS, side: DoubleSide,
-      defines: defs,
-      uniforms: { ...U, uKind: { value: spec.kind }, uAlbedo: { value: new Vector3(...spec.a) }, uSpec: { value: spec.spec }, uRect: { value: [0, 0, 1, 1] }, uGlyph: { value: blank }, ...extra },
+      vertexShader: SCENE_VS, fragmentShader: SCENE_FS, defines: defs,
+      uniforms: { ...U, uKind: { value: kind }, uRect: { value: [-T / 2, -T / 2, T, T] }, uGlyph: { value: tex ?? blank } },
     });
-    if (!extra.uRect) mats.set(key, sm);
+    mats.push(sm);
     return sm;
   };
   const shadowMat = new ShaderMaterial({ vertexShader: SHADOW_VS, fragmentShader: SHADOW_FS, side: DoubleSide });
 
   // —— 墙（只投影子，不画颜色） ——
-  const wall = new Mesh(new PlaneGeometry(1, 1), material('wall'));
+  const wall = new Mesh(new PlaneGeometry(1, 1), material(7));
   wall.frustumCulled = false;
+  wall.renderOrder = 1;                  // 最后画：被货、搁板挡住的那些墙，深度一比就扔了，不白算三盏灯的影子
   scene.add(wall);
 
-  // —— 六样物件（没捏的摆白盒子、正面印 glyph） ——
-  interface Placed { root: Object3D; prop: Prop; lift: number; liftH: number; mirror?: Mesh }
+  // —— 货：每样一块立着的图标（没做图标的摆白瓷方块、正面印 glyph）。一样货一个网格，画一次 ——
+  interface Placed { root: Object3D; prop: Prop; lift: number; liftH: number }
   const placed: Placed[] = [];
-  const glyphTex = (ch: string) => {
-    const c = document.createElement('canvas'); c.width = c.height = 256;
-    const x = c.getContext('2d')!;
-    x.fillStyle = '#000'; x.textAlign = 'center'; x.textBaseline = 'middle';
-    x.font = '400 176px "Zero Hei SC", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Microsoft YaHei UI", sans-serif';
-    x.fillText(ch, 128, 136);
+  const canvasTex = (draw: (x: CanvasRenderingContext2D) => void, size: number) => {
+    const c = document.createElement('canvas'); c.width = c.height = size;
+    draw(c.getContext('2d')!);
     const t = new CanvasTexture(c); t.minFilter = LinearFilter; t.generateMipmaps = false;
     return t;
   };
-  for (const it of items) {
-    const prop = it.kind ? PROPS[it.kind]() : glyphBox();
-    const root = new Object3D();
-    let mirror: Mesh | undefined;
-    for (const part of prop.parts) {
-      let mat: ShaderMaterial;
-      if (part.mat === 'glyph') {
-        const b = bounds(part.m);
-        mat = material('glyph', { uGlyph: { value: glyphTex(it.glyph) }, uRect: { value: [b.lo[0], b.lo[1], b.hi[0] - b.lo[0], b.hi[1] - b.lo[1]] } });
-      } else mat = material(part.mat);
-      const mesh = new Mesh(geom(part.m), mat);
-      root.add(mesh);
-      if (part.mat === 'mirror') mirror = mesh;
+  const glyphTex = (ch: string) => canvasTex((x) => {
+    x.fillStyle = '#000'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.font = '400 150px "Zero Hei SC", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Microsoft YaHei UI", sans-serif';
+    x.fillText(ch, 128, 136);
+  }, 256);
+  const woodTex = () => canvasTex((x) => {
+    const k = 512 / 1024;
+    x.lineJoin = 'round'; x.strokeStyle = '#000';
+    for (const [c, a, ph, w] of GRAIN) {
+      x.lineWidth = w * k * 1.15; x.beginPath();
+      for (let y = 0; y <= 1024; y += 32) { const px = (c + a * Math.sin((y / 1024) * Math.PI * 2 + ph)) * k; if (y) x.lineTo(px, y * k); else x.moveTo(px, 0); }
+      x.stroke();
     }
+  }, 512);
+  const plain = material(0);
+  for (const it of items) {
+    const prop = it.kind ? PROPS[it.kind]() : glyphTile();
+    const root = new Object3D();
+    const mesh = new Mesh(geom(prop.m), prop.tex === 'wood' ? material(0, woodTex()) : prop.tex === 'glyph' ? material(6, glyphTex(it.glyph)) : plain);
+    mesh.rotation.y = prop.ry;
+    mesh.position.x = prop.x0;
+    root.add(mesh);
     scene.add(root);
-    placed.push({ root, prop, lift: 0, liftH: prop.h, mirror });
+    placed.push({ root, prop, lift: 0, liftH: prop.h });
   }
   // —— 搁板（每层一块） ——
   const boards: Mesh[] = [];
-  const boardMat = material('board');
 
   // —— 叠帧用的几张图、铺满屏的三角形 ——
   const quadGeo = new BufferGeometry();
@@ -219,7 +218,7 @@ export function createShelf(canvas: HTMLCanvasElement, items: ShelfItem[], o: { 
     boards.length = 0;
     for (const r of L.rows) {
       const wcm = (r.x1 - r.x0) / s;
-      const b = new Mesh(geom(rbox(wcm, BOARD.t, BOARD.d, BOARD.r, 4)), boardMat);
+      const b = new Mesh(geom(paint(rbox(wcm, BOARD.t, BOARD.d, BOARD.r, 4), FIN.clay, '#F7F7F6')), plain);
       b.position.set(xOf((r.x0 + r.x1) / 2), lineToY(r.line) - BOARD.t / 2, BOARD.d / 2);
       scene.add(b);
       boards.push(b);
@@ -229,13 +228,8 @@ export function createShelf(canvas: HTMLCanvasElement, items: ShelfItem[], o: { 
       const c = L!.cells[i];
       if (!c) { p.root.visible = false; return; }
       if (soloI < 0) p.root.visible = true;
-      p.root.position.set(xOf(c.x), lineToY(c.line) + p.lift * 0.08 * p.liftH, p.prop.z0);
+      p.root.position.set(xOf(c.x), lineToY(c.line) + T / 2 + p.lift * 0.08 * p.liftH, p.prop.z0);
       p.root.updateMatrixWorld(true);
-      if (p.mirror) {
-        const bs = p.mirror.geometry.boundingSphere!;
-        (U.uMirrorC.value as Vector3).copy(bs.center).applyMatrix4(p.mirror.matrixWorld);
-        U.uMirrorR.value = bs.radius;
-      }
     });
     scene.updateMatrixWorld(true);
     for (const k of ['sun', 'lamp', 'fill'] as const) SL[k].dirty = true;
@@ -249,9 +243,8 @@ export function createShelf(canvas: HTMLCanvasElement, items: ShelfItem[], o: { 
     p.lift = v;
     const c = L.cells[i];
     const lineToY = (line: number) => ((L!.h / 2 - line) / L!.s + BOARD.d * Math.sin(TILT)) / Math.cos(TILT);
-    p.root.position.y = lineToY(c.line) + v * 0.08 * p.liftH;
+    p.root.position.y = lineToY(c.line) + T / 2 + v * 0.08 * p.liftH;
     p.root.updateMatrixWorld(true);
-    if (p.mirror) (U.uMirrorC.value as Vector3).copy(p.mirror.geometry.boundingSphere!.center).applyMatrix4(p.mirror.matrixWorld);
     for (const k of ['sun', 'lamp', 'fill'] as const) SL[k].dirty = true;
   }
 
@@ -284,7 +277,6 @@ export function createShelf(canvas: HTMLCanvasElement, items: ShelfItem[], o: { 
     (U.uExpo.value as Vector3).set(expo[0], expo[1], expo[2]);
     (U.uWall.value as Vector3).set(css[0] / 255, css[1] / 255, css[2] / 255);
     (U.uWallRad.value as Vector3).set(rad[0], rad[1], rad[2]);
-    (U.uSkyTint.value as Vector3).set(...(l.lamp > 0.5 ? [0.93, 0.89, 0.84] : [0.8 + 0.1 * l.warm, 0.87, 0.95]) as [number, number, number]);
   }
 
   // —— 深度图 ——
@@ -458,7 +450,7 @@ export function createShelf(canvas: HTMLCanvasElement, items: ShelfItem[], o: { 
   }
   function restartAcc() { stats.acc = 0; stats.mode = 'acc'; }
 
-  /** 每样物件在画面上的包围盒（CSS 像素，相对画布左上角）：验收对齐字、量影子用 */
+  /** 每样物件在画面上的包围盒（CSS 像素，相对画布左上角）：验收对齐字、量影子用；face：方块正面的左上、右上、左下三个角在哪（验收把正面扳平了跟真图标比） */
   function boxes() {
     if (!L) return [];
     const v = new Vector3();
@@ -475,7 +467,8 @@ export function createShelf(canvas: HTMLCanvasElement, items: ShelfItem[], o: { 
         }
       });
       const toX = (n: number) => (n + 1) / 2 * L!.w, toY = (n: number) => (1 - n) / 2 * L!.h;
-      return { x: toX(x0), y: toY(y1), w: toX(x1) - toX(x0), h: toY(y0) - toY(y1) };
+      const face = [[-1, 1], [1, 1], [-1, -1]].map(([x, y]) => { v.set((x * T) / 2, (y * T) / 2, 0).applyMatrix4(p.root.children[0].matrixWorld).project(cam); return [toX(v.x), toY(v.y)] as [number, number]; });
+      return { x: toX(x0), y: toY(y1), w: toX(x1) - toX(x0), h: toY(y0) - toY(y1), face };
     });
   }
 
@@ -489,12 +482,12 @@ export function createShelf(canvas: HTMLCanvasElement, items: ShelfItem[], o: { 
   function dispose() {
     for (const t of [frameRT, accA, accB, moveRT, SL.sun.rt, SL.lamp.rt, SL.fill.rt]) t?.dispose();
     scene.traverse((x) => { const m = x as Mesh; if (m.geometry) m.geometry.dispose(); });
-    for (const m of mats.values()) m.dispose();
+    for (const m of mats) m.dispose();
     renderer.dispose();
   }
 
   return {
-    renderer, gl, stats, layout, setLift, setLight, drawMove, accumulate, present, restartAcc, boxes, solo, dispose,
+    renderer, gl, stats, layout, setLift, setLight, drawMove, accumulate, present, restartAcc, boxes, solo, dispose, placed, wall,
     get size() { return { pw, ph, dpr }; },
     get dirty() { return SL.sun.dirty || SL.lamp.dirty || SL.fill.dirty; },
     cellCm: CELL,
