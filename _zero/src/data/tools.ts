@@ -20,7 +20,7 @@ export interface Tool {
   go?: L;
   /** 货架上那只线框小物种：超级公式两组参数 [m, n1, n2, n3]（r1 经度、r2 纬度） */
   species?: [number[], number[]];
-  /** v3.9 白昼货架上摆哪个物件（src/shelf/props.ts）；不写就摆一只白盒子，正面印 glyph */
+  /** 货架上摆哪一块（v4.0：它手机图标的立体版，src/shelf/props.ts）；不写就摆一块白瓷方块，正面印 glyph */
   prop?: PropKind;
 }
 
@@ -81,7 +81,7 @@ export const tools: Tool[] = [
     what: { en: 'Type the radius and the angle off your CMM report. Out comes how far the hole center really moved.',
             zh: '填半径和偏的度数，算孔心挪了几毫米。' },
     note: phone },
-  { slug: 'qianye', href: `${QIANSHOU_SITE}/qianye/`, home: 'zahuopu', glyph: '一', prop: 'frame',
+  { slug: 'qianye', href: `${QIANSHOU_SITE}/qianye/`, home: 'zahuopu', glyph: '一', prop: 'one',
     go: { en: 'Frame it', zh: '请他装裱' }, species: [[8, 0.5, 0.5, 8], [2, 1, 1, 1]], 
     name: { en: 'one', zh: 'one' },
     sub: { en: 'Messy notes in. Pretty picture out.', zh: '随手成画' },
@@ -95,7 +95,7 @@ export const tools: Tool[] = [
     what: { en: 'Paste the tenant list, enter the power bill. Rent and power split by head and by day, and who owes what is obvious at a glance.',
             zh: '租客名单一贴，电费总数一填，房租电费按人头按天自己摊，谁欠钱一眼看穿。' },
     note: { en: '(Runs on your phone. The books stay there.)', zh: '（手机打开就能用，账只存你手机）' } },
-  { slug: 'tiexie', href: `${QIANSHOU_SITE}/tiexie/`, home: 'zahuopu', glyph: '铁', prop: 'chip',
+  { slug: 'tiexie', href: `${QIANSHOU_SITE}/tiexie/`, home: 'zahuopu', glyph: '铁', prop: 'book',
     go: { en: 'Read the scrolls', zh: '翻秘籍' }, species: [[12, 0.6, 1.2, 1.2], [12, 0.6, 1.2, 1.2]], 
     name: { en: 'Tiexie · CNC Kung Fu', zh: '铁屑江湖' },
     sub: { en: 'Ancient scrolls. Real G-code.', zh: '刀光剑影，铁屑横飞' },

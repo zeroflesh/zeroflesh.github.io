@@ -2,7 +2,7 @@
 // 管的事：量 DOM 交给货架（每格物件摆哪、搁板多宽）；什么时候画（动的时候每帧画，停下来叠几帧补成精修的，没事就一帧不画）；
 // 开场那一扫（光从日出扫到现在，1.4 秒，缓出；夜里是灯闪一下亮起来）；「营业中」右边那颗太阳 / 灯泡（点一下 3 秒走完一整天、回到现在）；
 // 每分钟对一次表、从后台切回来马上对表；墙色、theme-color 跟着光走；电脑上货单和货架互相指（抬起来 / 加重）；
-// 没有 WebGL、three 起不来：货架那块留着白格子（格子里印 glyph），链接照样能点。
+// 没有 WebGL、three 起不来：货架那块留着垫底的平面图标（v4.0；还没图标的货是印着 glyph 的白格子），链接照样能点。
 // window.__shelf：给验收脚本的只读小口子（方位角、高度角、太阳还是灯、每格物件在屏幕上的包围盒、画了多少帧……）。
 import { makeClock, type DayLight } from './clock';
 import { CELL } from './dims';
@@ -299,11 +299,11 @@ function expose() {
     /** 停稳了：没有动画、叠帧叠完了 */
     settled() { return ready && !busy() && settle === 'done'; },
     anim() { return anim ? anim.kind : null; },
-    /** 每样物件在屏幕上的包围盒（视口坐标，CSS 像素） */
+    /** 每样物件在屏幕上的包围盒、正面的三个角（视口坐标，CSS 像素） */
     boxes() {
       if (!shelf || !canvas) return [];
       const cr = canvas.getBoundingClientRect();
-      return shelf.boxes().map((b, i) => (b ? { slug: cells[i]?.dataset.slug, x: b.x + cr.left, y: b.y + cr.top, w: b.w, h: b.h } : null));
+      return shelf.boxes().map((b, i) => (b ? { slug: cells[i]?.dataset.slug, x: b.x + cr.left, y: b.y + cr.top, w: b.w, h: b.h, face: b.face.map(([x, y]) => [x + cr.left, y + cr.top]) } : null));
     },
     stats() { return shelf ? { ...shelf.stats, ...shelf.size } : null; },
   };
