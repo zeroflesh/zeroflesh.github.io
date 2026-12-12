@@ -491,7 +491,7 @@ export function createGenesis(opts: GenesisOpts) {
   glowGeo.instanceCount = 8;
   const gP = Array.from({ length: 8 }, () => new Vector4()), gC = Array.from({ length: 8 }, () => new Vector4()), gS = Array.from({ length: 8 }, () => new Vector2(1, 1));
   const glowMat = additive(new ShaderMaterial({
-    uniforms: { ...U, uGP: { value: gP }, uGC: { value: gC }, uGS: { value: gS } },
+    uniforms: { ...U, uGP: { value: gP }, uGC: { value: gC }, uGS: { value: gS }, uRound: { value: 0 } },
     vertexShader: COMMON + G.GLOW_VERT,
     fragmentShader: FRAGC + G.GLOW_FRAG,
   }));
@@ -1006,7 +1006,7 @@ export function createGenesis(opts: GenesisOpts) {
       while (hazeLeft()) hazeStep();   // 开场没来得及画完（?act=、刚改了屏幕大小）：这一帧补齐
       darkRooms(s, dt);
     }
-    wu.uRiver.value = fadeOf(GALAXY.river, s.P);
+    wu.uRiver.value = glowMat.uniforms.uRound.value = fadeOf(GALAXY.river, s.P);
     wu.uFine.value = 1 - fadeOf(GALAXY.fine, s.P);
     galMat.uniforms.uStarIn.value = fadeOf(GALAXY.stars, s.P);
     galMat.uniforms.uDeepIn.value = fadeOf(GALAXY.deep, s.P);

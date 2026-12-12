@@ -1356,8 +1356,10 @@ varying vec3 vC;
 varying float vMode;
 varying vec3 vWorld;
 varying float vGold;
+uniform float uRound;   // v4.1：「开天」那片天干净了，方的收边看得出一个框：走到银河那一段换成圆的
 void main() {
   float win = (1. - smoothstep(.6, 1., abs(vQ.x))) * (1. - smoothstep(.6, 1., abs(vQ.y)));
+  if (uRound > 0. && (vMode < .5 || vMode > 1.5)) win = mix(win, 1. - smoothstep(.55, 1., length(vQ)), uRound);
   float v;
   if (vMode < .5) {
     float r = length(vQ);
