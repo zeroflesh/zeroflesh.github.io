@@ -11,7 +11,7 @@
 //           每遍量帧（照 v3.6 的表：中位、95 分位、长帧 > 50 毫秒、突出的帧、主线程长帧）。同样的路子 ?noglobe（不要小地球）再量一回比。
 //           第一遍的长帧不比第二遍多一倍以上；有小地球的长帧、主线程长帧不比没有的多（各给 2 帧的余量：没显卡的机器一帧本来就 50 毫秒以上）。
 //   motto   英文那句：停在「开天」（时钟定住），有字、没字两张比，量两行字各自多高（亮出来的笔画最上到最下，CSS 像素），跟改前（BEFORE）比，
-//           要小一半左右（0.35–0.65）；全大写（3D 那份写的字、页面上那份的 text-transform）。
+//           要小一半左右（0.35–0.65；改前字号已经跟这一版一样的，只看字高没变）；全大写（3D 那份写的字、页面上那份的 text-transform）。
 // 跑法：node scripts/v38-check.mjs <输出目录>
 //   BASE 网站根（默认线上）  BEFORE 改前的网址（motto、frames 比）  ENGINE chromium | webkit  ONLY 几部分（逗号）  STRICT=0 只量不判
 //   PASS_Q frames 的画面参数（默认 WebKit ?dpr=0.3、Chromium ?dpr=0.25，跟 v3.6 一样）  CPU Chromium 的 CPU 减速倍数（frames，默认 4）
@@ -382,7 +382,10 @@ if (ONLY.includes('motto')) {
     if (a?.lines && !a.lines.every((s) => s === s.toUpperCase())) fail(`英文那句 ${row.size}：3D 那份不是全大写（${a.lines.join(' / ')}）`);
     if (a?.tt && !a.tt.every((t) => t === 'uppercase')) fail(`英文那句 ${row.size}：页面上那份没大写`);
     if (a?.lines && a.lines.some((s) => /^[—–-]/.test(s))) fail(`英文那句 ${row.size}：开头还有破折号`);
-    if (row.ratio != null && (row.ratio < 0.35 || row.ratio > 0.65)) fail(`英文那句 ${row.size}：字高 ${row.hBefore} → ${row.hAfter}（${row.ratio}，要小一半左右）`);
+    // v4.1：改前（线上）的字号跟这一版一样，说明线上已经是小号了：只看字高没变
+    const same = !!b?.fs?.length && String(b.fs) === String(a?.fs);
+    if (same && row.ratio != null && Math.abs(row.ratio - 1) > 0.1) fail(`英文那句 ${row.size}：字号没改，字高 ${row.hBefore} → ${row.hAfter}`);
+    if (!same && row.ratio != null && (row.ratio < 0.35 || row.ratio > 0.65)) fail(`英文那句 ${row.size}：字高 ${row.hBefore} → ${row.hAfter}（${row.ratio}，要小一半左右）`);
     res.motto.push(row);
     console.log(`  ${row.size}：字高 ${row.hBefore ?? '—'} → ${row.hAfter ?? '—'} 像素（${row.ratio ?? '—'}），字号 ${a?.fs?.join(' / ')}，${a?.lines?.join(' / ')}`);
     save();
