@@ -417,6 +417,7 @@ if (need3D('twins')) {
   for (const [sz, dpr] of [[SIZES[0], 3], [SIZES[1], 2]]) {
     const ctx = await newCtx(sz.w, sz.h, { dpr });
     const page = await open(ctx, '?t=10:00&sweep=0&tier=high&lang=zh');
+    await page.mouse.move(2, 2); await page.waitForTimeout(150); await settle(page);      // Firefox 的窗口开在虚拟屏上，真鼠标正压着一样货：挪开，等它落回去
     // 交出去看的那一张：手机从页顶截到货架底，电脑一屏
     const g0 = await geo(page);
     await page.screenshot(sz.w < 600 ? { path: `${out}/货架-${ENGINE}-${sz.tag}.png`, fullPage: true, clip: { x: 0, y: 0, width: sz.w, height: Math.ceil(g0.sy + g0.shelf.y + g0.shelf.h + 8) } } : { path: `${out}/货架-${ENGINE}-${sz.tag}.png` });
