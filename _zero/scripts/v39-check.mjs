@@ -252,8 +252,13 @@ await ana.evaluate(() => {
         const path = new Path2D(), M = 120;
         for (let a = 0; a < M; a++) { const t = (a / M) * Math.PI * 2, f = (v) => r * Math.sign(v) * Math.pow(Math.abs(v), 0.4); path[a ? 'lineTo' : 'moveTo'](cx + f(Math.cos(t)), cy + f(Math.sin(t))); }
         path.closePath();
-        x.save(); x.shadowColor = 'rgba(40,30,20,.22)'; x.shadowBlur = 18; x.shadowOffsetY = 7; x.fillStyle = '#fff'; x.fill(path); x.restore();
-        x.save(); x.clip(path); x.drawImage(window.__icons[q.slug], cx - r, cy - r, w, w); x.restore();
+        // 底下先垫图标自己上下两头的颜色：有的图标文件自带圆角，跟 iPhone 的圆角差一丝，垫白的会露白边
+        const im = window.__icons[q.slug], e = document.createElement('canvas'); e.width = e.height = 64;
+        const ex = e.getContext('2d', { willReadFrequently: true }); ex.drawImage(im, 0, 0, 64, 64);
+        const hue = (y) => { const d = ex.getImageData(32, y, 1, 1).data; return `rgb(${d[0]},${d[1]},${d[2]})`; };
+        const gr = x.createLinearGradient(0, cy - r, 0, cy + r); gr.addColorStop(0, hue(1)); gr.addColorStop(1, hue(62));
+        x.save(); x.shadowColor = 'rgba(40,30,20,.22)'; x.shadowBlur = 18; x.shadowOffsetY = 7; x.fillStyle = gr; x.fill(path); x.restore();
+        x.save(); x.clip(path); x.drawImage(im, cx - r, cy - r, w, w); x.restore();
         x.fillStyle = '#141414'; x.font = `600 24px ${font}`; x.fillText(q.name, X, Y + C + 38);
         const t1 = '左：货架上　右：手机上'; x.fillStyle = '#5E636B'; x.font = `400 20px ${font}`; x.fillText(t1, X + cw - x.measureText(t1).width, Y + C + 38);
       });
