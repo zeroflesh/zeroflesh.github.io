@@ -380,26 +380,32 @@ void main() {
   vec3 skyC = vec3(0.);
   if (elPx > -1.5) {
     float ins;
-    skyC = skyBase(rd) + portal(ro, rd, ins) + halos(ro, rd) + nebula(rd);
+    skyC = skyBase(rd) + portal(ro, rd, ins) + halos(ro, rd);
   }
-  vec3 waterC = vec3(0.);
+  vec3 waterC = vec3(0.), P = ro, N = vec3(0., 1., 0.), R = rd;
+  float down = max(-rd.y, 1e-5), fpx = 0., fpz = 0.;
   if (elPx < 1.5) {
-    float down = max(-rd.y, 1e-5);
     float t = ro.y / down;
-    vec3 P = ro + rd * t;
-    float fpx = t * uPixAng, fpz = t * uPixAng / down;
-    vec3 N = waterNormal(P.xz, fpx, fpz);
-    vec3 V = -rd;
-    vec3 R = reflect(rd, N);
+    P = ro + rd * t;
+    fpx = t * uPixAng;
+    fpz = fpx / down;
+    N = waterNormal(P.xz, fpx, fpz);
+    R = reflect(rd, N);
     R.y = max(R.y, .0015);
     R = normalize(R);
+  }
+  // v4.1：星云、河一个像素只查一回（天上的查自己，水里的查倒影）。以前天里、水里各展开一遍，Windows 上光编译这一段就要多一秒
+  vec3 neb = elPx > -1.5 || uKai < 1. ? nebula(elPx > 0. ? rd : R) : vec3(0.);
+  skyC += neb;
+  if (elPx < 1.5) {
+    vec3 V = -rd;
     float cosT = max(dot(N, V), 0.);
     float F = .02 + .98 * pow(1. - cosT, 5.);
     float ins;
     vec3 refl = skyBase(R) + portal(P, R, ins) + halos(P, R);
     if (ins > .5) refl = min(refl, vec3(2.4 * uLight));
     // v3.7「开天」不要倒影：星云、造物、字在水里都不照出来，水面暗下去
-    if (uKai < 1.) refl += nebula(R) * (1. - uKai);
+    refl += neb * (1. - uKai);
     // 门、造物的倒影：前面那一遍画好的（翻过来、压暗、被细浪推得一行一行错开）
     if (uReflOn > 0.) {
       vec2 uv = gl_FragCoord.xy / uRes + vec2(N.x * .55, N.z * .2);
