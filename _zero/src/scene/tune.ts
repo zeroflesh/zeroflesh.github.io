@@ -228,6 +228,37 @@ export function kaiOf(P: number) { return sst(KAITIAN.grade[0], KAITIAN.grade[1]
 export function reflOf(P: number) { const v = 1 - sst(KAITIAN.refl[0], KAITIAN.refl[1], P); return v < 0.02 ? 0 : v; }
 
 /**
+ * v4.1「开天」的银河和纵深（Song 12-12 12:19–12:57 选的 A + B）：那团烟收拢成一条斜着穿过整片天的河，前面再放两层有远近的星，极慢地往后流。
+ * 只在走进「开天」的最后一段淡进来，到 7 全到位（往回滑倒着放）；6.4 以前一点都不沾。着色器在 river.ts。
+ */
+export const GALAXY = {
+  fine: [6.42, 6.5] as [number, number],    // 烟里的细丝、尘先收掉
+  river: [6.55, 6.92] as [number, number],   // 烟收拢成河（光雾、尘带）
+  stars: [6.62, 6.98] as [number, number],   // 河里那几万颗星
+  deep: [6.76, 7] as [number, number],       // 中层、近层、远处几团小星系
+  /** 河怎么走：从河心 heart 往 through 那头（鲸身上）；都是最后那个镜头的屏幕坐标（-1..1，y 朝上）。
+   *  bend 往右下弯多少；tail 往鲸那头淡得多慢；width 多宽。wide 电脑；tall 细长的手机；short 矮的手机 */
+  wide: { heart: [-0.18, 0.3], through: [0.28, 0.63], bend: 0.1, tail: 1.5, width: 1 },
+  tall: { heart: [-0.15, 0.33], through: [0.5, 0.6], bend: 0.06, tail: 1, width: 1 },
+  short: { heart: [-0.15, 0.33], through: [0.5, 0.6], bend: 0.06, tail: 1, width: 1 },
+  /** 每档画多少颗：河（含河外面稀稀的）、中层、近层；galaxies 远处几团小星系 */
+  n: {
+    high: { far: 60000, mid: 4800, near: 420 },
+    mid: { far: 30000, mid: 3000, near: 300 },
+    low: { far: 12000, mid: 1400, near: 160 },
+  },
+  galaxies: 5,
+  /** 光雾（照真银河的照片量的，1 = 河心正中）：heart 河心那一团；disk 顺着河那条密的芯；wide 外面宽而淡的；bulge 河心往左上鼓出去的一大片；clump 星云团一片亮一片暗差多少 */
+  look: { heart: 1, disk: 0.29, wide: 0.05, bulge: 0.24, clump: 5.5 },
+  /** 暗尘带：lane 主沟多浓；up 往左上化开的那一大片多浓；low 右下那边多浓；contrast 浓淡差多少；rough 多碎（细一层还剩粗一层的多少） */
+  dust: { lane: 1.7, up: 1, low: 0.5, contrast: 10, rough: 0.78 },
+  haze: { high: 2048, mid: 2048, low: 1536 },   // 光雾和尘带存成的那张图最宽多少像素（高最多是它的一半）
+  maxPx: 9.5,                                // 近层最快的星一秒不过几个 CSS 像素（单子的底线是 12）
+};
+/** 进度 P 那一刻，[a, b] 这一段走到哪了（0..1） */
+export function fadeOf(r: readonly [number, number], P: number) { return sst(r[0], r[1], P); }
+
+/**
  * v3.7 光书（Song 11-28 23:55 选的 B）：中文大字一颗彗星照笔顺写出来。写字的进度是 P 的函数（不另起计时器）：
  * 第 k 幕的名字在这一幕的 act[0]..act[1]（展示位置 0.88 之前写完）写；「开天」那句话 motto、天上五个名字 sky（每个晚 skyStagger）。
  * 每个字写字时间的头 KAI_FLY（stardust.ts）是笔头从造物身上飞过来。字写完那一刻「进去」淡进来（goIn）。

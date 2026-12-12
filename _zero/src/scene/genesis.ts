@@ -6,13 +6,14 @@
 // 每帧把五样造物在屏幕上的位置量出来（marks：天上的名字挂在它们旁边、点造物本身也能进）；指着哪样，哪样亮一点（setHot）。
 import {
   AdditiveBlending, BackSide, BoxGeometry, BufferGeometry, Color, CustomBlending, DepthTexture, DoubleSide, Float32BufferAttribute, FrontSide,
-  InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter, LinearSRGBColorSpace, Matrix3, Matrix4, Mesh, OneFactor, PerspectiveCamera,
+  InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter, LinearSRGBColorSpace, Matrix3, Matrix4, Mesh, OneFactor, OneMinusSrcColorFactor, PerspectiveCamera,
   PlaneGeometry, Points, Quaternion, Scene, ShaderMaterial, SphereGeometry, UnsignedByteType, Vector2, Vector3,
   Vector4, WebGLRenderTarget, WebGLRenderer, ZeroFactor, type Object3D,
 } from 'three';
 import * as G from './glsl';
 import { H, W, T, DIST, Z_FRONT, CELL, clusters, blocks } from './layout';
-import { TIERS, type Tier, EXPOSURE, OPENER_MS, FF_MS, SMOOTH_S, HITSTOP_MS, SECTION_HEX, NEB_I, INK, REST_PS, DUST, PHONE_GL, QUALITY, hexToLinear, hexToUnit, kaiOf, reflOf } from './tune';
+import { TIERS, type Tier, EXPOSURE, OPENER_MS, FF_MS, SMOOTH_S, HITSTOP_MS, SECTION_HEX, NEB_I, INK, REST_PS, DUST, PHONE_GL, QUALITY, GALAXY, fadeOf, hexToLinear, hexToUnit, kaiOf, reflOf } from './tune';
+import { RIV_AT, RIV_SHAPE, HAZE_FRAG, HAZE_READ, GALAXY_VERT, GALAXY_FRAG, riverFit } from './river';
 import { createStardust, type ItemDef, type Lang } from './stardust';
 import { createWords, type Box } from './words';
 import { computeState, type State, type V3, type Q, type Fin, EYE, DC, COL, WHALE_L, WHALE_R, qMat, qRot, cl, ss, mix, RING_R, BUILT } from './timeline';
@@ -163,6 +164,13 @@ export function createGenesis(opts: GenesisOpts) {
     uGoldK: { value: 0 },
   };
   const COMMON = G.COMMON, FRAGC = G.COMMON + G.FRAG;
+  // v4.1 银河（river.ts）：天和星点指向同一批对象。hazeRT：光雾和尘带存成的那张图（下面 hazeStep 画）
+  const hazeRT = new WebGLRenderTarget(2, 2, { type: UnsignedByteType, depthBuffer: false, generateMipmaps: false, minFilter: LinearFilter, magFilter: LinearFilter });
+  const RV = {
+    uRiv: { value: new Vector4(0, 0, 1, 0) }, uRivK: { value: new Vector4(0, 1, 1, 0) },
+    uWin: { value: Array.from({ length: 8 }, () => new Vector4(0, 0, 1e4, 1e4)) },
+    uHaze: { value: hazeRT.texture }, uHazeB: { value: new Vector4(0, 0, 1, 1) },
+  };
   const additive = (m: ShaderMaterial) => {
     m.transparent = true;
     m.depthWrite = false;
@@ -188,6 +196,7 @@ export function createGenesis(opts: GenesisOpts) {
       uCalm: { value: 0 }, uNeb: { value: 0 }, uNebI: { value: 1 }, uNebQ: { value: 2 },
       uNebSrc: { value: [0, 1, 2, 3, 4].map(() => new Vector4()) }, uTextWin: { value: new Vector4(0, -0.2, 0.6, 0.15) },
       uInkW: { value: new Vector3(...hexToUnit(INK.water)) }, uScreenH: { value: 1 },
+      ...RV, uRiver: { value: 0 }, uFine: { value: 1 }, uCssPx: { value: 0.002 },
     },
     vertexShader: G.WORLD_VERT,
     fragmentShader: FRAGC + G.WORLD_FRAG,
@@ -435,6 +444,44 @@ export function createGenesis(opts: GenesisOpts) {
   skyStars.frustumCulled = false; skyStars.visible = false; skyStars.renderOrder = 3;
   scene.add(skyStars);
 
+  // —— v4.1 银河、纵深：几万颗星，位置在显卡上按编号现算（river.ts），一个坐标都不用传 ——
+  const galGeo = new BufferGeometry();
+  {
+    const n = GALAXY.n.high, id = new Float32Array(GALAXY.galaxies + n.near + n.mid + n.far);
+    for (let i = 0; i < id.length; i++) id[i] = i;
+    galGeo.setAttribute('aId', new Float32BufferAttribute(id, 1));   // 只有编号
+  }
+  const galMat = additive(new ShaderMaterial({
+    uniforms: {
+      ...U, ...RV, uLay: { value: new Vector4() }, uBox: { value: new Vector4(-1, -1, 1, 1) }, uSpan: { value: new Vector4(-1, 1, 0.002, 60) },
+      uStarIn: { value: 0 }, uDeepIn: { value: 0 }, uDpr: { value: 1 }, uScreenH: worldMat.uniforms.uScreenH, uLook: { value: new Vector2() }, uFin: worldMat.uniforms.uFin,
+    },
+    vertexShader: COMMON + RIV_AT + HAZE_READ + RIV_SHAPE + GALAXY_VERT,
+    fragmentShader: FRAGC + GALAXY_FRAG,
+  }));
+  galMat.blendDst = OneMinusSrcColorFactor;   // 滤色：叠在光雾上往白里走，怎么叠都不过曝
+  const galaxy = new Points(galGeo, galMat);
+  galaxy.frustumCulled = false; galaxy.visible = false; galaxy.renderOrder = 2;
+  scene.add(galaxy);
+  // 河贴在无穷远、不动：光雾和尘带开场分成几条、一帧一条画进一张图（热身那一阵），之后每帧只查图。屏幕变了（河跟着重新摆）就重画
+  const hazeMesh = new Mesh(worldGeo, new ShaderMaterial({ uniforms: RV, vertexShader: G.WORLD_VERT, fragmentShader: RIV_AT + RIV_SHAPE + HAZE_FRAG, depthTest: false, depthWrite: false }));
+  hazeMesh.frustumCulled = false;
+  const HAZE_N = 8;
+  let hazeK = HAZE_N;      // 画到第几条了
+  const hazeLeft = () => HAZE_N - hazeK;
+  function hazeStep() {
+    const x = Math.round((hazeRT.width * hazeK) / HAZE_N), x1 = Math.round((hazeRT.width * (hazeK + 1)) / HAZE_N);
+    hazeK++;
+    hazeRT.scissor.set(x, 0, x1 - x, hazeRT.height);
+    hazeRT.scissorTest = true;
+    const ac = renderer.autoClear;
+    renderer.autoClear = false;
+    renderer.setRenderTarget(hazeRT);
+    renderer.render(hazeMesh, camera);
+    renderer.setRenderTarget(null);
+    renderer.autoClear = ac;
+  }
+
   // —— 光晕贴片 ——
   const glowGeo = new InstancedBufferGeometry();
   const pq = new PlaneGeometry(1, 1);
@@ -500,6 +547,11 @@ export function createGenesis(opts: GenesisOpts) {
     flareGeo.instanceCount = t.flares;
     starGeo.setDrawRange(0, t.stars);
     skyGeo.setDrawRange(0, t.skyStars);
+    {
+      const n = GALAXY.n[tier], g0 = GALAXY.galaxies;
+      (galMat.uniforms.uLay.value as Vector4).set(g0, g0 + n.near, g0 + n.near + n.mid, g0 + n.near + n.mid + n.far);
+      galGeo.setDrawRange(0, g0 + n.near + n.mid + n.far);
+    }
     worldMat.uniforms.uNebQ.value = t.nebula;
     dustGeo.setDrawRange(0, t.dust);
     dpr = dprQ ?? Math.min(window.devicePixelRatio || 1, dprCap(tier));
@@ -827,6 +879,65 @@ export function createGenesis(opts: GenesisOpts) {
     tw.set((cx * 2 - 1) * aspect, 1 - cy * 2, Math.max(0.1, w * aspect * 0.62), Math.max(0.06, h * 0.9));
   }
 
+  // —— v4.1 银河：这块屏上河怎么走、那句话和五个名字后面哪几块留暗（都换算到最后那个镜头的正切平面上）——
+  const tanV3 = new Vector3();
+  /** 屏幕上一点（CSS 像素，现在这个镜头）→ 最后那个镜头的正切平面 */
+  function toTan(x: number, y: number, f: Fin): [number, number] {
+    tanV3.set((x / size.w) * 2 - 1, 1 - (y / size.h) * 2, 0.5).unproject(camera).sub(camera.position);
+    const cp = Math.cos(f.pitch), sp = Math.sin(f.pitch), fr = Math.max(0.05, tanV3.y * sp - tanV3.z * cp);
+    return [tanV3.x / fr, (tanV3.y * cp + tanV3.z * sp) / fr];
+  }
+  let rivKey = '';
+  /** 这块屏上河怎么走（屏幕变了才重算，那张图跟着重画） */
+  function fitRiver(f: Fin) {
+    const key = [size.h, f.aspect, f.tanV, f.shift, f.pitch, phoneLay.tall].join();
+    if (key === rivKey) return;
+    rivKey = key;
+    const riv = riverFit(f, size.h, phoneLay.tall >= 0.5), [hx, hy, hw, hh] = riv.haze;
+    RV.uRiv.value.set(riv.heart[0], riv.heart[1], riv.dir[0], riv.dir[1]);
+    RV.uRivK.value.set(riv.bend, riv.tail, riv.width, 0);
+    RV.uHazeB.value.set(hx, hy, 1 / hw, 1 / hh);
+    (galMat.uniforms.uBox.value as Vector4).set(...riv.box);
+    (galMat.uniforms.uSpan.value as Vector4).set(riv.span[0], riv.span[1], riv.pxRad, riv.near);
+    worldMat.uniforms.uCssPx.value = riv.pxRad;
+    const cap = GALAXY.haze[tier], k = Math.min((dpr * 0.8) / riv.pxRad, cap / hw, cap / 2 / hh);
+    hazeRT.setSize(Math.max(8, Math.round(hw * k)), Math.max(8, Math.round(hh * k)));
+    hazeK = 0;
+  }
+  const nameBox: ({ x: number; y: number; w: number; h: number } | null)[] = [null, null, null, null, null];
+  const nameWin = nameBox.map(() => ({ x: 0, y: 0, w: 0, h: 0, on: 0 }));
+  function setNameBoxes(b: ({ x: number; y: number; w: number; h: number } | null)[]) { for (let k = 0; k < 5; k++) nameBox[k] = b[k] ?? null; }
+  /** 哪几块留暗：那句话、五个名字、鲸、太阳 */
+  function darkRooms(s: State, dt: number) {
+    const f = s.fin, px = (2 * f.tanV) / size.h, W = RV.uWin.value, tw = worldMat.uniforms.uTextWin.value as Vector4;
+    // 往外化开 .022 弧度（电脑上约 20 个像素）；on 是 0 就缩成一个点
+    const room = (v: Vector4, x: number, y: number, hw: number, hh: number, on = 1) => v.set(x, y, 1 / Math.max(1e-4, on * (hw + 0.022)), 1 / Math.max(1e-4, on * (hh + 0.022)));
+    room(W[0], tw.x * f.tanV, (tw.y - f.shift) * f.tanV, (tw.z / 0.62) * f.tanV, (tw.w / 0.9) * f.tanV);
+    // 名字跟着造物走、偶尔换地方：留暗的那块慢慢跟过去，不一下跳开（时钟定住、减少动效：直接到位）
+    const a = opts.freezeT != null || opts.reduced ? 1 : 1 - Math.exp(-dt / 0.5);
+    for (let k = 0; k < 5; k++) {
+      const b = nameBox[k], n = nameWin[k];
+      if (b) {
+        const e = n.on < 0.02 ? 1 : a;
+        n.x = mix(n.x, ((b.x + b.w / 2) / size.w * 2 - 1) * f.aspect * f.tanV, e);
+        n.y = mix(n.y, (1 - (2 * (b.y + b.h / 2)) / size.h - f.shift) * f.tanV, e);
+        n.w = mix(n.w, (b.w / 2) * px, e);
+        n.h = mix(n.h, (b.h / 2) * px, e);
+      }
+      n.on = mix(n.on, b ? 1 : 0, a);
+      room(W[k + 1], n.x, n.y, n.w, n.h, n.on);
+    }
+    // 鲸、太阳身边也清一清（跟着它们走）：从现在这个镜头的屏幕换到最后那个镜头的正切平面
+    if (marks.ok && marks.whale.ax != null) {
+      const a0 = toTan(marks.whale.ax, marks.whale.ay!, f), b0 = toTan(marks.whale.bx!, marks.whale.by!, f);
+      room(W[6], (a0[0] + b0[0]) / 2, (a0[1] + b0[1]) / 2, Math.abs(a0[0] - b0[0]) / 2, Math.abs(a0[1] - b0[1]) / 2 + marks.whale.r * 0.3 * px);
+      const c0 = toTan(marks.sun.x, marks.sun.y, f), r0 = marks.sun.r * 1.15 * px;
+      room(W[7], c0[0], c0[1], r0, r0);
+    }
+    galMat.uniforms.uDpr.value = dpr;
+    (galMat.uniforms.uLook.value as Vector2).set(par.x, par.y);
+  }
+
   function apply(s: State, now: number, dt: number) {
     // 门后那盏光轻轻呼吸（真实时间）。v3.7：网址带 ?t=（时钟定住，截图、验收比像素用）就不呼吸——同一个进度、同一个时钟，画面每一帧都一样
     const brk = breathT0 >= 0 && !opts.reduced && opts.freezeT == null ? 1 + 0.028 * Math.sin(((now - breathT0) / 7000) * Math.PI * 2) : 1;
@@ -888,6 +999,17 @@ export function createGenesis(opts: GenesisOpts) {
       const bright = [1, 1, 1, 0.95, 0.85];
       at.forEach((p, k) => { const v = finScreen(s.fin, p); src[k].set(v[0], v[1], delay[k], bright[k]); });
     }
+    // v4.1 银河、纵深
+    if (s.P > 6) {
+      fitRiver(s.fin);
+      while (hazeLeft()) hazeStep();   // 开场没来得及画完（?act=、刚改了屏幕大小）：这一帧补齐
+      darkRooms(s, dt);
+    }
+    wu.uRiver.value = fadeOf(GALAXY.river, s.P);
+    wu.uFine.value = 1 - fadeOf(GALAXY.fine, s.P);
+    galMat.uniforms.uStarIn.value = fadeOf(GALAXY.stars, s.P);
+    galMat.uniforms.uDeepIn.value = fadeOf(GALAXY.deep, s.P);
+    galaxy.visible = s.P > GALAXY.stars[0];
     wu.uHorizon.value = s.horizon;
     wu.uReach.value = s.reach;
     wu.uShock.value.set(s.shock.c[0], s.shock.c[1], s.shock.c[2], s.shock.r);
@@ -1028,7 +1150,7 @@ export function createGenesis(opts: GenesisOpts) {
   let frames = 0;
   let onFrame: ((s: State, P: number) => void) | null = null;
   const boxMats: ShaderMaterial[] = [doorMat, sunMat, ringMat, whaleMat, armMat, moonMat, coreMat];
-  const mainOnly: Object3D[] = [world, flares, dust];
+  const mainOnly: Object3D[] = [world, flares, dust, galaxy];
 
   // —— v3.5 热身：每样东西开场就在要画进去的那张图上先画一遍（剪到 1 个像素，下一遍整张盖掉），着色器、显卡管线都先建好 ——
   // 以前头一回走到第二到第七幕，每幕头一回画那几样东西时才现编（这台机器 CPU 压慢 4 倍一下 20–55 毫秒，手机上更久），自己走到那儿就顿一下
@@ -1127,15 +1249,17 @@ export function createGenesis(opts: GenesisOpts) {
     probe.samples = [];
   }
   /** 要走之前得热完的还剩几样（three 那些、试画）；页尾小地球不算在里头（extraQ，停下来再热） */
-  const warmLeft = () => warmQ.length + (probe.done ? 0 : PROBE_PS.length - probe.i);
+  const warmLeft = () => warmQ.length + hazeLeft() + (probe.done ? 0 : PROBE_PS.length - probe.i);
   function warmSome() {
     warmMs = 0;
+    fitRiver(st.fin);
     const left = warmLeft() > 0;
     if (flushReq) {
       flushReq = false;
       if (left) {
         const t0 = performance.now();
         while (warmQ.length) warmOne(warmQ.shift()!);
+        while (hazeLeft()) hazeStep();
         while (!probe.done) probeStep();
         gpuSync();   // 等显卡把这一口气的活真做完：让出来的时间连显卡那一截一起算（不然下一两帧还在等它，起步照样一顿）
         warmMs = performance.now() - t0;
@@ -1155,6 +1279,7 @@ export function createGenesis(opts: GenesisOpts) {
     if (!Q.decided && frames & 1) return;
     const t0 = performance.now();
     if (warmQ.length) { do warmOne(warmQ.shift()!); while (warmQ.length && performance.now() - t0 < 8); }
+    else if (hazeLeft()) hazeStep();
     else if (extraQ.length) extraOne();
     else probeStep();
     warmMs = performance.now() - t0;
@@ -1462,7 +1587,7 @@ export function createGenesis(opts: GenesisOpts) {
     running = false;
     lostTimer = window.setTimeout(() => opts.onLost?.(), 3000);
   });
-  canvas.addEventListener('webglcontextrestored', () => { clearTimeout(lostTimer); layout(true); setPaused(false); });
+  canvas.addEventListener('webglcontextrestored', () => { clearTimeout(lostTimer); rivKey = ''; layout(true); setPaused(false); });
 
   /** v3.3：字体载好以后排字、算字形、搭网格；那句话的落点填进天上那些星 */
   let textReady = false;
@@ -1518,6 +1643,7 @@ export function createGenesis(opts: GenesisOpts) {
     setPhone,
     layout: () => layout(true),
     setTextBox,
+    setNameBoxes,
     get P() { return P; },
     get state() { return st; },
     get opener() { return opener; },

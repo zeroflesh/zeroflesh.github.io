@@ -688,7 +688,9 @@ function frameNames(p: number) {
   // 往回滑：名字跟着进度一起暗下去（造物 6.52 以下才开始飞回去，名字先走）
   skyNav.style.opacity = p >= NAMES.show ? '' : String(Math.max(0, Math.min(1, (p - (NAMES.hide - 0.12)) / 0.12)));
   if (m.ok && st && p >= NAMES.hide - 0.25) placeNames(m, st);
-  g.words.setSky(boxes.map((b) => (b ? inner(b) : null)), m.ok && p >= NAMES.hide - 0.25);
+  const inn = boxes.map((b) => (b ? inner(b) : null));
+  g.words.setSky(inn, m.ok && p >= NAMES.hide - 0.25);
+  g.setNameBoxes(inn);   // v4.1：名字后面那一小块天留暗
   updateHot();
 }
 let veilT0 = 0;

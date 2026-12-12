@@ -2,6 +2,7 @@
 // 每个着色器最后都过一遍胶片曲线、转 sRGB、垫上那层墨蓝（光叠在它上面：1 - (1 - 墨)(1 - 光)）、加一点抖动（防色带）。倒影那一遍（uMirror = 1）不做这些，
 // 把线性亮度压进 0..1 存起来，水面再解开来用。天、水、门后的光、门缝、水上的光路、格网、冲击波都是现算的，没有贴图。
 import { H, W, T, Z_FRONT, CELL } from './layout';
+import { RIV_AT, HAZE_READ, GALAXY_READ } from './river';
 
 const f = (x: number) => x.toFixed(4);
 
@@ -235,21 +236,25 @@ uniform vec4 uNebSrc[5];   // 五样造物在最后那个镜头里的位置（x 
 uniform vec4 uTextWin;     // 那句话那块天（同样的坐标）：中心 xy、半宽半高 zw；留暗
 uniform vec3 uInkW;        // 水的暗：比天（uInk）再暗一点
 uniform float uScreenH;    // v3.7：画面多高（像素）：「开天」下半截从地平线往上这么多屏开始渐暗
+uniform float uRiver;      // v4.1：那团烟收拢成河走到哪了（0 = 还是烟，1 = 全是河）
+uniform float uFine;       // v4.1：烟里的细丝、尘还留多少（河出来以前收掉）
 varying vec2 vNdc;
 
 // —— 第七幕的星云：五种颜色从五样造物身上散开，铺满整片天 ——
 // 坐标用最后那个镜头的屏幕坐标（x 乘宽高比）：星云挂在无穷远，镜头怎么升、怎么抬头，它都钉在天上；倒影用反射的方向查同一片
+// v4.1：隔壁那个角用 floor(i + 1.5) 求。直接写 i + 1. 的话，显卡编译器会把它拆开跟后面的乘法并到一起，格子两边算出来差一点点，Song 这台电脑的核显上天里露一道直缝
 float n2(vec2 p) {
-  vec2 i = floor(p), f = fract(p);
+  vec2 i = floor(p), f = fract(p), j = floor(i + 1.5);
   f = f * f * (3. - 2. * f);
-  return mix(mix(hash12(i), hash12(i + vec2(1., 0.)), f.x), mix(hash12(i + vec2(0., 1.)), hash12(i + vec2(1., 1.)), f.x), f.y);
+  return mix(mix(hash12(i), hash12(vec2(j.x, i.y)), f.x), mix(hash12(vec2(i.x, j.y)), hash12(j), f.x), f.y);
 }
 float fbm(vec2 p, float oct) {
   float s = 0., a = .5, w = 0.;
   for (int i = 0; i < 5; i++) {
-    if (float(i) >= oct) break;
-    s += a * n2(p);
-    w += a;
+    float k = min(oct - float(i), 1.);   // v4.1：层数可以带小数，加减一层不跳
+    if (k <= 0.) break;
+    s += a * k * n2(p);
+    w += a * k;
     p = mat2(1.62, 1.18, -1.18, 1.62) * p + 7.31;
     a *= .5;
   }
@@ -262,21 +267,27 @@ vec2 finScreen(vec3 d, out float front) {
   float iz = 1. / max(-v.z, .05);
   return vec2(v.x * iz / uFin.y, v.y * iz / uFin.y + uFin.w);
 }
-vec3 nebula(vec3 d) {
+${RIV_AT}${HAZE_READ}${GALAXY_READ}vec3 nebula(vec3 d) {
   if (uNeb <= 0.) return vec3(0.);
   float fr;
   vec2 S = finScreen(d, fr);
   if (fr < .08) return vec3(0.);
+  vec2 T = vec2(S.x, S.y - uFin.w) * uFin.y;
+  vec3 gal = uRiver > 0. ? galaxy(T) * uRiver * smoothstep(-.02, .14, d.y) : vec3(0.);
+  // v4.1：烟往河里收——从外面往河边一圈圈散掉，河里的换成光雾；收完了下面整段不算（烟里的细丝、尘在河出来以前先收掉：uFine）
+  float smk = 1. - smoothstep(0., .7, uRiver);
+  if (uRiver > 0.) { float R = mix(1.2, .1, sqrt(uRiver)); smk *= 1. - smoothstep(R, R + .35, abs(rivAt(T).y)); }
+  if (smk <= .004) return gal;
   float t = uTime * .003;
   vec2 p = S * .95 + vec2(3.1, 1.7);
   // 轻轻搅一下（搅狠了像大理石、像烟）
   vec2 q = vec2(fbm(p * 1.1 + t, 3.), fbm(p * 1.1 + vec2(5.2, 1.3) - t, 3.));
   vec2 w = p * 1.7 + (q - .5) * 1.25;
   float big = fbm(p * .62 + q * .35, 3.);                       // 大块：哪几片天被照亮
-  float cloud = fbm(w, uNebQ > 1.5 ? 5. : 4.);                  // 一团一团的云
+  float cloud = fbm(w, mix(3., uNebQ > 1.5 ? 5. : 4., uFine));  // 一团一团的云
   float fil = 0.;                                               // 丝（低档少这一层）
-  if (uNebQ > 1.5) { fil = 1. - abs(2. * fbm(w * 2.6 + q * 1.7, 4.) - 1.); fil = fil * fil * fil; }
-  float dn = fbm(w * 1.55 + vec2(7.7, 2.2), 4.);               // 尘：暗的沟，沟沿被照亮
+  if (uNebQ > 1.5 && uFine > 0.) { fil = 1. - abs(2. * fbm(w * 2.6 + q * 1.7, 4.) - 1.); fil = fil * fil * fil * uFine; }
+  float dn = uFine > 0. ? mix(.4, fbm(w * 1.55 + vec2(7.7, 2.2), 4.), uFine) : .4;   // 尘：暗的沟，沟沿被照亮
   // 五种颜色：每样造物把它的颜色往外散。颜色各占一片，交界被湍流搅在一起（不是一条彩虹）；离谁都远的地方是靛紫（律管着一切）
   vec3 hue = uFive[4] * .05;
   float wsum = .05, reach = 0.;
@@ -312,7 +323,7 @@ vec3 nebula(vec3 d) {
   vec3 c = hue * e;
   // 最亮的芯子发白，颜色只在外圈
   c += vec3(1., .95, .88) * max(e - 1.2, 0.) * .45;
-  return c * uNebI;
+  return c * uNebI * smk + gal;
 }
 
 vec3 waterNormal(vec2 p, float fpx, float fpz) {
@@ -388,7 +399,7 @@ void main() {
     vec3 refl = skyBase(R) + portal(P, R, ins) + halos(P, R);
     if (ins > .5) refl = min(refl, vec3(2.4 * uLight));
     // v3.7「开天」不要倒影：星云、造物、字在水里都不照出来，水面暗下去
-    refl += nebula(R) * (1. - uKai);
+    if (uKai < 1.) refl += nebula(R) * (1. - uKai);
     // 门、造物的倒影：前面那一遍画好的（翻过来、压暗、被细浪推得一行一行错开）
     if (uReflOn > 0.) {
       vec2 uv = gl_FragCoord.xy / uRes + vec2(N.x * .55, N.z * .2);
