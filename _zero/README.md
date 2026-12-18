@@ -1,6 +1,6 @@
 # 零肉身造物（Zero-Flesh Creation）· 源码
 
-首页（造物之门 v4.1）：https://zeroflesh.github.io/ ；赛博杂货铺 v4.0「白昼 · 立体孪生」：https://zeroflesh.github.io/zahuopu/ （首页永远在 /）。11-28 从 https://qianshoulab.github.io/zero/ 搬来（Song 14:08 选的 A：新开组织 zeroflesh）；老家的 /、/zero/、四个栏目页和子页是跳到这里对应位置的跳转页。
+首页（造物之门 v4.2）：https://zeroflesh.github.io/ ；赛博杂货铺 v4.0「白昼 · 立体孪生」：https://zeroflesh.github.io/zahuopu/ （首页永远在 /）。11-28 从 https://qianshoulab.github.io/zero/ 搬来（Song 14:08 选的 A：新开组织 zeroflesh）；老家的 /、/zero/、四个栏目页和子页是跳到这里对应位置的跳转页。
 栏目：/zahuopu/（赛博杂货铺；/zhahuopu/ 是头一版打错字的网址，留了跳转）、/specimens/（标本）、/artifacts/（文物）、/codex/（法典）。
 千手院和每个工具留在老家：https://qianshoulab.github.io/qianshou/ （手写的单文件，不归这里管）。这边指过去的链接一律写全网址（`src/data/sites.ts`、`src/data/tools.ts`）；跨站以后语言记忆各记各的，从太阳冲进千手院落地那一下没有淡出。
 
@@ -10,6 +10,13 @@
 - 首页在 /；`/zero/` 不要了；`HOME_AT_ROOT` 开关拿掉。canonical、og:url 跟着 `astro.config.mjs` 的 `site` 走（https://zeroflesh.github.io）。
 - 工作流 `.github/workflows/zero.yml`：推 main 构建、提交产物、等 Pages、对着新网址三个内核验（`live-check.mjs` 新家和老网址、`v34-check.mjs` 重叠检查和黑屏回归、交货截图、七幕截图、WebKit iPhone 真点、v3.3 交互验收）；推分支 `zero-*` 只跑预览，结果提交回分支 `_shots/预览/`；手动跑勾 `commit_shots` 把线上那套提交到 `_shots/线上/`。以前的截图留在老家 `_ops/零肉身造物/v*截图/`。
 - 本地调试 `tap-test.mjs` 的时候机器打不开外网：`QIANSHOU_LOCAL=http://127.0.0.1:端口` 把千手院的请求转到本地摆的老家。
+
+## v4.2（手机上的大字不那么糊）
+
+施工单 465（pc-butler 的 orders 分支；Song 12-18：「网站上的字体，打开有点糊……我经常打开的时候看到它的字体是糊的」，三个方向里选 A）。首页的大字画在 3D 画布里，手机画面和字一个分辨率，1.6 倍铺到三倍屏上就软了。改了两处：
+
+- `src/scene/tune.ts` 的 `PHONE_GL`：手机中档从 1.6 倍调到 2 倍；加了 `midFallback: 1.6`。
+- `src/scene/genesis.ts`：开场量帧嫌慢时，手机中档第一步只退到 1.6（档位、碎块、星星不动），第二步还慢才到低档 1.25；退到哪一步这次访问里就停在哪一步（以前读回来的倍率会被 `applyTier()` 顶回这一档的最高倍率）。电脑没动。
 
 ## v4.1（「开天」最后停下来的那片天：一条银河 + 几层纵深）
 

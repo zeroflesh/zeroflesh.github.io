@@ -203,10 +203,10 @@ async function blackRun(kind) {
   const W0 = phone ? 390 : 1440, H0 = phone ? 844 : 900;
   const ctx = await browser.newContext({ viewport: { width: W0, height: H0 }, deviceScaleFactor: phone ? 2 : 1, ...(phone && mobileOk ? { isMobile: true, hasTouch: true } : {}) });
   // 自动定档只在 navigator.webdriver 不是 true 的时候跑（genesis.ts 的 adaptive）。v3.5 开头量一回就定、记在 zero.q 里：
-  // 这里先记成最高那一档（手机中档 1.6 倍、电脑高档），一开始就是「定好了」，降档那一步留给后面一步步手动降、每步量亮度（不然没显卡的机器开头一秒就降到底了）
+  // 这里先记成最高那一档（手机中档 2 倍、电脑高档），一开始就是「定好了」，降档那一步留给后面一步步手动降、每步量亮度（不然没显卡的机器开头一秒就降到底了）
   await ctx.addInitScript((ph) => {
     try { Object.defineProperty(navigator, 'webdriver', { get: () => false, configurable: true }); } catch { /* 改不了就算了 */ }
-    try { sessionStorage.setItem('zero.q', JSON.stringify(ph ? { tier: 'mid', dpr: 1.6 } : { tier: 'high', dpr: 2 })); } catch { /* 存不了就算了 */ }
+    try { sessionStorage.setItem('zero.q', JSON.stringify(ph ? { tier: 'mid', dpr: 2 } : { tier: 'high', dpr: 2 })); } catch { /* 存不了就算了 */ }
   }, phone);
   const page = await ctx.newPage();
   const errs = [];

@@ -559,6 +559,8 @@ export function createGenesis(opts: GenesisOpts) {
     sd.setBudget(DUST.tierK[tier]);
   }
   applyTier();
+  // 手机：这次访问里退到过的倍率，别被上面那句顶回这一档的最高倍率（施工单 465）
+  if (direct && dprQ == null && opts.tier == null && saved) dpr = Math.min(dpr, saved.dpr);
 
   // —— 版面 ——
   let size = { w: 1, h: 1 };
@@ -1336,15 +1338,18 @@ export function createGenesis(opts: GenesisOpts) {
     costs: [] as number[], log: [] as { at: number; median: number; cost?: number; dpr: number; tier: Tier; drop: boolean }[],
   };
   const median = (a: number[]) => { const s = [...a].sort((x, y) => x - y); return s[s.length >> 1] ?? 0; };
-  /** 降一步：手机降一档（画面连字：中档 1.6 倍 → 低档 1.25 倍，碎块跟着少）；电脑先降画面分辨率（× 0.8，不低于 1），再降档。
+  /** 降一步：手机中档先只把倍率（画面连字）2 倍 → 1.6 倍，再一步才降到低档 1.25 倍、碎块跟着少；电脑先降画面分辨率（× 0.8，不低于 1），再降档。
    *  尺寸一变，画面那张图新建（v3.3.1 的修法）；手机直接画在画布上，没有那张图 */
   function dropStep(): boolean {
     const keep = dpr;
     if (direct) {
       if (tier === 'low') return false;
-      tier = tier === 'high' ? 'mid' : 'low';
-      applyTier();
-      dpr = Math.min(keep, dpr);
+      if (tier === 'mid' && dpr > PHONE_GL.midFallback) dpr = PHONE_GL.midFallback;
+      else {
+        tier = tier === 'high' ? 'mid' : 'low';
+        applyTier();
+        dpr = Math.min(keep, dpr);
+      }
     } else if (dpr > 1.05) dpr = Math.max(1, dpr * 0.8);
     else if (tier !== 'low') { tier = tier === 'high' ? 'mid' : 'low'; applyTier(); dpr = Math.min(keep, dpr); }
     else return false;
