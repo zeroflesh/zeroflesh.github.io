@@ -358,7 +358,7 @@ if (ONLY.includes('same')) {
         for (const [tag, base] of [['before', BEFORE], ['after', BASE]]) {
           let page = null;
           try {
-            page = await open(size, `${base}/?lang=${lang}&act=${p}&t=5&tier=${soft ? 'low' : tierFor(size)}`);
+            page = await open(size, `${base}/?lang=${lang}&act=${p}&t=5&tier=${soft ? 'low' : tierFor(size)}${size === 'phone' ? '&dpr=1.6' : ''}`);
             // 第五幕停下来以后还有一点余震，按真实时间上下抖（改前就这样），一张一个相位：改后多拍几张，跟改前那张比，取最像的
             im[tag] = [];
             for (let i = 0; i < (tag === 'after' && p === 4.88 ? 8 : 1); i++) im[tag].push(await shot(page));
